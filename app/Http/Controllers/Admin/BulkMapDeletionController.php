@@ -11,17 +11,16 @@ use App\Models\Room;
 use App\Models\Wall;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class BulkMapDeletionController extends Controller
 {
-    /**
-     * Hapus beberapa record yang dipilih pada satu denah.
-     * Semua query dibatasi map_id dan seluruh operasi berjalan atomik.
-     * Relasi room_id/wall_id mengikuti FK nullOnDelete; tidak ada cascade
-     * penghapusan manual terhadap elemen yang tidak dipilih.
-     */
+    private const UNDO_TTL_MINUTES = 60;
+
+    /** Hapus pilihan dengan snapshot server-side supaya bisa di-Undo. */
     public function destroy(Request $request, Map $map): JsonResponse
     {
         $validated = $request->validate([
@@ -30,55 +29,148 @@ class BulkMapDeletionController extends Controller
             'items.*.id' => ['required', 'integer', 'min:1'],
         ]);
 
-        // Hilangkan duplikat pasangan type + id agar tidak dihitung dua kali.
         $items = collect($validated['items'])
             ->unique(fn (array $item) => $item['type'] . ':' . $item['id'])
             ->values();
 
-        $deleted = [
-            'room' => 0,
-            'wall' => 0,
-            'opening' => 0,
-            'door' => 0,
-            'map_element' => 0,
+        $modelByType = [
+            'room' => Room::class,
+            'map_element' => MapElement::class,
+            'wall' => Wall::class,
+            'opening' => Opening::class,
+            'door' => Door::class,
         ];
+        $snapshots = [];
+        $deleted = array_fill_keys(array_keys($modelByType), 0);
+        $undoToken = (string) Str::uuid();
+        $cacheKey = $this->cacheKey($undoToken);
+        $userId = (int) $request->user()->id;
 
-        DB::transaction(function () use ($map, $items, &$deleted): void {
-            $modelByType = [
-                'room' => Room::class,
-                'wall' => Wall::class,
-                'opening' => Opening::class,
-                'door' => Door::class,
-                'map_element' => MapElement::class,
-            ];
+        try {
+            DB::transaction(function () use (
+                $map,
+                $items,
+                $modelByType,
+                &$snapshots,
+                &$deleted,
+                $cacheKey,
+                $userId
+            ): void {
+                // Snapshot seluruh jenis objek sebelum menghapus apa pun. Dengan
+                // begitu FK room_id/wall_id asli tidak hilang akibat nullOnDelete.
+                foreach ($items->groupBy('type') as $type => $group) {
+                    $ids = $group->pluck('id')->map(fn ($id) => (int) $id)->unique()->values();
+                    $model = $modelByType[$type];
+                    $records = $model::query()
+                        ->where('map_id', $map->id)
+                        ->whereIn('id', $ids)
+                        ->lockForUpdate()
+                        ->get();
 
-            foreach ($items->groupBy('type') as $type => $group) {
-                $ids = $group->pluck('id')->map(fn ($id) => (int) $id)->unique()->values();
-                $model = $modelByType[$type];
+                    if ($records->count() !== $ids->count()) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Sebagian {$type} tidak ditemukan pada denah ini. Muat ulang halaman lalu coba lagi."],
+                        ]);
+                    }
 
-                $query = $model::query()
-                    ->where('map_id', $map->id)
-                    ->whereIn('id', $ids);
-
-                // Jangan biarkan request lintas-map menghapus sebagian data saja.
-                $foundIds = $query->pluck('id')->map(fn ($id) => (int) $id);
-                if ($foundIds->count() !== $ids->count()) {
-                    throw ValidationException::withMessages([
-                        'items' => ["Sebagian {$type} tidak ditemukan pada denah ini. Muat ulang halaman lalu coba lagi."],
-                    ]);
+                    $snapshots[$type] = $records->map(fn ($record) => $record->getAttributes())->all();
                 }
 
-                $deleted[$type] = $query->delete();
-            }
-        }, 3);
+                // Cache disimpan sebelum delete. Jika cache gagal ditulis, transaksi
+                // database ikut batal sehingga objek tidak hilang tanpa Undo.
+                Cache::store('file')->put($cacheKey, [
+                    'map_id' => (int) $map->id,
+                    'user_id' => $userId,
+                    'records' => $snapshots,
+                ], now()->addMinutes(self::UNDO_TTL_MINUTES));
+
+                foreach ($items->groupBy('type') as $type => $group) {
+                    $ids = $group->pluck('id')->map(fn ($id) => (int) $id)->unique()->values();
+                    $deleted[$type] = $modelByType[$type]::query()
+                        ->where('map_id', $map->id)
+                        ->whereIn('id', $ids)
+                        ->delete();
+                }
+            }, 3);
+        } catch (\Throwable $exception) {
+            Cache::store('file')->forget($cacheKey);
+            throw $exception;
+        }
 
         $total = array_sum($deleted);
 
         return response()->json([
             'success' => true,
-            'message' => "{$total} item berhasil dihapus.",
+            'message' => "{$total} item berhasil dihapus. Gunakan Undo untuk memulihkannya.",
             'deleted' => $deleted,
             'total' => $total,
+            'undo_token' => $undoToken,
+            'undo_expires_in_minutes' => self::UNDO_TTL_MINUTES,
         ]);
+    }
+
+    /** Pulihkan snapshot hasil penghapusan untuk admin dan denah yang sama. */
+    public function restore(Request $request, Map $map): JsonResponse
+    {
+        $validated = $request->validate([
+            'undo_token' => ['required', 'uuid'],
+        ]);
+
+        $cacheKey = $this->cacheKey($validated['undo_token']);
+        $snapshot = Cache::store('file')->get($cacheKey);
+
+        if (!$snapshot
+            || (int) ($snapshot['map_id'] ?? 0) !== (int) $map->id
+            || (int) ($snapshot['user_id'] ?? 0) !== (int) $request->user()->id) {
+            throw ValidationException::withMessages([
+                'undo_token' => ['Riwayat penghapusan sudah kedaluwarsa atau tidak cocok. Hapus ulang objek jika masih diperlukan.'],
+            ]);
+        }
+
+        // Urutan mengikuti foreign key: rooms -> map_elements/walls/doors -> openings.
+        $restoreOrder = [
+            'room' => Room::class,
+            'map_element' => MapElement::class,
+            'wall' => Wall::class,
+            'door' => Door::class,
+            'opening' => Opening::class,
+        ];
+        $restored = array_fill_keys(array_keys($restoreOrder), 0);
+
+        DB::transaction(function () use ($map, $snapshot, $restoreOrder, &$restored): void {
+            foreach ($restoreOrder as $type => $modelClass) {
+                foreach (($snapshot['records'][$type] ?? []) as $attributes) {
+                    if ((int) ($attributes['map_id'] ?? 0) !== (int) $map->id || empty($attributes['id'])) {
+                        throw ValidationException::withMessages([
+                            'undo_token' => ['Snapshot tidak valid untuk denah ini.'],
+                        ]);
+                    }
+
+                    $table = (new $modelClass())->getTable();
+                    if (DB::table($table)->where('id', $attributes['id'])->exists()) {
+                        throw ValidationException::withMessages([
+                            'undo_token' => ["Tidak dapat Undo karena ID {$type} #{$attributes['id']} sudah digunakan oleh data lain."],
+                        ]);
+                    }
+
+                    DB::table($table)->insert($attributes);
+                    $restored[$type]++;
+                }
+            }
+        }, 3);
+
+        Cache::store('file')->forget($cacheKey);
+
+        return response()->json([
+            'success' => true,
+            'message' => array_sum($restored) . ' item berhasil dipulihkan.',
+            'restored' => $restored,
+            'total' => array_sum($restored),
+        ]);
+    }
+
+    private function cacheKey(string $token): string
+    {
+        return 'digital-map:bulk-delete-undo:' . $token;
     }
 }

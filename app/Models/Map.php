@@ -15,6 +15,8 @@ class Map extends Model
         'image',
         'is_active',
         'description',
+        'digital_background_style',
+        'digital_background_image',
     ];
 
     protected $casts = [

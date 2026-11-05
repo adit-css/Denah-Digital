@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\OpeningController;
 use App\Http\Controllers\Admin\AiOpeningController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\Admin\DigitalMapController;
+use App\Http\Controllers\Admin\DigitalMapBackgroundController;
 use App\Http\Controllers\Admin\DigitalMapElementController;
 use App\Http\Controllers\Admin\BulkMapDeletionController;
 use App\Http\Controllers\Admin\BulkMapPositionController;
@@ -50,6 +51,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::delete('maps/{map}/bulk-elements', [BulkMapDeletionController::class, 'destroy'])
         ->name('admin.maps.bulk-elements.destroy');
+
+    Route::post('/admin/maps/{map}/bulk-elements/restore', [BulkMapDeletionController::class, 'restore'])
+        ->name('admin.maps.bulk-elements.restore');
 
     Route::put('/admin/maps/{map}/bulk-positions', [BulkMapPositionController::class, 'update'])
         ->name('admin.maps.bulk-elements.update-positions');
@@ -128,6 +132,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
         [OpeningController::class, 'sync']
     )->name('admin.maps.openings.sync');
 
+    Route::put(
+        '/admin/maps/{map}/openings/{opening}',
+        [OpeningController::class, 'update']
+    )->name('admin.maps.openings.update');
+
     // =========================
     // DIGITAL MAP EDITOR
     // =========================
@@ -136,6 +145,16 @@ Route::middleware(['auth', 'admin'])->group(function () {
         '/admin/maps/{map}/digital',
         [DigitalMapController::class, 'index']
     )->name('admin.maps.digital.index');
+
+    Route::post(
+        '/admin/maps/{map}/digital/validate',
+        [DigitalMapController::class, 'validateGeometry']
+    )->name('admin.maps.digital.validate');
+
+    Route::put(
+        '/admin/maps/{map}/digital/background',
+        [DigitalMapBackgroundController::class, 'update']
+    )->name('admin.maps.digital.background.update');
 
     Route::post(
         '/admin/maps/{map}/digital/elements',

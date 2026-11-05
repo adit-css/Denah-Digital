@@ -3,266 +3,1232 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Digital School Map</title>
-
+    <meta name="theme-color" content="#123b8a">
+    <title>{{ $map->name }} — Digital School Map</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #15243b;
+            --muted: #6b7c95;
+            --blue: #2459d3;
+            --blue-dark: #123b8a;
+            --line: #dfe7f2;
+            --surface: #ffffff;
+            --canvas: #f5f8fc;
+            --green: #159957;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #edf2f8; color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        button, input, select { font: inherit; }
+        [hidden] { display: none !important; }
+        .visitor-shell { min-height: 100vh; display: flex; flex-direction: column; }
+        .visitor-header {
+            position: relative; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 18px;
+            padding: 15px clamp(16px, 3vw, 42px); color: #fff;
+            background: linear-gradient(112deg, #123b8a 0%, #1d4ed8 58%, #3975ed 100%);
+            box-shadow: 0 8px 26px rgba(17, 54, 125, .2);
+        }
+        .visitor-brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+        .visitor-brand-mark { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; flex: 0 0 auto; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.24); font-size: 24px; }
+        .visitor-brand h1 { margin: 0; font-size: clamp(17px, 2vw, 21px); line-height: 1.2; font-weight: 800; letter-spacing: -.025em; }
+        .visitor-brand p { margin: 4px 0 0; color: #dbeafe; font-size: 12px; }
+        .visitor-header-actions { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
+        .header-pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border-radius: 999px; color: #eaf2ff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); font-size: 11px; font-weight: 700; }
+        .header-pill i { width: 7px; height: 7px; border-radius: 50%; background: #86efac; box-shadow: 0 0 0 3px rgba(134,239,172,.17); }
+        .visitor-header-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.45); border-radius: 11px; color: #1746a4; background: #fff; font-size: 12px; font-weight: 800; cursor: pointer; transition: .18s ease; }
+        .visitor-header-button:hover { transform: translateY(-1px); background: #eff6ff; box-shadow: 0 6px 18px rgba(9,30,66,.15); }
+        .visitor-main { width: min(1720px, 100%); margin: 0 auto; padding: clamp(12px, 2vw, 24px); display: grid; grid-template-columns: 350px minmax(0,1fr); gap: 18px; flex: 1; min-height: 0; }
+        .visitor-panel, .visitor-map-card { min-width: 0; background: var(--surface); border: 1px solid #dce5f0; border-radius: 20px; box-shadow: 0 10px 30px rgba(30, 55, 90, .055); }
+        .visitor-panel { align-self: start; display: flex; flex-direction: column; padding: 19px; max-height: calc(100vh - 105px); min-height: 600px; }
+        .panel-eyebrow { display: inline-flex; align-items: center; gap: 7px; color: #3565c9; font-size: 10px; letter-spacing: .1em; font-weight: 850; text-transform: uppercase; }
+        .panel-eyebrow span { display: inline-block; width: 19px; height: 2px; border-radius: 2px; background: #5d8cf2; }
+        .panel-title { margin: 8px 0 4px; font-size: 21px; line-height: 1.18; letter-spacing: -.035em; font-weight: 850; color: #13233c; }
+        .panel-subtitle { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+        .visitor-search-wrap { position: relative; z-index: 30; margin-top: 17px; }
+        .visitor-search { display: flex; gap: 7px; }
+        .visitor-search-field { position: relative; flex: 1; min-width: 0; }
+        .visitor-search-field svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: #8292aa; pointer-events: none; }
+        .visitor-search input { display: block; width: 100%; min-height: 43px; padding: 10px 34px 10px 37px; border: 1px solid #d8e1ee; border-radius: 12px; background: #fbfdff; color: #172b49; outline: none; font-size: 12px; transition: .15s ease; }
+        .visitor-search input::placeholder { color: #9aa8ba; }
+        .visitor-search input:focus, .visitor-select:focus { border-color: #6b94ed; box-shadow: 0 0 0 3px rgba(37,99,235,.11); background: #fff; }
+        .visitor-search-clear { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: #8493a8; cursor: pointer; }
+        .visitor-search-clear:hover { background: #eef3fb; color: #234a94; }
+        .visitor-search-submit { min-width: 60px; padding: 0 14px; border: 0; border-radius: 12px; color: #fff; background: linear-gradient(135deg,#316be8,#1f53c8); font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 5px 12px rgba(37,99,235,.17); }
+        .visitor-search-submit:hover { filter: brightness(.96); }
+        .visitor-search-results { position: absolute; z-index: 50; top: calc(100% + 8px); left: 0; right: 0; display: none; max-height: 300px; overflow-y: auto; padding: 6px; border: 1px solid #dce5f0; border-radius: 14px; background: #fff; box-shadow: 0 16px 36px rgba(24,45,78,.17); }
+        .visitor-search-results.open { display: block; }
+        .visitor-search-result { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 10px; padding: 10px; border: 0; border-radius: 10px; background: #fff; color: #1e2d45; text-align: left; cursor: pointer; }
+        .visitor-search-result:hover, .visitor-search-result[aria-selected="true"] { background: #f0f5ff; }
+        .visitor-search-result strong { display: block; font-size: 12px; font-weight: 800; }
+        .visitor-search-result small { display: block; margin-top: 3px; color: #7b8ba2; font-size: 10px; }
+        .search-result-icon { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 9px; background: #edf4ff; color: #3265cf; flex: 0 0 auto; }
+        .visitor-search-empty { padding: 13px 11px; color: #8290a4; font-size: 11px; line-height: 1.5; }
+        .filter-heading { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 8px; color: #64748b; font-size: 10px; font-weight: 850; letter-spacing: .075em; text-transform: uppercase; }
+        .visitor-select { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid #dce4ef; border-radius: 11px; color: #263b58; background: #fff; outline: none; font-size: 12px; }
+        .category-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+        .category-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 6px 9px; border: 1px solid #e0e7f1; border-radius: 999px; background: #fff; color: #62728a; font-size: 10px; font-weight: 750; cursor: pointer; transition: .15s ease; }
+        .category-chip:hover { border-color: #b8c9eb; color: #2856b4; background: #f7faff; }
+        .category-chip.active { border-color: #bfd2ff; color: #1d4ed8; background: #edf4ff; box-shadow: inset 0 0 0 1px rgba(37,99,235,.035); }
+        .visitor-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; margin-top: 14px; }
+        .visitor-stat { min-width: 0; padding: 10px 9px; border: 1px solid #e7edf5; border-radius: 12px; background: linear-gradient(145deg,#fbfdff,#f6f9fd); }
+        .visitor-stat strong { display: block; color: #1e3e79; font-size: 17px; line-height: 1.15; font-weight: 850; }
+        .visitor-stat span { display: block; margin-top: 3px; color: #8492a7; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .035em; }
+        .room-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 19px 0 8px; }
+        .room-list-heading h3 { margin: 0; color: #53647c; font-size: 10px; font-weight: 850; letter-spacing: .08em; }
+        .room-count { padding: 4px 8px; border-radius: 999px; color: #4d6fae; background: #f0f5ff; font-size: 10px; font-weight: 800; }
+        .visitor-room-list { display: flex; flex: 1; flex-direction: column; gap: 5px; min-height: 100px; overflow-y: auto; padding: 2px 4px 2px 0; scrollbar-width: thin; scrollbar-color: #cbd6e5 transparent; }
+        .visitor-room-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 9px; border: 1px solid transparent; border-radius: 12px; background: #fff; color: #2b3c55; text-align: left; cursor: pointer; transition: .15s ease; }
+        .visitor-room-item:hover { border-color: #e1eaf8; background: #f7faff; transform: translateX(1px); }
+        .visitor-room-item.active { border-color: #c8d9ff; background: #edf4ff; color: #1f4aab; }
+        .room-item-icon { display: grid; place-items: center; width: 33px; height: 33px; flex: 0 0 auto; border-radius: 10px; background: #f0f5ff; color: #4771c5; }
+        .visitor-room-item[data-room-category="lab"] .room-item-icon { background: #eff6ff; color: #1476a8; }
+        .visitor-room-item[data-room-category="facility"] .room-item-icon { background: #ecfdf3; color: #16834c; }
+        .visitor-room-item[data-room-category="office"] .room-item-icon { background: #f4f0ff; color: #7652b8; }
+        .room-item-copy { min-width: 0; flex: 1; }
+        .room-item-copy strong { display: block; overflow: hidden; color: inherit; font-size: 11px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+        .room-item-copy small { display: block; margin-top: 3px; overflow: hidden; color: #8a98ac; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+        .room-item-arrow { color: #9aabc3; font-size: 17px; line-height: 1; }
+        .visitor-empty { padding: 22px 12px; border: 1px dashed #dce5f0; border-radius: 12px; color: #8391a4; font-size: 11px; text-align: center; }
+        .visitor-detail { margin: 0 0 12px; padding: 12px 14px; border: 1px solid #cbdcff; border-radius: 15px; background: linear-gradient(105deg,#f5f8ff,#edf4ff); box-shadow: 0 6px 18px rgba(37,99,235,.06); }
+        .visitor-detail-docked { display: grid; grid-template-columns: minmax(145px,.78fr) minmax(300px,2.1fr) minmax(145px,.72fr); align-items: center; gap: 12px; }
+        .visitor-detail-docked .detail-topline { grid-column: 1; align-self: start; }
+        .visitor-detail-docked .detail-grid { grid-column: 2; grid-row: 1; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; margin-top: 0; }
+        .visitor-detail-docked .detail-actions { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; margin-top: 0; }
+        .visitor-detail-docked .detail-description { grid-column: 1 / 3; margin: -2px 0 0; }
+        .visitor-detail-docked .detail-copy-status { grid-column: 1 / -1; min-height: 0; margin: 0; }
+        .detail-topline { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .detail-eyebrow { color: #3566c3; font-size: 9px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
+        .detail-title { margin: 5px 0 0; color: #142d59; font-size: 17px; font-weight: 900; letter-spacing: -.025em; line-height: 1.25; }
+        .detail-close { width: 27px; height: 27px; display: grid; place-items: center; flex: 0 0 auto; padding: 0; border: 1px solid #d5e2fa; border-radius: 8px; color: #5576b6; background: #fff; cursor: pointer; }
+        .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 13px; }
+        .detail-cell { padding: 8px 9px; border: 1px solid rgba(207,220,245,.8); border-radius: 10px; background: rgba(255,255,255,.72); }
+        .detail-cell small { display: block; margin-bottom: 3px; color: #8090a8; font-size: 9px; }
+        .detail-cell strong { display: block; overflow-wrap: anywhere; color: #293e61; font-size: 11px; font-weight: 800; }
+        .detail-description { margin: 10px 1px 0; color: #62738f; font-size: 10px; line-height: 1.55; }
+        .detail-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+        .detail-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-height: 34px; padding: 8px 10px; border: 1px solid #d4e1fa; border-radius: 9px; color: #2858b3; background: #fff; font-size: 10px; font-weight: 850; cursor: pointer; }
+        .detail-action.primary { border-color: #285cd2; color: #fff; background: #285cd2; }
+        .detail-action:hover { filter: brightness(.97); }
+        .detail-copy-status { min-height: 13px; margin: 6px 1px 0; color: #16834c; font-size: 9px; }
+        .visitor-panel-tip { margin: 12px 1px 0; color: #94a1b4; font-size: 9px; line-height: 1.5; }
+
+        .visitor-map-card { display: flex; flex-direction: column; padding: 17px; }
+        .map-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 2px 2px 13px; }
+        .map-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .map-heading-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; flex: 0 0 auto; color: #2459d3; background: #edf4ff; }
+        .map-heading h2 { margin: 0; color: #1b2b43; font-size: 17px; font-weight: 900; letter-spacing: -.025em; }
+        .map-heading p { margin: 4px 0 0; color: #8795a9; font-size: 10px; }
+        .map-card-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+        .map-tool-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 33px; padding: 7px 9px; border: 1px solid #e0e7f1; border-radius: 9px; color: #53647e; background: #fff; font-size: 10px; font-weight: 800; cursor: pointer; }
+        .map-tool-button:hover, .map-tool-button.active { border-color: #c7d8fb; color: #2459c5; background: #f2f6ff; }
+        .map-tool-button svg { width: 14px; height: 14px; }
+        .visitor-map-viewport { position: relative; flex: 1; min-height: 590px; overflow: hidden; border: 1px solid #d9e3ef; border-radius: 16px; background: #f7faff; box-shadow: inset 0 1px 5px rgba(22,42,72,.035); }
+        #visitor-map { display: block; width: 100%; height: 100%; min-height: 590px; touch-action: none; user-select: none; cursor: grab; }
+        #visitor-map.panning { cursor: grabbing; }
+        .map-canvas-caption { position: absolute; top: 12px; left: 13px; display: inline-flex; align-items: center; gap: 7px; max-width: calc(100% - 26px); padding: 7px 10px; border: 1px solid rgba(220,230,243,.9); border-radius: 9px; color: #63758f; background: rgba(255,255,255,.88); box-shadow: 0 3px 10px rgba(20,40,75,.045); backdrop-filter: blur(8px); font-size: 9px; font-weight: 750; pointer-events: none; }
+        .map-canvas-caption i { width: 6px; height: 6px; border-radius: 50%; background: #22a06b; }
+        .visitor-zoom { position: absolute; right: 13px; bottom: 13px; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid #d8e2ef; border-radius: 13px; background: rgba(255,255,255,.96); box-shadow: 0 8px 24px rgba(24,45,78,.15); backdrop-filter: blur(10px); }
+        .visitor-zoom button { width: 35px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; color: #3b4d66; background: transparent; font-size: 19px; font-weight: 700; cursor: pointer; }
+        .visitor-zoom button:hover { color: #1d4ed8; background: #edf4ff; }
+        .visitor-zoom span { min-width: 49px; text-align: center; color: #43536b; font-size: 10px; font-weight: 850; }
+        .visitor-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 17px; padding: 12px 3px 0; color: #697991; font-size: 10px; }
+        .visitor-legend-item { display: inline-flex; align-items: center; gap: 7px; }
+        .legend-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; }
+        .legend-line { display: inline-block; width: 20px; height: 3px; border-radius: 99px; }
+
+        .visitor-room-shape, .visitor-legacy-room { cursor: pointer; outline: none; }
+        .visitor-room-shape rect { fill: #bfdbfe; fill-opacity: .86; stroke: #2563eb; stroke-width: 2; transition: fill .15s, stroke .15s; }
+        .visitor-room-shape:hover rect { fill: #c5dcff; stroke: #1d4ed8; }
+        .visitor-room-shape.is-active rect, .visitor-legacy-room.is-active rect { fill: #ffefbf !important; stroke: #e49a16 !important; stroke-width: 4 !important; }
+        .visitor-room-shape text, .visitor-legacy-room text { fill: #1e3455; font-size: 12px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+        .visitor-legacy-room rect { fill: #dbeafe; fill-opacity: .82; stroke: #60a5fa; stroke-width: 2; stroke-dasharray: 4 3; }
+        .visitor-legacy-room.outdoor rect { fill: #bbf7d0; fill-opacity: .72; stroke: #16a34a; stroke-width: 2; stroke-dasharray: 7 4; }
+        .visitor-wall { stroke: var(--map-wall-stroke, #374151); stroke-width: var(--map-wall-width, 3.5); stroke-linecap: round; stroke-linejoin: round; fill: var(--map-wall-fill, #374151); }
+        .visitor-area { fill: rgba(34,197,94,.16); stroke: #159957; stroke-width: 2; stroke-dasharray: 8 5; pointer-events: none; }
+        .visitor-facility.outdoor rect { fill: #c9f6dc !important; fill-opacity: .9; stroke: #209b61 !important; stroke-width: 2; }
+        .visitor-facility.indoor rect { fill: #dbeafe !important; fill-opacity: .96; stroke: #6684b4 !important; stroke-width: 1.8; }
+        .visitor-corridor rect { fill: #e8edf4 !important; fill-opacity: .96; stroke: #a0adbf !important; stroke-width: 1.5; }
+        .visitor-stairs rect { fill: #fff2cf !important; fill-opacity: .98; stroke: #d99b30 !important; stroke-width: 1.5; }
+        .visitor-label rect { fill: transparent !important; stroke: none !important; }
+        .visitor-label text { fill: #3c4d66; }
+        .visitor-facility text, .visitor-corridor text, .visitor-stairs text { fill: #30425d; font-weight: 700; }
+        .visitor-opening { stroke: #159957; stroke-width: 5; stroke-linecap: round; }
+        .map-door-symbol { cursor: default; pointer-events: visiblePainted; }
+        .map-door-gap { stroke: #fff; stroke-width: 9; stroke-linecap: butt; fill: none; pointer-events: stroke; }
+        .map-door-symbol.is-opening .map-door-leaf,
+        .map-door-symbol.is-opening .map-door-arc { stroke: #159957; }
+        .map-door-symbol.is-opening .map-door-handle { fill: #159957; }
+        .map-door-leaf { stroke: #1f456c; stroke-width: 2.2; stroke-linecap: round; fill: none; pointer-events: stroke; }
+        .map-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.8; stroke-dasharray: 3 2.5; opacity: .95; pointer-events: stroke; }
+        .map-door-handle { fill: #1682c4; stroke: #fff; stroke-width: .8; pointer-events: all; }
+        .labels-hidden .visitor-room-shape text, .labels-hidden .visitor-legacy-room text,
+        .labels-hidden .visitor-facility text, .labels-hidden .visitor-corridor text,
+        .labels-hidden .visitor-stairs text, .labels-hidden .visitor-label text { display: none; }
+        .high-contrast .visitor-room-shape rect { fill: #bfdbfe; stroke: #102b56; stroke-width: 3; }
+        .high-contrast .visitor-wall { stroke: #102039; stroke-width: 5; }
+        .high-contrast .visitor-area { fill: rgba(22,163,74,.25); stroke-width: 3; }
+        .high-contrast .visitor-room-shape text, .high-contrast .visitor-legacy-room text { fill: #071b36; font-weight: 900; }
+        .map-fullscreen:fullscreen { padding: 14px; background: #f7faff; }
+        .map-fullscreen:fullscreen .visitor-map-viewport { min-height: calc(100vh - 95px); }
+        .map-fullscreen:fullscreen #visitor-map { min-height: calc(100vh - 95px); }
+        .visitor-footer { padding: 3px 22px 17px; color: #97a4b6; text-align: center; font-size: 9px; }
+        @media (max-width: 1080px) {
+            .visitor-main { grid-template-columns: 310px minmax(0,1fr); }
+            .visitor-panel { padding: 15px; }
+            .map-card-actions .map-tool-label { display: none; }
+            .visitor-detail-docked { grid-template-columns: minmax(0,1fr) minmax(180px,.9fr); }
+            .visitor-detail-docked .detail-topline { grid-column: 1; grid-row: 1; }
+            .visitor-detail-docked .detail-grid { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(4,minmax(0,1fr)); }
+            .visitor-detail-docked .detail-actions { grid-column: 2; grid-row: 1; flex-direction: row; }
+            .visitor-detail-docked .detail-description { grid-column: 1 / -1; }
+        }
+        @media (max-width: 820px) {
+            .visitor-main { grid-template-columns: 1fr; padding: 12px; }
+            .visitor-panel { min-height: 0; max-height: none; }
+            .visitor-room-list { max-height: 245px; }
+            .visitor-detail-docked { grid-template-columns: minmax(0,1fr); }
+            .visitor-detail-docked .detail-topline,
+            .visitor-detail-docked .detail-grid,
+            .visitor-detail-docked .detail-actions,
+            .visitor-detail-docked .detail-description,
+            .visitor-detail-docked .detail-copy-status { grid-column: 1 / -1; grid-row: auto; }
+            .visitor-detail-docked .detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .visitor-detail-docked .detail-actions { flex-direction: row; }
+            .visitor-map-viewport, #visitor-map { min-height: 520px; }
+            .visitor-footer { padding-bottom: 12px; }
+        }
+        @media (max-width: 540px) {
+            .visitor-header { align-items: flex-start; padding: 12px 14px; }
+            .visitor-brand-mark { width: 39px; height: 39px; border-radius: 12px; }
+            .visitor-brand p, .header-pill { display: none; }
+            .visitor-header-button { min-height: 36px; padding: 7px 9px; font-size: 10px; }
+            .visitor-main { gap: 11px; padding: 10px; }
+            .visitor-panel, .visitor-map-card { padding: 13px; border-radius: 15px; }
+            .panel-title { font-size: 19px; }
+            .visitor-search-submit { min-width: 54px; }
+            .map-card-top { align-items: center; }
+            .map-heading-mark { width: 34px; height: 34px; border-radius: 10px; }
+            .map-heading h2 { font-size: 14px; }
+            .map-heading p { font-size: 9px; }
+            .map-tool-button { width: 31px; min-width: 31px; height: 31px; padding: 0; }
+            .map-card-actions { gap: 4px; }
+            .visitor-map-viewport, #visitor-map { min-height: 390px; }
+            .visitor-zoom { right: 8px; bottom: 8px; }
+            .visitor-zoom button { width: 31px; height: 31px; }
+            .visitor-legend { gap: 9px 12px; font-size: 9px; }
+        }
+        @media print {
+            body { background: #fff; }
+            .visitor-header, .visitor-panel, .map-card-actions, .visitor-zoom, .map-canvas-caption, .visitor-footer { display: none !important; }
+            .visitor-main { display: block; width: 100%; padding: 0; }
+            .visitor-map-card { border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+            .map-card-top { padding: 0 0 8px; }
+            .visitor-map-viewport { min-height: 0; height: auto; overflow: visible; border: 0; }
+            #visitor-map { min-height: 0; height: auto; }
+        }
+    </style>
 </head>
-
-<body class="bg-gray-100">
-
-    <!-- Header -->
-    <header class="h-16 bg-blue-700 text-white flex items-center justify-between px-6 shadow">
-        <div>
-            <h1 class="text-xl font-bold">
-                Digital School Map
-            </h1>
-
-            <p class="text-sm text-blue-100">
-                Peta Digital SMP
-            </p>
+<body>
+<div class="visitor-shell">
+    <header class="visitor-header">
+        <div class="visitor-brand">
+            <div class="visitor-brand-mark" aria-hidden="true">🏫</div>
+            <div class="min-w-0">
+                <h1>Digital School Map</h1>
+                <p>{{ $map->name }}</p>
+            </div>
         </div>
-
-        <div class="text-sm">
-            🏫 Nama Sekolah
+        <div class="visitor-header-actions">
+            <span class="header-pill"><i></i> Denah interaktif</span>
+            <button type="button" id="header-share" class="visitor-header-button" title="Bagikan denah">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>
+                <span class="hidden sm:inline">Bagikan</span>
+            </button>
+            <button type="button" onclick="window.print()" class="visitor-header-button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg>
+                <span>Cetak Denah</span>
+            </button>
         </div>
     </header>
 
-
-    <!-- Main Content -->
-    <div class="flex" style="height: calc(100vh - 4rem);">
-
-        <!-- Sidebar -->
-         <aside class="w-80 bg-white border-r shadow-sm p-5 h-full overflow-hidden flex flex-col">
-
-            <h2 class="text-lg font-bold text-gray-800">
-                Cari Lokasi
-            </h2>
-
-            <!-- Search -->
-            <div class="mt-4">
-                <input
-                    id="room-search"
-                    type="text"
-                    placeholder="Cari ruangan..."
-                    class="w-full px-4 py-3 border rounded-xl
-                        focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
+    <main class="visitor-main">
+        <aside class="visitor-panel">
+            <div>
+                <div class="panel-eyebrow"><span></span> Jelajahi sekolah</div>
+                <h2 class="panel-title">Mau ke mana hari ini?</h2>
+                <p class="panel-subtitle">Cari ruangan, lihat fasilitas, dan temukan lokasinya pada denah sekolah.</p>
             </div>
 
-
-            <!-- Location List -->
-            <div class="mt-6 flex-1 min-h-0 flex flex-col">
-
-                <p class="text-sm font-semibold text-gray-500 mb-3 shrink-0">
-                    LOKASI
-                </p>
-
-                <div
-                    id="room-list"
-                    class="space-y-2 overflow-y-auto pr-2"
-                >
-
-                    @forelse ($map->rooms as $room)
-                        <button
-                            type="button"
-                            class="room-list-item w-full text-left px-4 py-3 rounded-xl hover:bg-blue-50"
-                            data-room-id="{{ $room->id }}"
-                            data-room-name="{{ $room->name }}"
-                            data-room-code="{{ $room->code }}"
-                        >
-                            🏫 {{ $room->name }}
-                        </button>
-                    @empty
-                        <p class="text-sm text-gray-400">
-                            Belum ada data lokasi.
-                        </p>
-                    @endforelse
-
-                </div>
-
+            <div class="visitor-search-wrap">
+                <form id="visitor-search-form" class="visitor-search" role="search">
+                    <div class="visitor-search-field">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+                        <input id="visitor-search" type="search" placeholder="Cari aula, lab, perpustakaan..." autocomplete="off" aria-label="Cari ruangan" aria-autocomplete="list" aria-controls="visitor-search-results" aria-expanded="false">
+                        <button type="button" id="visitor-search-clear" class="visitor-search-clear" aria-label="Hapus pencarian" title="Hapus pencarian">×</button>
+                    </div>
+                    <button class="visitor-search-submit" type="submit">Cari</button>
+                </form>
+                <div id="visitor-search-results" class="visitor-search-results" role="listbox" aria-label="Hasil pencarian ruangan"></div>
             </div>
 
+            <div class="filter-heading"><label for="visitor-floor">Pilih lantai</label><span>FILTER</span></div>
+            <select id="visitor-floor" class="visitor-select">
+                <option value="all">Semua lantai</option>
+                @foreach ($floors as $floor)
+                    <option value="{{ $floor }}">{{ $floor }}</option>
+                @endforeach
+            </select>
+
+            <div class="filter-heading"><span>Jenis lokasi</span><span id="category-hint">PILIH KATEGORI</span></div>
+            <div class="category-filters" role="group" aria-label="Filter jenis ruangan">
+                <button type="button" class="category-chip active" data-category-filter="all" aria-pressed="true">Semua</button>
+                <button type="button" class="category-chip" data-category-filter="class" aria-pressed="false">Kelas</button>
+                <button type="button" class="category-chip" data-category-filter="lab" aria-pressed="false">Laboratorium</button>
+                <button type="button" class="category-chip" data-category-filter="office" aria-pressed="false">Kantor & layanan</button>
+                <button type="button" class="category-chip" data-category-filter="facility" aria-pressed="false">Fasilitas</button>
+                <button type="button" class="category-chip" data-category-filter="other" aria-pressed="false">Lainnya</button>
+            </div>
+
+            <div class="visitor-stats" aria-label="Ringkasan denah">
+                <div class="visitor-stat"><strong>{{ $rooms->count() }}</strong><span>Ruangan</span></div>
+                <div class="visitor-stat"><strong>{{ $floors->count() }}</strong><span>Lantai</span></div>
+                <div class="visitor-stat"><strong>{{ $elements->where('type', 'area')->count() }}</strong><span>Area</span></div>
+            </div>
+
+            <div class="room-list-heading">
+                <h3>DAFTAR LOKASI</h3>
+                <span id="visitor-room-count" class="room-count">{{ $rooms->count() }} lokasi</span>
+            </div>
+            <div id="visitor-room-list" class="visitor-room-list">
+                @forelse ($rooms as $room)
+                    @php
+                        $roomSearchText = mb_strtolower(($room->name ?? '') . ' ' . ($room->function ?? '') . ' ' . ($room->code ?? ''), 'UTF-8');
+                        $roomCategory = preg_match('/laboratorium|\blab\b/i', $roomSearchText) ? 'lab'
+                            : (preg_match('/kelas|\br\.?\s*\d+|ruang belajar/i', $roomSearchText) ? 'class'
+                            : (preg_match('/aula|lapangan|parkir|taman|gerbang|tugu|basket|upacara|pos\s*satpam|padmasana|sepeda|gudang|kantin|perpustakaan|koperasi|uks|pramuka/i', $roomSearchText) ? 'facility'
+                            : (preg_match('/guru|kepsek|kepala sekolah|tata usaha|\btu\b|administrasi/i', $roomSearchText) ? 'office' : 'other')));
+                        $roomIcon = match ($roomCategory) { 'lab' => '🧪', 'class' => '📚', 'office' => '🗂️', 'facility' => '🏫', default => '📍' };
+                    @endphp
+                    <button
+                        type="button"
+                        class="visitor-room-item"
+                        data-room-item
+                        data-room-id="{{ $room->id }}"
+                        data-room-name="{{ $room->name }}"
+                        data-room-code="{{ $room->code ?? '' }}"
+                        data-room-floor="{{ $room->floor ?? 'Lantai 1' }}"
+                        data-room-function="{{ $room->function ?? '' }}"
+                        data-room-capacity="{{ $room->capacity ?? '' }}"
+                        data-room-description="{{ $room->description ?? '' }}"
+                        data-room-category="{{ $roomCategory }}"
+                    >
+                        <span class="room-item-icon" aria-hidden="true">{{ $roomIcon }}</span>
+                        <span class="room-item-copy">
+                            <strong>{{ $room->name }}</strong>
+                            <small>{{ $room->code ?: ($room->function ?: 'Lokasi sekolah') }} · {{ $room->floor ?: 'Lantai 1' }}</small>
+                        </span>
+                        <span class="room-item-arrow" aria-hidden="true">›</span>
+                    </button>
+                @empty
+                    <div class="visitor-empty">Belum ada data ruangan.</div>
+                @endforelse
+            </div>
+
+            <p class="visitor-panel-tip">Pilih lokasi dari daftar atau denah. Gunakan tombol + / − untuk memperbesar dan memperkecil.</p>
         </aside>
 
-
-        <!-- Map Area -->
-        <main class="flex-1 p-6">
-
-            <div
-                id="map-container"
-                class="relative w-full h-full bg-gray-200 rounded-2xl shadow-sm border overflow-hidden"
-            >
-
-                <!-- Tombol Zoom -->
-                <div class="absolute top-4 right-4 z-10 flex flex-col gap-2">
-
-                    <button
-                        onclick="zoomIn()"
-                        class="w-10 h-10 bg-white rounded-lg shadow text-xl font-bold hover:bg-gray-100"
-                    >
-                        +
-                    </button>
-
-                    <button
-                        onclick="zoomOut()"
-                        class="w-10 h-10 bg-white rounded-lg shadow text-xl font-bold hover:bg-gray-100"
-                    >
-                        −
-                    </button>
-
-                    <button
-                        onclick="resetZoom()"
-                        class="w-10 h-10 bg-white rounded-lg shadow text-sm font-bold hover:bg-gray-100"
-                    >
-                        ↺
-                    </button>
-
-                </div>
-
-
-                <!-- Peta -->
-                <div
-                    id="map-wrapper"
-                    class="w-full h-full flex items-center justify-center overflow-hidden"
-                >
-
-                    <div
-                        id="map-stage"
-                        class="relative"
-                        style="width: 70%;"
-                    >
-
-                        <img
-                            id="school-map"
-                            src="{{ asset($map->image) }}"
-                            alt="{{ $map->name }}"
-                            class="w-full h-auto select-none"
-                            draggable="false"
-                        >
-
-                        <!-- Overlay Lokasi -->
-                        <!-- Room hotspots dari database -->
-                        @foreach ($map->rooms as $room)
-                            <button
-                                type="button"
-                                class="map-location"
-                                style="
-                                    left: {{ $room->x }}%;
-                                    top: {{ $room->y }}%;
-                                    width: {{ $room->width }}%;
-                                    height: {{ $room->height }}%;
-                                "
-                                data-room-id="{{ $room->id }}"
-                                data-room-name="{{ $room->name }}"
-                                data-room-floor="{{ $room->floor }}"
-                                data-room-function="{{ $room->function }}"
-                                data-room-capacity="{{ $room->capacity }}"
-                                data-room-description="{{ $room->description }}"
-                            >
-                                {{ $room->code ?? $room->name }}
-                            </button>
-                        @endforeach
-
+        <section class="visitor-map-card" id="visitor-map-card">
+            <div class="map-card-top">
+                <div class="map-heading">
+                    <div class="map-heading-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="20" height="20"><path d="M3 20h18M5 20V8l7-5 7 5v12M9 20v-6h6v6M9 9h.01M15 9h.01"/></svg>
                     </div>
-
+                    <div class="min-w-0">
+                        <h2>Denah Sekolah</h2>
+                        <p id="map-subtitle">Peta interaktif {{ $map->name }}</p>
+                    </div>
                 </div>
-
+                <div class="map-card-actions">
+                    <button type="button" id="toggle-labels" class="map-tool-button" aria-pressed="true" title="Tampilkan/sembunyikan label">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg><span class="map-tool-label">Label</span>
+                    </button>
+                    <button type="button" id="toggle-contrast" class="map-tool-button" aria-pressed="false" title="Mode kontras tinggi">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/></svg><span class="map-tool-label">Kontras</span>
+                    </button>
+                    <button type="button" id="map-fullscreen" class="map-tool-button" title="Layar penuh">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span class="map-tool-label">Layar penuh</span>
+                    </button>
+                </div>
             </div>
 
-            <!-- Popup Detail Lokasi -->
-            <div
-                id="location-popup"
-                class="hidden absolute top-6 left-1/2 -translate-x-1/2 z-20
-                    w-80 bg-white rounded-2xl shadow-xl border overflow-hidden"
-            >
-
-                <!-- Header Popup -->
-                <div class="bg-blue-700 text-white px-5 py-4 flex items-center justify-between">
-
-                    <div>
-                        <p class="text-xs text-blue-100">
-                            DETAIL LOKASI
-                        </p>
-
-                        <h3 id="popup-title" class="text-xl font-bold">
-                            Ruang A
-                        </h3>
+            <section id="visitor-room-detail" class="visitor-detail visitor-detail-docked" hidden aria-live="polite">
+                <div class="detail-topline">
+                    <div class="min-w-0">
+                        <p class="detail-eyebrow">Lokasi yang dipilih</p>
+                        <h3 id="detail-name" class="detail-title">-</h3>
                     </div>
-
-                    <button
-                        id="popup-close"
-                        class="w-8 h-8 rounded-full hover:bg-blue-600 text-xl"
-                    >
-                        ×
-                    </button>
-
+                    <button id="detail-close" type="button" class="detail-close" aria-label="Tutup detail">×</button>
                 </div>
-
-
-                <!-- Isi Popup -->
-                <div class="p-5">
-
-                    <div class="space-y-3 text-sm">
-
-                        <div class="flex justify-between">
-                            <span class="text-gray-500">
-                                📍 Lokasi
-                            </span>
-
-                            <span id="popup-location" class="font-semibold text-gray-700">
-                                Gedung Utama
-                            </span>
-                        </div>
-
-                        <div class="flex justify-between">
-                            <span class="text-gray-500">
-                                🏢 Lantai
-                            </span>
-
-                            <span id="popup-floor" class="font-semibold text-gray-700">
-                                1
-                            </span>
-                        </div>
-
-                        <div class="flex justify-between">
-                            <span class="text-gray-500">
-                                📚 Fungsi
-                            </span>
-
-                            <span id="popup-function" class="font-semibold text-gray-700">
-                                Ruang Kelas
-                            </span>
-                        </div>
-
-                        <div class="flex justify-between">
-                            <span class="text-gray-500">
-                                👥 Kapasitas
-                            </span>
-
-                            <span id="popup-capacity" class="font-semibold text-gray-700">
-                                32 siswa
-                            </span>
-                        </div>
-
-                    </div>
-
-
-                    <button
-                        id="popup-close-bottom"
-                        class="mt-5 w-full py-2.5 bg-gray-100
-                            hover:bg-gray-200 rounded-xl text-sm font-semibold"
-                    >
-                        Tutup
-                    </button>
-
+                <div class="detail-grid">
+                    <div class="detail-cell"><small>Kode</small><strong id="detail-code">—</strong></div>
+                    <div class="detail-cell"><small>Lantai</small><strong id="detail-floor">—</strong></div>
+                    <div class="detail-cell"><small>Fungsi</small><strong id="detail-function">—</strong></div>
+                    <div class="detail-cell"><small>Kapasitas</small><strong id="detail-capacity">—</strong></div>
                 </div>
+                <p id="detail-description" class="detail-description" hidden></p>
+                <div class="detail-actions">
+                    <button id="detail-share" type="button" class="detail-action primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>
+                        Bagikan lokasi
+                    </button>
+                    <button id="detail-reset" type="button" class="detail-action">Lihat semua</button>
+                </div>
+                <p id="detail-copy-status" class="detail-copy-status" aria-live="polite"></p>
+            </section>
 
+            <div class="visitor-map-viewport" id="visitor-map-viewport">
+                <div class="map-canvas-caption"><i></i><span id="canvas-caption-text">Pilih salah satu ruangan untuk melihat lokasinya</span></div>
+                <svg id="visitor-map" viewBox="0 0 1200 700" role="img" aria-label="Denah digital sekolah">
+                    @php
+                        $visitorBackgroundStyle = in_array($map->digital_background_style ?? 'plain', ['soft-grid', 'plain', 'blueprint', 'paper', 'image'], true)
+                            ? ($map->digital_background_style ?? 'plain') : 'soft-grid';
+                        $visitorBackgroundBase = match ($visitorBackgroundStyle) {
+                            'plain' => '#ffffff',
+                            'blueprint' => '#edf4ff',
+                            'paper' => '#fbf7ef',
+                            default => '#f8fafc',
+                        };
+                        $visitorBackgroundMinor = match ($visitorBackgroundStyle) {
+                            'blueprint' => '#d9e6f8',
+                            'paper' => '#eee6d8',
+                            default => '#e7edf5',
+                        };
+                        $visitorBackgroundMajor = match ($visitorBackgroundStyle) {
+                            'blueprint' => '#c6d8f0',
+                            'paper' => '#e4dac9',
+                            default => '#d9e2ee',
+                        };
+                    @endphp
+                    <rect x="0" y="0" width="1200" height="700" fill="{{ $visitorBackgroundBase }}" />
+                    @if ($visitorBackgroundStyle === 'image' && $map->digital_background_image)
+                        <image href="{{ asset('storage/' . $map->digital_background_image) }}" x="0" y="0" width="1200" height="700" preserveAspectRatio="xMidYMid slice" opacity="0.24" pointer-events="none" />
+                    @endif
+                    @if (in_array($visitorBackgroundStyle, ['soft-grid', 'blueprint', 'paper'], true))
+                        <defs>
+                            <pattern id="visitor-minor-grid" width="25" height="25" patternUnits="userSpaceOnUse">
+                                <path d="M 25 0 L 0 0 0 25" fill="none" stroke="{{ $visitorBackgroundMinor }}" stroke-width=".8" />
+                            </pattern>
+                            <pattern id="visitor-major-grid" width="125" height="125" patternUnits="userSpaceOnUse">
+                                <rect width="125" height="125" fill="url(#visitor-minor-grid)" />
+                                <path d="M 125 0 L 0 0 0 125" fill="none" stroke="{{ $visitorBackgroundMajor }}" stroke-width="1.1" />
+                            </pattern>
+                        </defs>
+                        <rect x="0" y="0" width="1200" height="700" fill="url(#visitor-major-grid)" />
+                    @endif
+
+                    {{-- Room lama yang belum memiliki geometri digital --}}
+                    @foreach ($legacyRooms as $room)
+                        @if (is_numeric($room->x) && is_numeric($room->y) && is_numeric($room->width) && is_numeric($room->height) && (float) $room->width > 0 && (float) $room->height > 0)
+                            @php
+                                $legacyX = ((float) $room->x / 100) * 1200;
+                                $legacyY = ((float) $room->y / 100) * 700;
+                                $legacyWidth = max(((float) $room->width / 100) * 1200, 20);
+                                $legacyHeight = max(((float) $room->height / 100) * 700, 20);
+                                $legacyText = strtolower(($room->name ?? '') . ' ' . ($room->code ?? '') . ' ' . ($room->function ?? ''));
+                                $isOutdoor = preg_match('/lapangan|parkir|taman|halaman|gerbang|tugu|basket|upacara|pos\s*satpam|padmasana|sepeda/i', $legacyText) === 1;
+                            @endphp
+                            <g class="visitor-legacy-room {{ $isOutdoor ? 'outdoor' : '' }}" data-room-shape data-room-id="{{ $room->id }}" data-floor="{{ $room->floor ?? 'Lantai 1' }}" tabindex="0" role="button" aria-label="{{ $room->name }}">
+                                <rect x="{{ $legacyX }}" y="{{ $legacyY }}" width="{{ $legacyWidth }}" height="{{ $legacyHeight }}" rx="4" />
+                                <text x="{{ $legacyX + ($legacyWidth / 2) }}" y="{{ $legacyY + ($legacyHeight / 2) }}">{{ $room->code ?? $room->name }}</text>
+                            </g>
+                        @endif
+                    @endforeach
+
+                    @foreach ($elements as $element)
+                        @if ($element->type === 'area' && is_array($element->points) && count($element->points) >= 3)
+                            <polygon class="visitor-area" data-floor="{{ $element->floor ?? 'Lantai 1' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" fill="{{ $element->fill ?? 'rgba(34, 197, 94, 0.16)' }}" stroke="{{ $element->stroke ?? '#159957' }}" stroke-width="{{ min((float) ($element->stroke_width ?? 2), 3.5) }}" />
+                        @elseif ($element->type === 'room' && $element->room)
+                            <g class="visitor-room-shape" data-room-shape data-room-id="{{ $element->room_id }}" data-floor="{{ $element->room->floor ?? ($element->floor ?? 'Lantai 1') }}" tabindex="0" role="button" aria-label="{{ $element->room->name }}">
+                                <rect x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" style="fill:#bfdbfe;fill-opacity:.86;stroke:#2563eb;stroke-width:2" />
+                                <text x="{{ ($element->x ?? 0) + (($element->width ?? 100) / 2) }}" y="{{ ($element->y ?? 0) + (($element->height ?? 60) / 2) }}">{{ $element->room->code ?: $element->room->name }}</text>
+                            </g>
+                        @elseif ($element->type === 'wall' && is_array($element->points) && count($element->points) >= 2)
+                            @if (count($element->points) >= 3)
+                                <polygon class="visitor-wall" data-floor="{{ $element->floor ?? 'Lantai 1' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" style="--map-wall-fill:{{ $element->fill ?? '#374151' }};--map-wall-stroke:{{ $element->stroke ?? '#111827' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
+                            @else
+                                <line class="visitor-wall" data-floor="{{ $element->floor ?? 'Lantai 1' }}" x1="{{ $element->points[0][0] }}" y1="{{ $element->points[0][1] }}" x2="{{ $element->points[1][0] }}" y2="{{ $element->points[1][1] }}" style="--map-wall-stroke:{{ $element->stroke ?? '#374151' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
+                            @endif
+                        @elseif (in_array($element->type, ['corridor', 'stairs', 'facility', 'label'], true) && $element->x !== null && $element->y !== null)
+                            @php
+                                $visitorElementName = (string) ($element->name ?? data_get($element->metadata, 'label', ''));
+                                $visitorElementText = strtolower($visitorElementName . ' ' . (string) data_get($element->metadata, 'description', ''));
+                                $visitorOutdoor = preg_match('/lapangan|parkir|taman|halaman|gerbang|tugu|basket|upacara|pos\s*satpam|padmasana|sepeda/i', $visitorElementText) === 1;
+                                $visitorElementClass = match ($element->type) {
+                                    'facility' => $visitorOutdoor ? 'visitor-facility outdoor' : 'visitor-facility indoor',
+                                    'corridor' => 'visitor-corridor',
+                                    'stairs' => 'visitor-stairs',
+                                    default => 'visitor-label',
+                                };
+                            @endphp
+                            <g class="{{ $visitorElementClass }}" data-floor="{{ $element->floor ?? 'Lantai 1' }}">
+                                @if ($element->type !== 'label')
+                                    <rect x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" />
+                                @endif
+                                @if ($visitorElementName !== '')
+                                    <text x="{{ $element->x + (($element->width ?? 80) / 2) }}" y="{{ $element->y + (($element->height ?? 40) / 2) }}" text-anchor="middle" dominant-baseline="central" font-size="11">{{ $visitorElementName }}</text>
+                                @endif
+                            </g>
+                        @endif
+                    @endforeach
+
+                    {{-- Pintu dan bukaan memakai simbol daun pintu + busur; bukaan diberi aksen hijau. --}}
+                    @foreach ($openings as $opening)
+                        @php
+                            $openingType = strtolower((string) ($opening->type ?? 'door'));
+                            $isDoorSymbol = true; // Semua Opening memakai simbol pintu/bukaan, bukan garis hijau polos.
+                            $hasOpeningEndpoints = is_numeric($opening->x1) && is_numeric($opening->y1) && is_numeric($opening->x2) && is_numeric($opening->y2);
+                            $openingSide = strtolower((string) ($opening->side ?? 'top'));
+                            if ($hasOpeningEndpoints) {
+                                $openingX1 = (float) $opening->x1 * 12;
+                                $openingY1 = (float) $opening->y1 * 7;
+                                $openingX2 = (float) $opening->x2 * 12;
+                                $openingY2 = (float) $opening->y2 * 7;
+                            } elseif (is_numeric($opening->x) && is_numeric($opening->y)) {
+                                $openingCenterX = (float) $opening->x * 12;
+                                $openingCenterY = (float) $opening->y * 7;
+                                $openingSpanX = max(8, (float) ($opening->width ?? 2) * 12);
+                                $openingSpanY = max(8, (float) ($opening->height ?? 2) * 7);
+                                if (in_array($openingSide, ['left', 'right'], true)) {
+                                    $openingX1 = $openingX2 = $openingCenterX;
+                                    $openingY1 = $openingCenterY - ($openingSpanY / 2);
+                                    $openingY2 = $openingCenterY + ($openingSpanY / 2);
+                                } else {
+                                    $openingX1 = $openingCenterX - ($openingSpanX / 2);
+                                    $openingX2 = $openingCenterX + ($openingSpanX / 2);
+                                    $openingY1 = $openingY2 = $openingCenterY;
+                                }
+                            } else {
+                                $openingX1 = $openingY1 = $openingX2 = $openingY2 = null;
+                            }
+                            if ($openingX1 !== null) {
+                                $doorDx = $openingX2 - $openingX1;
+                                $doorDy = $openingY2 - $openingY1;
+                                $doorLength = max(9, hypot($doorDx, $doorDy));
+                                $doorPerpX = -$doorDy / $doorLength;
+                                $doorPerpY = $doorDx / $doorLength;
+                                if (abs($doorDx) >= abs($doorDy)) {
+                                    $wantPositive = $openingSide === 'bottom';
+                                    $normalSign = (($doorPerpY >= 0) === $wantPositive) ? 1 : -1;
+                                } else {
+                                    $wantPositive = $openingSide === 'right';
+                                    $normalSign = (($doorPerpX >= 0) === $wantPositive) ? 1 : -1;
+                                }
+                                $doorNormalX = $doorPerpX * $normalSign;
+                                $doorNormalY = $doorPerpY * $normalSign;
+                                if (strtolower((string) ($opening->swing ?? '')) === 'out') {
+                                    $doorNormalX *= -1;
+                                    $doorNormalY *= -1;
+                                }
+                                $doorLeafX = $openingX1 + ($doorNormalX * $doorLength);
+                                $doorLeafY = $openingY1 + ($doorNormalY * $doorLength);
+                                $doorCross = ($doorDx * ($doorLeafY - $openingY1)) - ($doorDy * ($doorLeafX - $openingX1));
+                                $doorSweep = $doorCross >= 0 ? 1 : 0;
+                                $doorArc = 'M ' . $openingX2 . ' ' . $openingY2 . ' A ' . $doorLength . ' ' . $doorLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                            }
+                        @endphp
+                        @if ($openingX1 !== null)
+                            @if ($isDoorSymbol)
+                                <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
+                                    <title>{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }}{{ $opening->room?->name ? ' — ' . $opening->room->name : '' }}</title>
+                                    <line class="map-door-gap" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
+                                    <path class="map-door-arc" d="{{ $doorArc }}" />
+                                    <line class="map-door-leaf" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
+                                    <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                                </g>
+                            @else
+                                <line class="visitor-opening" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
+                            @endif
+                        @endif
+                    @endforeach
+
+                    {{-- Data dari tabel doors lama juga menggunakan simbol pintu. --}}
+                    @foreach ($doors as $door)
+                        @php
+                            $doorX1 = (float) $door->x1 * 12;
+                            $doorY1 = (float) $door->y1 * 7;
+                            $doorX2 = (float) $door->x2 * 12;
+                            $doorY2 = (float) $door->y2 * 7;
+                            $doorDx = $doorX2 - $doorX1;
+                            $doorDy = $doorY2 - $doorY1;
+                            $doorLength = max(9, hypot($doorDx, $doorDy));
+                            $doorSide = strtolower((string) ($door->side ?? 'top'));
+                            $doorNormalX = 0;
+                            $doorNormalY = 0;
+                            if (abs($doorDx) >= abs($doorDy)) {
+                                $doorNormalY = $doorSide === 'bottom' ? 1 : -1;
+                            } else {
+                                $doorNormalX = $doorSide === 'right' ? 1 : -1;
+                            }
+                            if (strtolower((string) ($door->swing ?? '')) === 'out') {
+                                $doorNormalX *= -1;
+                                $doorNormalY *= -1;
+                            }
+                            $doorLeafX = $doorX1 + ($doorNormalX * $doorLength);
+                            $doorLeafY = $doorY1 + ($doorNormalY * $doorLength);
+                            $doorCross = ($doorDx * ($doorLeafY - $doorY1)) - ($doorDy * ($doorLeafX - $doorX1));
+                            $doorSweep = $doorCross >= 0 ? 1 : 0;
+                            $doorArc = 'M ' . $doorX2 . ' ' . $doorY2 . ' A ' . $doorLength . ' ' . $doorLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                        @endphp
+                        <g class="map-door-symbol" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}" aria-label="Pintu {{ $door->room?->name ?? '' }}">
+                            <title>Pintu{{ $door->room?->name ? ' — ' . $door->room->name : '' }}</title>
+                            <line class="map-door-gap" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorX2 }}" y2="{{ $doorY2 }}" />
+                            <path class="map-door-arc" d="{{ $doorArc }}" />
+                            <line class="map-door-leaf" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
+                            <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                        </g>
+                    @endforeach
+                </svg>
+
+                <div class="visitor-zoom" role="group" aria-label="Kontrol zoom denah">
+                    <button type="button" id="visitor-zoom-out" aria-label="Perkecil" title="Perkecil">−</button>
+                    <span id="visitor-zoom-level">100%</span>
+                    <button type="button" id="visitor-zoom-in" aria-label="Perbesar" title="Perbesar">+</button>
+                    <button type="button" id="visitor-zoom-reset" aria-label="Reset tampilan" title="Reset tampilan">↺</button>
+                </div>
             </div>
-            
-        </main>
 
-    </div>
+            <div class="visitor-legend" aria-label="Keterangan denah">
+                <span class="visitor-legend-item"><i class="legend-swatch" style="background:#dceafe;border-color:#2f5fab"></i> Ruangan</span>
+                <span class="visitor-legend-item"><i class="legend-swatch" style="background:#c9f6dc;border-color:#209b61;border-style:dashed"></i> Area luar</span>
+                <span class="visitor-legend-item"><i class="legend-line" style="background:#34435a;height:5px"></i> Dinding</span>
+                <span class="visitor-legend-item"><svg viewBox="0 0 28 18" width="25" height="17" aria-hidden="true"><path d="M3 15 A12 12 0 0 1 15 3" fill="none" stroke="#159957" stroke-width="1.5" stroke-dasharray="2 2.5"/><path d="M3 15V3" stroke="#159957" stroke-width="2.2" stroke-linecap="round"/><path d="M3 15H15" stroke="#fff" stroke-width="4"/></svg> Bukaan</span>
+                <span class="visitor-legend-item">
+                    <svg viewBox="0 0 28 18" width="25" height="17" aria-hidden="true"><path d="M3 15 A12 12 0 0 1 15 3" fill="none" stroke="#1682c4" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M3 15V3" stroke="#1682c4" stroke-width="2.5" stroke-linecap="round"/><path d="M3 15H15" stroke="#fff" stroke-width="4"/></svg> Pintu
+                </span>
+            </div>
+        </section>
+    </main>
+    <footer class="visitor-footer">Digital School Map · SMP Negeri 2 Denpasar</footer>
+</div>
 
+<script>
+(() => {
+    'use strict';
+
+    const svg = document.getElementById('visitor-map');
+    const searchInput = document.getElementById('visitor-search');
+    const searchForm = document.getElementById('visitor-search-form');
+    const searchResults = document.getElementById('visitor-search-results');
+    const floorSelect = document.getElementById('visitor-floor');
+    const roomItems = [...document.querySelectorAll('[data-room-item]')];
+    const roomShapes = [...document.querySelectorAll('[data-room-shape]')];
+    const detailPanel = document.getElementById('visitor-room-detail');
+    const viewBox = { x: 0, y: 0, width: 1200, height: 700 };
+    const initialViewBox = { ...viewBox };
+    const zoomLabel = document.getElementById('visitor-zoom-level');
+    const captionText = document.getElementById('canvas-caption-text');
+    const categoryButtons = [...document.querySelectorAll('[data-category-filter]')];
+    let activeRoomId = null;
+    let activeCategory = 'all';
+    let spacePressed = false;
+    let panState = null;
+
+    const byId = (id) => roomItems.find((item) => String(item.dataset.roomId) === String(id));
+    const roomShapesById = (id) => roomShapes.filter((shape) => String(shape.dataset.roomId) === String(id));
+    const normalise = (value) => String(value || '').toLocaleLowerCase('id').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    function fitVisitorLabel(textElement, rectElement, label) {
+        if (!textElement || !rectElement) return;
+
+        const x = Number(rectElement.getAttribute('x') || 0);
+        const y = Number(rectElement.getAttribute('y') || 0);
+        const width = Math.max(0, Number(rectElement.getAttribute('width') || 0));
+        const height = Math.max(0, Number(rectElement.getAttribute('height') || 0));
+        const centerX = x + width / 2;
+        const centerY = y + height / 2;
+        const fullLabel = String(label || textElement.textContent || '').trim().replace(/\s+/g, ' ');
+        if (!fullLabel || width <= 0 || height <= 0) return;
+
+        textElement.setAttribute('font-family', 'Arial, sans-serif');
+        textElement.setAttribute('font-weight', '650');
+        textElement.setAttribute('text-anchor', 'middle');
+        textElement.setAttribute('dominant-baseline', 'central');
+        textElement.setAttribute('aria-label', fullLabel);
+        textElement.dataset.fullLabel = fullLabel;
+
+        const measure = (value, fontSize) => {
+            textElement.setAttribute('font-size', String(fontSize));
+            textElement.style.fontSize = `${fontSize}px`;
+            textElement.textContent = value;
+            return textElement.getComputedTextLength
+                ? textElement.getComputedTextLength()
+                : value.length * fontSize * 0.56;
+        };
+
+        const buildLines = (maxWidth, fontSize) => {
+            const output = [];
+            let line = '';
+            const words = fullLabel.split(' ');
+
+            for (const word of words) {
+                // Pecah kata yang panjang agar tidak memaksa keluar dari kotak.
+                if (measure(word, fontSize) > maxWidth) {
+                    if (line) {
+                        output.push(line);
+                        line = '';
+                    }
+                    let chunk = '';
+                    for (const character of word) {
+                        const next = chunk + character;
+                        if (chunk && measure(next, fontSize) > maxWidth) {
+                            output.push(chunk);
+                            chunk = character;
+                        } else {
+                            chunk = next;
+                        }
+                    }
+                    line = chunk;
+                    continue;
+                }
+
+                const candidate = line ? `${line} ${word}` : word;
+                if (!line || measure(candidate, fontSize) <= maxWidth) {
+                    line = candidate;
+                } else {
+                    output.push(line);
+                    line = word;
+                }
+            }
+            if (line) output.push(line);
+            return output;
+        };
+
+        const tryLayout = (vertical, minFontSize = 5.5) => {
+            const availableWidth = Math.max(5, (vertical ? height : width) - 9);
+            const availableHeight = Math.max(5, (vertical ? width : height) - 7);
+
+            for (let fontSize = Math.min(11, availableWidth / 2.5, availableHeight / 1.2); fontSize >= minFontSize; fontSize -= 0.5) {
+                const lineHeight = fontSize * 1.12;
+                const maxLines = Math.max(1, Math.floor(availableHeight / lineHeight));
+                const lines = buildLines(availableWidth, fontSize);
+                if (lines.length <= maxLines && lines.every(line => measure(line, fontSize) <= availableWidth + 0.5)) {
+                    return { vertical, fontSize, lines, lineHeight };
+                }
+            }
+            return null;
+        };
+
+        // Utamakan horizontal. Bila tidak muat pada ukuran yang masih nyaman,
+        // putar label 90 derajat; jika ruang tetap sempit, kecilkan font lagi.
+        let layout = tryLayout(false, 5.5)
+            || tryLayout(true, 5.5)
+            || tryLayout(false, 4)
+            || tryLayout(true, 4);
+
+        if (!layout) {
+            const vertical = height > width;
+            const availableWidth = Math.max(5, (vertical ? height : width) - 9);
+            const fontSize = 4;
+            let shortened = fullLabel;
+            while (shortened.length > 1 && measure(`${shortened}…`, fontSize) > availableWidth) {
+                shortened = shortened.slice(0, -1).trimEnd();
+            }
+            layout = {
+                vertical,
+                fontSize,
+                lines: [`${shortened}${shortened.length < fullLabel.length ? '…' : ''}`],
+                lineHeight: fontSize * 1.12
+            };
+        }
+
+        textElement.replaceChildren();
+        textElement.setAttribute('font-size', String(layout.fontSize));
+        textElement.style.fontSize = `${layout.fontSize}px`;
+        textElement.style.fontWeight = '650';
+        textElement.setAttribute('x', String(centerX));
+        textElement.setAttribute('y', String(centerY));
+        textElement.setAttribute('text-anchor', 'middle');
+        textElement.setAttribute('dominant-baseline', 'central');
+        if (layout.vertical) {
+            textElement.setAttribute('transform', `rotate(90 ${centerX} ${centerY})`);
+        } else {
+            textElement.removeAttribute('transform');
+        }
+
+        const firstY = centerY - ((layout.lines.length - 1) * layout.lineHeight) / 2;
+        layout.lines.forEach((line, index) => {
+            const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+            tspan.setAttribute('x', String(centerX));
+            tspan.setAttribute('y', String(firstY + index * layout.lineHeight));
+            tspan.textContent = line;
+            textElement.appendChild(tspan);
+        });
+
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+        title.textContent = fullLabel;
+        textElement.appendChild(title);
+    }
+
+    // Gunakan aturan label yang sama untuk Room dan fasilitas di halaman publik:
+    // horizontal bila muat, vertikal bila bentuknya sempit/tinggi, lalu kecilkan font.
+    svg.querySelectorAll('.visitor-room-shape, .visitor-legacy-room, .visitor-facility, .visitor-corridor, .visitor-stairs').forEach(group => {
+        const rect = group.querySelector('rect');
+        const text = group.querySelector('text');
+        if (rect && text) fitVisitorLabel(text, rect, text.textContent);
+    });
+
+    function renderViewBox() {
+        svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`);
+        zoomLabel.textContent = `${Math.round((1200 / viewBox.width) * 100)}%`;
+    }
+
+    function fitVisibleFloor() {
+        if (floorSelect.value === 'all') {
+            resetView();
+            return;
+        }
+
+        const nodes = Array.from(svg.children).filter((element) => element.hasAttribute('data-floor'));
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        nodes.forEach((element) => {
+            if (element.style.display === 'none') return;
+            try {
+                const bounds = element.getBBox();
+                if (!bounds.width && !bounds.height) return;
+                minX = Math.min(minX, bounds.x);
+                minY = Math.min(minY, bounds.y);
+                maxX = Math.max(maxX, bounds.x + bounds.width);
+                maxY = Math.max(maxY, bounds.y + bounds.height);
+            } catch (_) {}
+        });
+
+        if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+            resetView();
+            return;
+        }
+
+        const padding = 42;
+        const width = Math.min(1200, Math.max(260, maxX - minX + padding * 2, (maxY - minY + padding * 2) * (1200 / 700)));
+        const height = width * (700 / 1200);
+        const centerX = (minX + maxX) / 2;
+        const centerY = (minY + maxY) / 2;
+        viewBox.width = width;
+        viewBox.height = height;
+        viewBox.x = Math.max(0, Math.min(1200 - width, centerX - width / 2));
+        viewBox.y = Math.max(0, Math.min(700 - height, centerY - height / 2));
+        renderViewBox();
+    }
+
+    function zoom(factor) {
+        const nextWidth = Math.min(1200, Math.max(180, viewBox.width * factor));
+        const nextHeight = nextWidth * (700 / 1200);
+        const centerX = viewBox.x + viewBox.width / 2;
+        const centerY = viewBox.y + viewBox.height / 2;
+        viewBox.width = nextWidth;
+        viewBox.height = nextHeight;
+        viewBox.x = Math.max(0, Math.min(1200 - nextWidth, centerX - nextWidth / 2));
+        viewBox.y = Math.max(0, Math.min(700 - nextHeight, centerY - nextHeight / 2));
+        renderViewBox();
+    }
+
+    function resetView() {
+        Object.assign(viewBox, initialViewBox);
+        renderViewBox();
+        captionText.textContent = 'Pilih salah satu ruangan untuk melihat lokasinya';
+    }
+
+    function focusShape(shape) {
+        try {
+            const bounds = shape.getBBox();
+            const width = Math.min(1200, Math.max(235, bounds.width * 3.4));
+            const height = width * (700 / 1200);
+            const centerX = bounds.x + bounds.width / 2;
+            const centerY = bounds.y + bounds.height / 2;
+            viewBox.width = width;
+            viewBox.height = height;
+            viewBox.x = Math.max(0, Math.min(1200 - width, centerX - width / 2));
+            viewBox.y = Math.max(0, Math.min(700 - height, centerY - height / 2));
+            renderViewBox();
+        } catch (error) {
+            // Detail ruangan tetap dapat dibuka walaupun getBBox tidak tersedia.
+        }
+    }
+
+    function setDetail(item) {
+        document.getElementById('detail-name').textContent = item.dataset.roomName || 'Ruangan';
+        document.getElementById('detail-code').textContent = item.dataset.roomCode || '—';
+        document.getElementById('detail-floor').textContent = item.dataset.roomFloor || '—';
+        document.getElementById('detail-function').textContent = item.dataset.roomFunction || '—';
+        document.getElementById('detail-capacity').textContent = item.dataset.roomCapacity ? `${item.dataset.roomCapacity} orang` : '—';
+        const description = item.dataset.roomDescription || '';
+        const descriptionNode = document.getElementById('detail-description');
+        descriptionNode.textContent = description;
+        descriptionNode.hidden = !description;
+        document.getElementById('detail-copy-status').textContent = '';
+        detailPanel.hidden = false;
+        captionText.textContent = `Lokasi terpilih: ${item.dataset.roomName || 'Ruangan'}`;
+    }
+
+    function selectRoom(id, shouldFocus = true) {
+        const item = byId(id);
+        if (!item) return;
+        activeRoomId = String(id);
+        roomItems.forEach((button) => button.classList.toggle('active', button === item));
+        roomShapes.forEach((shape) => shape.classList.toggle('is-active', String(shape.dataset.roomId) === activeRoomId));
+        setDetail(item);
+        const itemFloor = item.dataset.roomFloor || 'Lantai 1';
+        if (floorSelect.value !== 'all' && floorSelect.value !== itemFloor) {
+            floorSelect.value = itemFloor;
+            applyFilters();
+        }
+        if (shouldFocus) {
+            const shape = roomShapesById(id)[0];
+            if (shape) focusShape(shape);
+        }
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.set('room', id);
+        window.history.replaceState({}, '', cleanUrl);
+    }
+
+    function roomHaystack(item) {
+        return normalise(`${item.dataset.roomName || ''} ${item.dataset.roomCode || ''} ${item.dataset.roomFunction || ''} ${item.dataset.roomDescription || ''}`);
+    }
+
+    function currentRoomMatches(item, query = normalise(searchInput.value.trim())) {
+        const matchesQuery = !query || roomHaystack(item).includes(query);
+        const matchesFloor = floorSelect.value === 'all' || (item.dataset.roomFloor || 'Lantai 1') === floorSelect.value;
+        const matchesCategory = activeCategory === 'all' || item.dataset.roomCategory === activeCategory;
+        return matchesQuery && matchesFloor && matchesCategory;
+    }
+
+    function allMatches() {
+        const query = normalise(searchInput.value.trim());
+        return roomItems.filter((item) => currentRoomMatches(item, query));
+    }
+
+    function renderSearchResults() {
+        const query = searchInput.value.trim();
+        searchResults.replaceChildren();
+        if (!query) {
+            searchResults.classList.remove('open');
+            searchInput.setAttribute('aria-expanded', 'false');
+            return [];
+        }
+
+        const matches = allMatches();
+        if (!matches.length) {
+            const empty = document.createElement('div');
+            empty.className = 'visitor-search-empty';
+            empty.textContent = 'Belum ada lokasi yang cocok. Coba nama, kode, atau fungsi ruangan.';
+            searchResults.appendChild(empty);
+        } else {
+            matches.slice(0, 12).forEach((item) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'visitor-search-result';
+                button.setAttribute('role', 'option');
+                button.setAttribute('aria-selected', 'false');
+
+                const icon = document.createElement('span');
+                icon.className = 'search-result-icon';
+                icon.textContent = item.dataset.roomCategory === 'lab' ? '🧪' : item.dataset.roomCategory === 'class' ? '📚' : item.dataset.roomCategory === 'office' ? '🗂️' : item.dataset.roomCategory === 'facility' ? '🏫' : '📍';
+
+                const label = document.createElement('span');
+                label.className = 'min-w-0 flex-1';
+                const name = document.createElement('strong');
+                name.textContent = item.dataset.roomName || 'Ruangan';
+                const meta = document.createElement('small');
+                meta.textContent = [item.dataset.roomCode, item.dataset.roomFunction, item.dataset.roomFloor].filter(Boolean).join(' · ') || 'Lokasi sekolah';
+                label.append(name, meta);
+
+                const arrow = document.createElement('span');
+                arrow.className = 'room-item-arrow';
+                arrow.textContent = '›';
+                button.append(icon, label, arrow);
+                button.addEventListener('click', () => {
+                    searchInput.value = item.dataset.roomName || '';
+                    renderRoomList();
+                    searchResults.classList.remove('open');
+                    searchInput.setAttribute('aria-expanded', 'false');
+                    selectRoom(item.dataset.roomId);
+                    item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                });
+                searchResults.appendChild(button);
+            });
+            if (matches.length > 12) {
+                const more = document.createElement('div');
+                more.className = 'visitor-search-empty';
+                more.textContent = `Menampilkan 12 dari ${matches.length} hasil. Tambahkan kata kunci agar lebih spesifik.`;
+                searchResults.appendChild(more);
+            }
+        }
+        searchResults.classList.add('open');
+        searchInput.setAttribute('aria-expanded', 'true');
+        return matches;
+    }
+
+    function renderRoomList() {
+        const matches = allMatches();
+        roomItems.forEach((item) => { item.hidden = !matches.includes(item); });
+        document.getElementById('visitor-room-count').textContent = searchInput.value.trim() || activeCategory !== 'all' || floorSelect.value !== 'all'
+            ? `${matches.length} cocok` : `${matches.length} lokasi`;
+
+        let empty = document.getElementById('visitor-room-list-empty');
+        if (!matches.length) {
+            if (!empty) {
+                empty = document.createElement('div');
+                empty.id = 'visitor-room-list-empty';
+                empty.className = 'visitor-empty';
+                empty.textContent = 'Tidak ada lokasi pada filter ini.';
+                document.getElementById('visitor-room-list').appendChild(empty);
+            }
+        } else if (empty) empty.remove();
+
+        if (activeRoomId) {
+            const current = byId(activeRoomId);
+            if (current && current.hidden) {
+                activeRoomId = null;
+                roomItems.forEach((button) => button.classList.remove('active'));
+                roomShapes.forEach((shape) => shape.classList.remove('is-active'));
+                detailPanel.hidden = true;
+            }
+        }
+    }
+
+    function applyFilters() {
+        const selectedFloor = floorSelect.value;
+        svg.querySelectorAll('[data-floor]').forEach((element) => {
+            const matches = selectedFloor === 'all' || (element.dataset.floor || 'Lantai 1') === selectedFloor;
+            element.style.display = matches ? '' : 'none';
+        });
+        renderRoomList();
+        renderSearchResults();
+    }
+
+    function searchRoom() {
+        const matches = renderSearchResults();
+        renderRoomList();
+        if (matches.length === 1) {
+            selectRoom(matches[0].dataset.roomId);
+            matches[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            searchResults.classList.remove('open');
+            searchInput.setAttribute('aria-expanded', 'false');
+        } else if (matches.length > 1) {
+            searchResults.classList.add('open');
+            searchInput.setAttribute('aria-expanded', 'true');
+        }
+    }
+
+    function clearSelection(resetFilters = false) {
+        activeRoomId = null;
+        roomItems.forEach((button) => button.classList.remove('active'));
+        roomShapes.forEach((shape) => shape.classList.remove('is-active'));
+        detailPanel.hidden = true;
+        document.getElementById('detail-copy-status').textContent = '';
+        if (resetFilters) {
+            floorSelect.value = 'all';
+            searchInput.value = '';
+            activeCategory = 'all';
+            categoryButtons.forEach((button) => {
+                const active = button.dataset.categoryFilter === 'all';
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            searchResults.classList.remove('open');
+            searchInput.setAttribute('aria-expanded', 'false');
+        }
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('room');
+        window.history.replaceState({}, '', cleanUrl);
+        applyFilters();
+        resetView();
+    }
+
+    async function copyText(value, statusNode) {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(value);
+            } else {
+                const temp = document.createElement('textarea');
+                temp.value = value;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.select();
+                const copied = document.execCommand('copy');
+                temp.remove();
+                if (!copied) throw new Error('Clipboard tidak tersedia');
+            }
+            if (statusNode) statusNode.textContent = 'Tautan berhasil disalin.';
+        } catch (error) {
+            window.prompt('Salin tautan berikut:', value);
+            if (statusNode) statusNode.textContent = 'Salin tautan dari kotak yang muncul.';
+        }
+    }
+
+    roomItems.forEach((item) => item.addEventListener('click', () => selectRoom(item.dataset.roomId)));
+    roomShapes.forEach((shape) => {
+        shape.addEventListener('click', () => selectRoom(shape.dataset.roomId, false));
+        shape.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                selectRoom(shape.dataset.roomId, false);
+            }
+        });
+    });
+
+    searchInput.addEventListener('input', () => { renderRoomList(); renderSearchResults(); });
+    searchInput.addEventListener('keydown', (event) => {
+        const options = [...searchResults.querySelectorAll('[role="option"]')];
+        const selected = options.findIndex((option) => option.getAttribute('aria-selected') === 'true');
+        if (event.key === 'ArrowDown' && options.length) {
+            event.preventDefault();
+            const next = Math.min(options.length - 1, selected + 1);
+            options.forEach((option, index) => option.setAttribute('aria-selected', index === next ? 'true' : 'false'));
+            options[next].scrollIntoView({ block: 'nearest' });
+        } else if (event.key === 'ArrowUp' && options.length) {
+            event.preventDefault();
+            const next = Math.max(0, selected < 0 ? 0 : selected - 1);
+            options.forEach((option, index) => option.setAttribute('aria-selected', index === next ? 'true' : 'false'));
+            options[next].scrollIntoView({ block: 'nearest' });
+        } else if (event.key === 'Enter' && selected >= 0 && options[selected]) {
+            event.preventDefault();
+            options[selected].click();
+        } else if (event.key === 'Escape') {
+            searchResults.classList.remove('open');
+            searchInput.setAttribute('aria-expanded', 'false');
+        }
+    });
+    document.getElementById('visitor-search-clear').addEventListener('click', () => {
+        searchInput.value = '';
+        searchInput.focus();
+        renderRoomList();
+        renderSearchResults();
+    });
+    document.addEventListener('click', (event) => {
+        if (!event.target.closest('.visitor-search-wrap')) {
+            searchResults.classList.remove('open');
+            searchInput.setAttribute('aria-expanded', 'false');
+        }
+    });
+    searchForm.addEventListener('submit', (event) => { event.preventDefault(); searchRoom(); });
+    floorSelect.addEventListener('change', () => { applyFilters(); fitVisibleFloor(); });
+
+    categoryButtons.forEach((button) => button.addEventListener('click', () => {
+        activeCategory = button.dataset.categoryFilter || 'all';
+        categoryButtons.forEach((candidate) => {
+            const active = candidate === button;
+            candidate.classList.toggle('active', active);
+            candidate.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        applyFilters();
+    }));
+
+    document.getElementById('detail-close').addEventListener('click', () => {
+        detailPanel.hidden = true;
+        roomItems.forEach((button) => button.classList.remove('active'));
+        roomShapes.forEach((shape) => shape.classList.remove('is-active'));
+        activeRoomId = null;
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('room');
+        window.history.replaceState({}, '', cleanUrl);
+        captionText.textContent = 'Pilih salah satu ruangan untuk melihat lokasinya';
+    });
+    document.getElementById('detail-share').addEventListener('click', () => {
+        if (!activeRoomId) return;
+        const shareUrl = new URL(window.location.href);
+        shareUrl.searchParams.set('room', activeRoomId);
+        copyText(shareUrl.toString(), document.getElementById('detail-copy-status'));
+    });
+    document.getElementById('header-share').addEventListener('click', () => {
+        const shareUrl = new URL(window.location.href);
+        const status = document.getElementById('detail-copy-status');
+        if (activeRoomId) shareUrl.searchParams.set('room', activeRoomId);
+        copyText(shareUrl.toString(), status);
+        if (activeRoomId) detailPanel.hidden = false;
+    });
+    document.getElementById('detail-reset').addEventListener('click', () => clearSelection(true));
+
+    document.getElementById('visitor-zoom-in').addEventListener('click', () => zoom(.8));
+    document.getElementById('visitor-zoom-out').addEventListener('click', () => zoom(1.25));
+    document.getElementById('visitor-zoom-reset').addEventListener('click', resetView);
+    document.getElementById('toggle-labels').addEventListener('click', (event) => {
+        const button = event.currentTarget;
+        const show = button.getAttribute('aria-pressed') !== 'true';
+        svg.classList.toggle('labels-hidden', !show);
+        button.setAttribute('aria-pressed', show ? 'true' : 'false');
+        button.classList.toggle('active', !show);
+    });
+    document.getElementById('toggle-contrast').addEventListener('click', (event) => {
+        const button = event.currentTarget;
+        const enabled = button.getAttribute('aria-pressed') !== 'true';
+        svg.classList.toggle('high-contrast', enabled);
+        button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        button.classList.toggle('active', enabled);
+    });
+    document.getElementById('map-fullscreen').addEventListener('click', async () => {
+        const card = document.getElementById('visitor-map-card');
+        try {
+            if (!document.fullscreenElement) await card.requestFullscreen();
+            else await document.exitFullscreen();
+        } catch (error) {
+            captionText.textContent = 'Mode layar penuh tidak didukung browser ini.';
+        }
+    });
+    document.addEventListener('fullscreenchange', () => {
+        const button = document.getElementById('map-fullscreen');
+        button.classList.toggle('active', document.fullscreenElement === document.getElementById('visitor-map-card'));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(event.target.tagName)) {
+            spacePressed = true;
+            event.preventDefault();
+        }
+        if ((event.key === '/' || (event.ctrlKey && event.key.toLowerCase() === 'k')) && !/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) {
+            event.preventDefault();
+            searchInput.focus();
+        }
+    });
+    document.addEventListener('keyup', (event) => { if (event.code === 'Space') spacePressed = false; });
+    window.addEventListener('blur', () => { spacePressed = false; });
+
+    svg.addEventListener('pointerdown', (event) => {
+        const isTouchOnBackground = event.pointerType === 'touch' && !event.target.closest('[data-room-shape]');
+        if (!(spacePressed || event.button === 1 || isTouchOnBackground)) return;
+        event.preventDefault();
+        const rect = svg.getBoundingClientRect();
+        panState = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, rectWidth: rect.width, rectHeight: rect.height };
+        svg.setPointerCapture(event.pointerId);
+        svg.classList.add('panning');
+    });
+    svg.addEventListener('pointermove', (event) => {
+        if (!panState || panState.pointerId !== event.pointerId) return;
+        const dx = (event.clientX - panState.x) * (viewBox.width / panState.rectWidth);
+        const dy = (event.clientY - panState.y) * (viewBox.height / panState.rectHeight);
+        viewBox.x = Math.max(0, Math.min(1200 - viewBox.width, viewBox.x - dx));
+        viewBox.y = Math.max(0, Math.min(700 - viewBox.height, viewBox.y - dy));
+        panState.x = event.clientX;
+        panState.y = event.clientY;
+        renderViewBox();
+    });
+    function stopPan(event) {
+        if (!panState || (event && panState.pointerId !== event.pointerId)) return;
+        try { svg.releasePointerCapture(panState.pointerId); } catch (_) {}
+        panState = null;
+        svg.classList.remove('panning');
+    }
+    svg.addEventListener('pointerup', stopPan);
+    svg.addEventListener('pointercancel', stopPan);
+    svg.addEventListener('contextmenu', (event) => { if (spacePressed) event.preventDefault(); });
+
+    applyFilters();
+    renderViewBox();
+
+    const sharedRoomId = new URLSearchParams(window.location.search).get('room');
+    if (sharedRoomId && byId(sharedRoomId)) selectRoom(sharedRoomId, true);
+})();
+</script>
 </body>
 </html>

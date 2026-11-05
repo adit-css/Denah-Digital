@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Door;
 
 class Room extends Model
 {
@@ -25,5 +27,20 @@ class Room extends Model
     public function map(): BelongsTo
     {
         return $this->belongsTo(Map::class);
+    }
+
+    public function walls(): HasMany
+    {
+        return $this->hasMany(Wall::class);
+    }
+
+    public function doors()
+    {
+        return $this->hasMany(Door::class);
+    }
+
+    public function openings(): HasMany
+    {
+        return $this->hasMany(Opening::class);
     }
 }

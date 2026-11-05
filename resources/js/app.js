@@ -1,3 +1,4 @@
+
 let scale = 1;
 let translateX = 0;
 let translateY = 0;
@@ -5,6 +6,8 @@ let translateY = 0;
 const map = document.getElementById('school-map');
 
 function updateMap() {
+    if (!map) return;
+
     map.style.transform =
         `translate(${translateX}px, ${translateY}px) scale(${scale})`;
 }
@@ -48,29 +51,37 @@ document.querySelectorAll('.map-location').forEach((location) => {
 
     location.addEventListener('click', () => {
 
+        // Popup tidak tersedia di halaman ini
+        if (!popup) return;
+
         const name = location.dataset.roomName;
         const floor = location.dataset.roomFloor;
         const roomFunction = location.dataset.roomFunction;
         const capacity = location.dataset.roomCapacity;
 
+        if (popupTitle) {
+            popupTitle.textContent = name ?? 'Ruangan';
+        }
 
-        // Isi popup berdasarkan data database
-        popupTitle.textContent = name ?? 'Ruangan';
+        if (popupLocation) {
+            popupLocation.textContent = 'Gedung Utama';
+        }
 
-        popupLocation.textContent = 'Gedung Utama';
+        if (popupFloor) {
+            popupFloor.textContent = floor ?? '-';
+        }
 
-        popupFloor.textContent = floor ?? '-';
+        if (popupFunction) {
+            popupFunction.textContent =
+                roomFunction ?? 'Belum tersedia';
+        }
 
-        popupFunction.textContent =
-            roomFunction ?? 'Belum tersedia';
+        if (popupCapacity) {
+            popupCapacity.textContent =
+                capacity ? `${capacity} siswa` : '-';
+        }
 
-        popupCapacity.textContent =
-            capacity ? `${capacity} siswa` : '-';
-
-
-        // Tampilkan popup
         popup.classList.remove('hidden');
-
     });
 
 });
@@ -78,11 +89,12 @@ document.querySelectorAll('.map-location').forEach((location) => {
 
 // Tutup popup
 function closePopup() {
-    popup.classList.add('hidden');
+    popup?.classList.add('hidden');
 }
 
-popupClose.addEventListener('click', closePopup);
-popupCloseBottom.addEventListener('click', closePopup);
+popupClose?.addEventListener('click', closePopup);
+popupCloseBottom?.addEventListener('click', closePopup);
+
 
 // =========================
 // SEARCH RUANGAN
@@ -126,6 +138,8 @@ if (roomSearch) {
         });
     });
 }
+
+
 // =========================
 // KLIK DAFTAR RUANGAN
 // =========================

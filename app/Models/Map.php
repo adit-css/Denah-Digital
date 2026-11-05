@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Door;
+use App\Models\Opening;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Map extends Model
@@ -23,4 +25,24 @@ class Map extends Model
     {
         return $this->hasMany(Room::class);
     }
+
+    public function mapElements(): HasMany
+    {
+        return $this->hasMany(MapElement::class);
+    }
+    public function walls(): HasMany
+    {
+        return $this->hasMany(Wall::class);
+    }
+
+    public function doors()
+    {
+        return $this->hasMany(Door::class);
+    }
+
+    public function openings(): HasMany
+    {
+        return $this->hasMany(Opening::class);
+    }
+
 }

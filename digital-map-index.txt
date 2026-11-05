@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>Digital Map Editor - {{ $map->name }}</title>
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <style>
+        .digital-room-element {
+            cursor: move;
+        }
+
+        .digital-room-element.selected {
+            filter: drop-shadow(0 0 5px rgba(37, 99, 235, 0.5));
+        }
+
+        .resize-handle {
+            cursor: nwse-resize;
+        }
+
+        #digital-map {
+            touch-action: none;
+            user-select: none;
+        }
+
+        .saved-digital-area {
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+<div class="max-w-[1600px] mx-auto p-6">
+
+    {{-- Header --}}
+    <div class="bg-white rounded-2xl border shadow-sm p-6 mb-6">
+
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+            <div class="flex items-center gap-3">
+
+                <a
+                    href="{{ route('admin.maps.index') }}"
+                    class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700"
+                >
+                    ←
+                </a>
+
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800">
+                        Digital Map Editor
+                    </h1>
+
+                    <p class="text-sm text-gray-500 mt-1">
+                        {{ $map->name }}
+
+                        @if ($map->year)
+                            · {{ $map->year }}
+                        @endif
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="flex items-center gap-3">
+
+                <a
+                    href="{{ route('admin.maps.rooms.index', $map) }}"
+                    class="px-4 py-2 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                    Kelola Room
+                </a>
+
+                <div class="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-semibold">
+                    {{ $rooms->count() }} Room
+                </div>
+
+                <div class="px-4 py-2 bg-green-50 text-green-700 rounded-lg text-sm font-semibold">
+                    {{ $elements->count() }} Element
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    {{-- Editor --}}
+    <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
+
+        {{-- Sidebar --}}
+        <aside class="bg-white rounded-2xl border shadow-sm p-5">
+
+            <h2 class="text-lg font-bold text-gray-800">
+                Tools
+            </h2>
+
+            <p class="text-sm text-gray-500 mt-1">
+                Buat dan atur geometry digital sekolah.
+            </p>
+
+
+            {{-- Selection --}}
+            <div class="mt-6">
+
+                <p class="text-xs font-bold text-gray-400 uppercase mb-2">
+                    Selection
+                </p>
+
+                <button
+                    type="button"
+                    id="select-tool"
+                    class="w-full text-left px-4 py-3 rounded-xl bg-blue-50 text-blue-700 font-semibold"
+                >
+                    🖱️ Select
+                </button>
+
+            </div>
+
+
+            {{-- Geometry --}}
+            <div class="mt-6">
+
+                <p class="text-xs font-bold text-gray-400 uppercase mb-2">
+                    Geometry
+                </p>
+
+                <div class="space-y-2">
+
+                    <button
+                        type="button"
+                        class="digital-tool w-full text-left px-4 py-3 rounded-xl border hover:bg-gray-50"
+                        data-tool="room"
+                    >
+                        ▭ Room
+                    </button>
+
+                    <button
+                        type="button"
+                        class="digital-tool w-full text-left px-4 py-3 rounded-xl border hover:bg-gray-50"
+                        data-tool="wall"
+                    >
+                        ━ Wall
+                    </button>
+
+                    <button
+                        type="button"
+                        class="digital-tool w-full text-left px-4 py-3 rounded-xl border hover:bg-gray-50"
+                        data-tool="door"
+                    >
+                        🚪 Door
+                    </button>
+
+                    <button
+                        type="button"
+                        class="digital-tool w-full text-left px-4 py-3 rounded-xl border hover:bg-gray-50"
+                        data-tool="corridor"
+                    >
+                        ▬ Corridor
+                    </button>
+
+                    <button
+                        type="button"
+                        class="digital-tool w-full text-left px-4 py-3 rounded-xl border hover:bg-gray-50"
+                        data-tool="stairs"
+                    >
+                        ↕ Stairs
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            {{-- Room panel --}}
+            <div
+                id="room-tool-panel"
+                class="hidden mt-6 p-4 rounded-xl border bg-blue-50"
+            >
+
+                <p class="text-sm font-bold text-gray-800">
+                    Pilih Room
+                </p>
+
+                <p class="text-xs text-gray-500 mt-1">
+                    Buat kotak pada canvas, lalu pilih ruangan.
+                </p>
+
+                @php
+                    $digitalRoomIds = $elements
+                        ->where('type', 'room')
+                        ->whereNotNull('room_id')
+                        ->pluck('room_id')
+                        ->toArray();
+                @endphp
+
+                <select
+                    id="room-select"
+                    class="mt-3 w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm"
+                >
+                    <option value="">
+                        Pilih ruangan...
+                    </option>
+
+                    @foreach ($rooms as $room)
+
+                        @if (!in_array($room->id, $digitalRoomIds))
+
+                            <option value="{{ $room->id }}">
+                                #{{ $room->id }} — {{ $room->name }}
+                            </option>
+
+                        @endif
+
+                    @endforeach
+
+                </select>
+
+                <button
+                    id="save-room-button"
+                    type="button"
+                    class="hidden mt-3 w-full px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700"
+                >
+                    Simpan Room
+                </button>
+
+            </div>
+
+            {{-- Wall panel --}}
+            <div
+                id="wall-tool-panel"
+                class="hidden mt-6 p-4 rounded-xl border bg-gray-50"
+            >
+
+                <p class="text-sm font-bold text-gray-800">
+                    Wall
+                </p>
+
+                <p class="text-xs text-gray-500 mt-1">
+                    Klik dan drag untuk membuat satu segmen dinding.
+                </p>
+
+                <label class="block mt-3 text-xs font-semibold text-gray-600">
+                    Ketebalan
+                </label>
+
+                <input
+                    id="wall-width"
+                    type="number"
+                    value="6"
+                    min="1"
+                    max="30"
+                    step="1"
+                    class="mt-1 w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-sm"
+                >
+
+                <button
+                    id="save-wall-button"
+                    type="button"
+                    class="hidden mt-3 w-full px-4 py-2 bg-gray-800 text-white rounded-lg text-sm font-semibold hover:bg-gray-900"
+                >
+                    Simpan Wall
+                </button>
+
+            </div>
+
+            {{-- Status --}}
+            <div class="mt-8 p-4 rounded-xl bg-gray-50 border">
+
+                <p class="text-sm font-semibold text-gray-700">
+                    Status
+                </p>
+
+                <p
+                    id="editor-status"
+                    class="text-sm text-gray-500 mt-1"
+                >
+                    Pilih tool untuk mulai.
+                </p>
+
+            </div>
+
+        </aside>
+
+
+        {{-- Canvas --}}
+        <main class="bg-white rounded-2xl border shadow-sm p-5">
+
+            <div class="flex items-center justify-between mb-4">
+
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">
+                        Canvas
+                    </h2>
+
+                    <p class="text-sm text-gray-500">
+                        SVG digital map.
+                    </p>
+                </div>
+
+                <div class="text-xs text-gray-400">
+                    SVG · 1200 × 700
+                </div>
+
+            </div>
+
+
+            <div
+                id="digital-map-container"
+                class="w-full overflow-auto rounded-xl border bg-gray-50"
+            >
+
+                <svg
+                    id="digital-map"
+                    viewBox="0 0 1200 700"
+                    width="1200"
+                    height="700"
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="block mx-auto"
+                >
+
+                    {{-- Background --}}
+                    <rect
+                        x="0"
+                        y="0"
+                        width="1200"
+                        height="700"
+                        fill="#f9fafb"
+                        data-canvas-background="true"
+                    />
+
+                    {{-- Grid --}}
+                    <defs>
+                        <pattern
+                            id="grid"
+                            width="25"
+                            height="25"
+                            patternUnits="userSpaceOnUse"
+                        >
+                            <path
+                                d="M 25 0 L 0 0 0 25"
+                                fill="none"
+                                stroke="#e5e7eb"
+                                stroke-width="1"
+                            />
+                        </pattern>
+                    </defs>
+
+                    <rect
+                        x="0"
+                        y="0"
+                        width="1200"
+                        height="700"
+                        fill="url(#grid)"
+                        data-canvas-background="true"
+                    />
+
+
+                    {{-- Room yang belum punya digital geometry --}}
+                    <g id="rooms-layer">
+
+                        @foreach ($legacyRooms as $room)
+
+                            @php
+                                $x = ((float) $room->x / 100) * 1200;
+                                $y = ((float) $room->y / 100) * 700;
+                                $width = ((float) $room->width / 100) * 1200;
+                                $height = ((float) $room->height / 100) * 700;
+                            @endphp
+
+                            <g
+                                class="legacy-room"
+                                data-room-id="{{ $room->id }}"
+                                data-room-name="{{ $room->name }}"
+                            >
+
+                                <rect
+                                    x="{{ $x }}"
+                                    y="{{ $y }}"
+                                    width="{{ max($width, 20) }}"
+                                    height="{{ max($height, 20) }}"
+                                    rx="4"
+                                    fill="#e0f2fe"
+                                    fill-opacity="0.65"
+                                    stroke="#60a5fa"
+                                    stroke-width="1.5"
+                                    stroke-dasharray="5 4"
+                                />
+
+                                <text
+                                    x="{{ $x + 6 }}"
+                                    y="{{ $y + 18 }}"
+                                    font-size="12"
+                                    font-weight="600"
+                                    fill="#2563eb"
+                                    pointer-events="none"
+                                >
+                                    {{ $room->code ?? $room->name }}
+                                </text>
+
+                            </g>
+
+                        @endforeach
+
+                    </g>
+
+
+                    {{-- Saved digital elements --}}
+                    <g id="elements-layer">
+
+                        @foreach ($elements as $element)
+
+                            @if ($element->type === 'room')
+
+                                <g
+                                    class="saved-digital-room digital-room-element"
+                                    data-element-id="{{ $element->id }}"
+                                    data-room-id="{{ $element->room_id }}"
+                                    data-room-name="{{ $element->name }}"
+                                >
+
+                                    <rect
+                                        x="{{ $element->x ?? 0 }}"
+                                        y="{{ $element->y ?? 0 }}"
+                                        width="{{ $element->width ?? 100 }}"
+                                        height="{{ $element->height ?? 60 }}"
+                                        rx="4"
+                                        fill="{{ $element->fill ?? '#bfdbfe' }}"
+                                        stroke="{{ $element->stroke ?? '#2563eb' }}"
+                                        stroke-width="{{ $element->stroke_width ?? 2 }}"
+                                    />
+
+                                    <text
+                                        x="{{ ($element->x ?? 0) + 6 }}"
+                                        y="{{ ($element->y ?? 0) + 18 }}"
+                                        font-size="13"
+                                        font-weight="600"
+                                        fill="#1e40af"
+                                        pointer-events="none"
+                                    >
+                                        {{ $element->name }}
+                                    </text>
+
+                                </g>
+
+                            @endif
+
+                            @if (
+                                $element->type === 'wall' &&
+                                is_array($element->points) &&
+                                count($element->points) >= 2
+                            )
+
+                                @if (count($element->points) >= 3)
+
+                                    {{-- Wall polygon hasil AI segmentation --}}
+
+                                    <polygon
+                                        class="saved-digital-wall"
+                                        data-element-id="{{ $element->id }}"
+                                        points="
+                                            @foreach ($element->points as $point)
+                                                {{ $point[0] }},{{ $point[1] }}
+                                            @endforeach
+                                        "
+                                        fill="{{ $element->fill ?? '#374151' }}"
+                                        stroke="{{ $element->stroke ?? '#111827' }}"
+                                        stroke-width="{{ $element->stroke_width ?? 1 }}"
+                                    />
+
+                                @else
+
+                                    {{-- Wall manual lama: 2 titik --}}
+
+                                    @php
+                                        $p1 = $element->points[0];
+                                        $p2 = $element->points[1];
+                                    @endphp
+
+                                    <line
+                                        class="saved-digital-wall"
+                                        data-element-id="{{ $element->id }}"
+                                        x1="{{ $p1[0] }}"
+                                        y1="{{ $p1[1] }}"
+                                        x2="{{ $p2[0] }}"
+                                        y2="{{ $p2[1] }}"
+                                        stroke="{{ $element->stroke ?? '#374151' }}"
+                                        stroke-width="{{ $element->stroke_width ?? 6 }}"
+                                        stroke-linecap="round"
+                                    />
+
+                                @endif
+
+                            @endif
+
+                            @if (
+                                $element->type === 'area' &&
+                                is_array($element->points) &&
+                                count($element->points) >= 3
+                            )
+
+                                <polygon
+                                    class="saved-digital-area"
+                                    data-element-id="{{ $element->id }}"
+                                    points="
+                                        @foreach ($element->points as $point)
+                                            {{ $point[0] }},{{ $point[1] }}
+                                        @endforeach
+                                    "
+                                    fill="rgba(245, 158, 11, 0.08)"
+                                    stroke="{{ $element->stroke ?? '#d97706' }}"
+                                    stroke-width="{{ $element->stroke_width ?? 2 }}"
+                                    stroke-dasharray="8 5"
+                                />
+
+                            @endif
+
+                        @endforeach
+
+                    </g>
+
+
+                    {{-- Temporary drawing --}}
+                    <g id="drawing-layer"></g>
+
+                </svg>
+
+            </div>
+
+
+            {{-- Legend --}}
+            <div class="mt-4 flex flex-wrap gap-4 text-sm text-gray-600">
+
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded bg-blue-100 border-2 border-blue-600"></span>
+                    Room digital
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded bg-sky-50 border border-blue-400 border-dashed"></span>
+                    Room belum digital
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    const svg = document.getElementById('digital-map');
+
+    const status = document.getElementById('editor-status');
+
+    const tools = document.querySelectorAll('.digital-tool');
+
+    const roomToolPanel =
+        document.getElementById('room-tool-panel');
+
+    const roomSelect =
+        document.getElementById('room-select');
+
+    const saveRoomButton =
+        document.getElementById('save-room-button');
+
+    const drawingLayer =
+        document.getElementById('drawing-layer');
+
+    const elementsLayer =
+        document.getElementById('elements-layer');
+
+    const wallToolPanel =
+        document.getElementById('wall-tool-panel');
+
+    const wallWidthInput =
+        document.getElementById('wall-width');
+
+    const saveWallButton =
+        document.getElementById('save-wall-button');
+
+    let activeTool = null;
+
+    let isDrawing = false;
+
+    let startPoint = null;
+
+    let temporaryRect = null;
+
+    let pendingRoom = null;
+
+    let selectedDigitalRoom = null;
+
+    let interaction = null;
+
+    let isDrawingWall = false;
+
+    let wallStartPoint = null;
+
+    let temporaryWall = null;
+
+    let pendingWall = null;
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tool selection
+    |--------------------------------------------------------------------------
+    */
+
+    tools.forEach(button => {
+
+        button.addEventListener('click', () => {
+
+            tools.forEach(item => {
+
+                item.classList.remove(
+                    'bg-blue-50',
+                    'border-blue-300',
+                    'text-blue-700'
+                );
+
+            });
+
+            button.classList.add(
+                'bg-blue-50',
+                'border-blue-300',
+                'text-blue-700'
+            );
+
+            activeTool = button.dataset.tool;
+
+            if (activeTool === 'room') {
+
+                roomToolPanel.classList.remove('hidden');
+
+                wallToolPanel.classList.add('hidden');
+
+                status.textContent =
+                    'Klik dan drag pada canvas untuk membuat Room.';
+
+            } else if (activeTool === 'wall') {
+
+                roomToolPanel.classList.add('hidden');
+
+                wallToolPanel.classList.remove('hidden');
+
+                status.textContent =
+                    'Klik dan drag pada canvas untuk membuat Wall.';
+
+            } else {
+
+                roomToolPanel.classList.add('hidden');
+
+                wallToolPanel.classList.add('hidden');
+
+                status.textContent =
+                    `Tool "${activeTool}" belum aktif.`;
+            }
+
+        });
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Select tool
+    |--------------------------------------------------------------------------
+    */
+
+    document
+        .getElementById('select-tool')
+        .addEventListener('click', () => {
+
+            activeTool = null;
+
+            roomToolPanel.classList.add(
+                'hidden'
+            );
+
+            wallToolPanel.classList.add(
+                'hidden'
+            );
+
+            tools.forEach(item => {
+
+                item.classList.remove(
+                    'bg-blue-50',
+                    'border-blue-300',
+                    'text-blue-700'
+                );
+
+            });
+
+            clearDigitalSelection();
+
+            status.textContent =
+                'Mode Select aktif.';
+
+        });
+
+        
+
+    /*
+    |--------------------------------------------------------------------------
+    | SVG coordinate
+    |--------------------------------------------------------------------------
+    */
+
+    function getSvgPoint(event) {
+
+        const point =
+            svg.createSVGPoint();
+
+        point.x =
+            event.clientX;
+
+        point.y =
+            event.clientY;
+
+        const matrix =
+            svg.getScreenCTM();
+
+        return point.matrixTransform(
+            matrix.inverse()
+        );
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Clear selection
+    |--------------------------------------------------------------------------
+    */
+
+    function clearDigitalSelection() {
+
+        if (!selectedDigitalRoom) {
+            return;
+        }
+
+        selectedDigitalRoom.classList.remove(
+            'selected'
+        );
+
+        const handle =
+            selectedDigitalRoom.querySelector(
+                '.resize-handle'
+            );
+
+        if (handle) {
+            handle.remove();
+        }
+
+        selectedDigitalRoom = null;
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Update room visual
+    |--------------------------------------------------------------------------
+    */
+
+    function updateDigitalRoomVisual(
+        group,
+        x,
+        y,
+        width,
+        height
+    ) {
+
+        const rect =
+            group.querySelector('rect');
+
+        const text =
+            group.querySelector('text');
+
+        const handle =
+            group.querySelector('.resize-handle');
+
+
+        rect.setAttribute(
+            'x',
+            x
+        );
+
+        rect.setAttribute(
+            'y',
+            y
+        );
+
+        rect.setAttribute(
+            'width',
+            width
+        );
+
+        rect.setAttribute(
+            'height',
+            height
+        );
+
+
+        if (text) {
+
+            text.setAttribute(
+                'x',
+                Number(x) + 6
+            );
+
+            text.setAttribute(
+                'y',
+                Number(y) + 18
+            );
+
+        }
+
+
+        if (handle) {
+
+            handle.setAttribute(
+                'cx',
+                Number(x) + Number(width)
+            );
+
+            handle.setAttribute(
+                'cy',
+                Number(y) + Number(height)
+            );
+
+        }
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Select digital room
+    |--------------------------------------------------------------------------
+    */
+
+    function selectDigitalRoom(group) {
+
+        clearDigitalSelection();
+
+        selectedDigitalRoom = group;
+
+        group.classList.add(
+            'selected'
+        );
+
+
+        const rect =
+            group.querySelector('rect');
+
+
+        const handle =
+            document.createElementNS(
+                'http://www.w3.org/2000/svg',
+                'circle'
+            );
+
+
+        handle.classList.add(
+            'resize-handle'
+        );
+
+        handle.setAttribute(
+            'r',
+            '7'
+        );
+
+        handle.setAttribute(
+            'fill',
+            '#2563eb'
+        );
+
+        handle.setAttribute(
+            'stroke',
+            '#ffffff'
+        );
+
+        handle.setAttribute(
+            'stroke-width',
+            '2'
+        );
+
+
+        handle.setAttribute(
+            'cx',
+            Number(rect.getAttribute('x')) +
+            Number(rect.getAttribute('width'))
+        );
+
+        handle.setAttribute(
+            'cy',
+            Number(rect.getAttribute('y')) +
+            Number(rect.getAttribute('height'))
+        );
+
+
+        group.appendChild(handle);
+
+
+        status.textContent =
+            `${group.dataset.roomName} dipilih — drag untuk memindahkan, handle biru untuk resize.`;
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Save geometry
+    |--------------------------------------------------------------------------
+    */
+
+    async function saveDigitalRoomGeometry(
+        group,
+        x,
+        y,
+        width,
+        height
+    ) {
+
+        const elementId =
+            group.dataset.elementId;
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "{{ url('/admin/maps/' . $map->id . '/digital/elements') }}/" +
+                    elementId,
+                    {
+                        method: 'PUT',
+
+                        headers: {
+                            'Content-Type':
+                                'application/json',
+
+                            'Accept':
+                                'application/json',
+
+                            'X-CSRF-TOKEN':
+                                document
+                                    .querySelector(
+                                        'meta[name="csrf-token"]'
+                                    )
+                                    .getAttribute(
+                                        'content'
+                                    )
+                        },
+
+                        body: JSON.stringify({
+
+                            type: 'room',
+
+                            room_id:
+                                Number(
+                                    group.dataset.roomId
+                                ),
+
+                            x: x,
+
+                            y: y,
+
+                            width: width,
+
+                            height: height
+
+                        })
+                    }
+                );
+
+
+            const data =
+                await response.json();
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.message ||
+                    'Gagal menyimpan geometry.'
+                );
+
+            }
+
+
+            status.textContent =
+                'Perubahan Room berhasil disimpan.';
+
+        } catch (error) {
+
+            console.error(error);
+
+            status.textContent =
+                error.message ||
+                'Gagal menyimpan perubahan Room.';
+
+        }
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Draw new room
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointerdown',
+        event => {
+
+            if (activeTool !== 'room') {
+                return;
+            }
+
+
+            if (
+                event.target.closest(
+                    '.saved-digital-room'
+                )
+            ) {
+                return;
+            }
+
+
+            if (
+                event.target.closest(
+                    '.legacy-room'
+                )
+            ) {
+                return;
+            }
+
+
+            const point =
+                getSvgPoint(event);
+
+
+            startPoint = point;
+
+            isDrawing = true;
+
+            pendingRoom = null;
+
+
+            saveRoomButton.classList.add(
+                'hidden'
+            );
+
+            roomSelect.value = '';
+
+
+            temporaryRect =
+                document.createElementNS(
+                    'http://www.w3.org/2000/svg',
+                    'rect'
+                );
+
+
+            temporaryRect.setAttribute(
+                'fill',
+                '#93c5fd'
+            );
+
+            temporaryRect.setAttribute(
+                'fill-opacity',
+                '0.35'
+            );
+
+            temporaryRect.setAttribute(
+                'stroke',
+                '#2563eb'
+            );
+
+            temporaryRect.setAttribute(
+                'stroke-width',
+                '2'
+            );
+
+            temporaryRect.setAttribute(
+                'stroke-dasharray',
+                '6 4'
+            );
+
+
+            temporaryRect.setAttribute(
+                'x',
+                point.x
+            );
+
+            temporaryRect.setAttribute(
+                'y',
+                point.y
+            );
+
+            temporaryRect.setAttribute(
+                'width',
+                0
+            );
+
+            temporaryRect.setAttribute(
+                'height',
+                0
+            );
+
+
+            drawingLayer.appendChild(
+                temporaryRect
+            );
+
+
+            svg.setPointerCapture(
+                event.pointerId
+            );
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Draw move
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointermove',
+        event => {
+
+            if (
+                !isDrawing ||
+                !temporaryRect
+            ) {
+                return;
+            }
+
+
+            const point =
+                getSvgPoint(event);
+
+
+            const x =
+                Math.min(
+                    startPoint.x,
+                    point.x
+                );
+
+            const y =
+                Math.min(
+                    startPoint.y,
+                    point.y
+                );
+
+            const width =
+                Math.abs(
+                    point.x -
+                    startPoint.x
+                );
+
+            const height =
+                Math.abs(
+                    point.y -
+                    startPoint.y
+                );
+
+
+            temporaryRect.setAttribute(
+                'x',
+                x
+            );
+
+            temporaryRect.setAttribute(
+                'y',
+                y
+            );
+
+            temporaryRect.setAttribute(
+                'width',
+                width
+            );
+
+            temporaryRect.setAttribute(
+                'height',
+                height
+            );
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Draw end
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointerup',
+        event => {
+
+            if (
+                !isDrawing ||
+                !temporaryRect
+            ) {
+                return;
+            }
+
+
+            isDrawing = false;
+
+
+            const x =
+                parseFloat(
+                    temporaryRect.getAttribute('x')
+                );
+
+            const y =
+                parseFloat(
+                    temporaryRect.getAttribute('y')
+                );
+
+            const width =
+                parseFloat(
+                    temporaryRect.getAttribute('width')
+                );
+
+            const height =
+                parseFloat(
+                    temporaryRect.getAttribute('height')
+                );
+
+
+            if (
+                width < 10 ||
+                height < 10
+            ) {
+
+                temporaryRect.remove();
+
+                temporaryRect = null;
+
+                status.textContent =
+                    'Kotak terlalu kecil.';
+
+                return;
+
+            }
+
+
+            pendingRoom = {
+                x,
+                y,
+                width,
+                height
+            };
+
+
+            saveRoomButton.classList.remove(
+                'hidden'
+            );
+
+
+            status.textContent =
+                'Kotak dibuat. Pilih Room lalu klik Simpan Room.';
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | Draw Wall
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointerdown',
+        event => {
+
+            if (activeTool !== 'wall') {
+                return;
+            }
+
+            /*
+            | Jangan mulai Wall di atas elemen yang sudah ada.
+            */
+
+            if (
+                event.target.closest('.saved-digital-room') ||
+                event.target.closest('.saved-digital-wall') ||
+                event.target.closest('.legacy-room')
+            ) {
+                return;
+            }
+
+            wallStartPoint =
+                getSvgPoint(event);
+
+            isDrawingWall = true;
+
+            pendingWall = null;
+
+            saveWallButton.classList.add(
+                'hidden'
+            );
+
+
+            /*
+            | Buat line sementara
+            */
+
+            temporaryWall =
+                document.createElementNS(
+                    'http://www.w3.org/2000/svg',
+                    'line'
+                );
+
+
+            temporaryWall.setAttribute(
+                'x1',
+                wallStartPoint.x
+            );
+
+            temporaryWall.setAttribute(
+                'y1',
+                wallStartPoint.y
+            );
+
+            temporaryWall.setAttribute(
+                'x2',
+                wallStartPoint.x
+            );
+
+            temporaryWall.setAttribute(
+                'y2',
+                wallStartPoint.y
+            );
+
+            temporaryWall.setAttribute(
+                'stroke',
+                '#374151'
+            );
+
+            temporaryWall.setAttribute(
+                'stroke-width',
+                wallWidthInput.value || 6
+            );
+
+            temporaryWall.setAttribute(
+                'stroke-linecap',
+                'round'
+            );
+
+            temporaryWall.setAttribute(
+                'stroke-dasharray',
+                '8 5'
+            );
+
+            temporaryWall.setAttribute(
+                'opacity',
+                '0.75'
+            );
+
+
+            drawingLayer.appendChild(
+                temporaryWall
+            );
+
+
+            svg.setPointerCapture(
+                event.pointerId
+            );
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Wall move
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointermove',
+        event => {
+
+            if (
+                !isDrawingWall ||
+                !temporaryWall
+            ) {
+                return;
+            }
+
+
+            const point =
+                getSvgPoint(event);
+
+
+            temporaryWall.setAttribute(
+                'x2',
+                point.x
+            );
+
+            temporaryWall.setAttribute(
+                'y2',
+                point.y
+            );
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Wall end
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointerup',
+        event => {
+
+            if (
+                !isDrawingWall ||
+                !temporaryWall
+            ) {
+                return;
+            }
+
+
+            isDrawingWall = false;
+
+
+            const x1 =
+                Number(
+                    temporaryWall.getAttribute('x1')
+                );
+
+            const y1 =
+                Number(
+                    temporaryWall.getAttribute('y1')
+                );
+
+            const x2 =
+                Number(
+                    temporaryWall.getAttribute('x2')
+                );
+
+            const y2 =
+                Number(
+                    temporaryWall.getAttribute('y2')
+                );
+
+
+            const distance =
+                Math.sqrt(
+                    Math.pow(x2 - x1, 2) +
+                    Math.pow(y2 - y1, 2)
+                );
+
+
+            /*
+            | Tolak garis yang terlalu pendek
+            */
+
+            if (distance < 10) {
+
+                temporaryWall.remove();
+
+                temporaryWall = null;
+
+                status.textContent =
+                    'Wall terlalu pendek. Coba drag lebih jauh.';
+
+                return;
+
+            }
+
+
+            pendingWall = {
+                points: [
+                    [x1, y1],
+                    [x2, y2]
+                ],
+
+                stroke_width:
+                    Number(
+                        wallWidthInput.value || 6
+                    )
+            };
+
+
+            saveWallButton.classList.remove(
+                'hidden'
+            );
+
+
+            status.textContent =
+                'Wall dibuat. Klik Simpan Wall.';
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | Save Wall
+    |--------------------------------------------------------------------------
+    */
+
+    saveWallButton.addEventListener(
+        'click',
+        async () => {
+
+            if (!pendingWall) {
+
+                status.textContent =
+                    'Buat Wall terlebih dahulu.';
+
+                return;
+            }
+
+
+            saveWallButton.disabled = true;
+
+            saveWallButton.textContent =
+                'Menyimpan...';
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "{{ route('admin.maps.digital.elements.store', $map) }}",
+                        {
+                            method: 'POST',
+
+                            headers: {
+                                'Content-Type':
+                                    'application/json',
+
+                                'Accept':
+                                    'application/json',
+
+                                'X-CSRF-TOKEN':
+                                    document
+                                        .querySelector(
+                                            'meta[name="csrf-token"]'
+                                        )
+                                        .getAttribute(
+                                            'content'
+                                        )
+                            },
+
+                            body: JSON.stringify({
+
+                                type: 'wall',
+
+                                points:
+                                    pendingWall.points,
+
+                                stroke:
+                                    '#374151',
+
+                                stroke_width:
+                                    pendingWall.stroke_width,
+
+                                fill:
+                                    'none',
+
+                                z_index:
+                                    5
+
+                            })
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.message ||
+                        'Gagal menyimpan Wall.'
+                    );
+
+                }
+
+
+                /*
+                | Buat Wall permanen di canvas
+                */
+
+                const element =
+                    data.element;
+
+
+                const points =
+                    element.points;
+
+
+                const line =
+                    document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'line'
+                    );
+
+
+                line.classList.add(
+                    'saved-digital-wall'
+                );
+
+
+                line.dataset.elementId =
+                    element.id;
+
+
+                line.setAttribute(
+                    'x1',
+                    points[0][0]
+                );
+
+                line.setAttribute(
+                    'y1',
+                    points[0][1]
+                );
+
+                line.setAttribute(
+                    'x2',
+                    points[1][0]
+                );
+
+                line.setAttribute(
+                    'y2',
+                    points[1][1]
+                );
+
+                line.setAttribute(
+                    'stroke',
+                    element.stroke ||
+                    '#374151'
+                );
+
+                line.setAttribute(
+                    'stroke-width',
+                    element.stroke_width ||
+                    6
+                );
+
+                line.setAttribute(
+                    'stroke-linecap',
+                    'round'
+                );
+
+
+                elementsLayer.appendChild(
+                    line
+                );
+
+
+                /*
+                | Hapus temporary line
+                */
+
+                if (temporaryWall) {
+                    temporaryWall.remove();
+                }
+
+
+                temporaryWall = null;
+
+                pendingWall = null;
+
+
+                saveWallButton.classList.add(
+                    'hidden'
+                );
+
+                saveWallButton.disabled =
+                    false;
+
+                saveWallButton.textContent =
+                    'Simpan Wall';
+
+
+                status.textContent =
+                    'Wall berhasil disimpan.';
+
+            } catch (error) {
+
+                console.error(error);
+
+
+                status.textContent =
+                    error.message ||
+                    'Gagal menyimpan Wall.';
+
+
+                saveWallButton.disabled =
+                    false;
+
+                saveWallButton.textContent =
+                    'Simpan Wall';
+
+            }
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | Save new room
+    |--------------------------------------------------------------------------
+    */
+
+    saveRoomButton.addEventListener(
+        'click',
+        async () => {
+
+            const roomId =
+                roomSelect.value;
+
+
+            if (!roomId) {
+
+                status.textContent =
+                    'Pilih ruangan terlebih dahulu.';
+
+                roomSelect.focus();
+
+                return;
+
+            }
+
+
+            if (!pendingRoom) {
+
+                status.textContent =
+                    'Buat kotak terlebih dahulu.';
+
+                return;
+
+            }
+
+
+            saveRoomButton.disabled =
+                true;
+
+            saveRoomButton.textContent =
+                'Menyimpan...';
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        "{{ route('admin.maps.digital.elements.store', $map) }}",
+                        {
+                            method: 'POST',
+
+                            headers: {
+                                'Content-Type':
+                                    'application/json',
+
+                                'Accept':
+                                    'application/json',
+
+                                'X-CSRF-TOKEN':
+                                    document
+                                        .querySelector(
+                                            'meta[name="csrf-token"]'
+                                        )
+                                        .getAttribute(
+                                            'content'
+                                        )
+                            },
+
+                            body: JSON.stringify({
+
+                                type: 'room',
+
+                                room_id:
+                                    Number(roomId),
+
+                                x:
+                                    pendingRoom.x,
+
+                                y:
+                                    pendingRoom.y,
+
+                                width:
+                                    pendingRoom.width,
+
+                                height:
+                                    pendingRoom.height,
+
+                                fill:
+                                    '#bfdbfe',
+
+                                stroke:
+                                    '#2563eb',
+
+                                stroke_width:
+                                    2,
+
+                                z_index:
+                                    10
+
+                            })
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.message ||
+                        'Gagal menyimpan room.'
+                    );
+
+                }
+
+
+                const element =
+                    data.element;
+
+
+                const group =
+                    document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'g'
+                    );
+
+
+                group.classList.add(
+                    'saved-digital-room',
+                    'digital-room-element'
+                );
+
+
+                group.dataset.elementId =
+                    element.id;
+
+                group.dataset.roomId =
+                    element.room_id;
+
+                group.dataset.roomName =
+                    element.name;
+
+
+                const rect =
+                    document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'rect'
+                    );
+
+
+                rect.setAttribute(
+                    'x',
+                    element.x
+                );
+
+                rect.setAttribute(
+                    'y',
+                    element.y
+                );
+
+                rect.setAttribute(
+                    'width',
+                    element.width
+                );
+
+                rect.setAttribute(
+                    'height',
+                    element.height
+                );
+
+                rect.setAttribute(
+                    'rx',
+                    '4'
+                );
+
+                rect.setAttribute(
+                    'fill',
+                    element.fill ||
+                    '#bfdbfe'
+                );
+
+                rect.setAttribute(
+                    'stroke',
+                    element.stroke ||
+                    '#2563eb'
+                );
+
+                rect.setAttribute(
+                    'stroke-width',
+                    element.stroke_width ||
+                    2
+                );
+
+
+                const text =
+                    document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'text'
+                    );
+
+
+                text.setAttribute(
+                    'x',
+                    Number(element.x) + 6
+                );
+
+                text.setAttribute(
+                    'y',
+                    Number(element.y) + 18
+                );
+
+                text.setAttribute(
+                    'font-size',
+                    '13'
+                );
+
+                text.setAttribute(
+                    'font-weight',
+                    '600'
+                );
+
+                text.setAttribute(
+                    'fill',
+                    '#1e40af'
+                );
+
+                text.setAttribute(
+                    'pointer-events',
+                    'none'
+                );
+
+                text.textContent =
+                    element.name;
+
+
+                group.appendChild(
+                    rect
+                );
+
+                group.appendChild(
+                    text
+                );
+
+
+                elementsLayer.appendChild(
+                    group
+                );
+
+
+                bindDigitalRoom(
+                    group
+                );
+
+
+                if (temporaryRect) {
+                    temporaryRect.remove();
+                }
+
+                temporaryRect = null;
+
+                pendingRoom = null;
+
+
+                const option =
+                    roomSelect.querySelector(
+                        `option[value="${roomId}"]`
+                    );
+
+
+                if (option) {
+                    option.remove();
+                }
+
+
+                roomSelect.value = '';
+
+
+                saveRoomButton.classList.add(
+                    'hidden'
+                );
+
+
+                saveRoomButton.disabled =
+                    false;
+
+                saveRoomButton.textContent =
+                    'Simpan Room';
+
+
+                status.textContent =
+                    `Room "${element.name}" berhasil disimpan.`;
+
+            } catch (error) {
+
+                console.error(error);
+
+                status.textContent =
+                    error.message ||
+                    'Terjadi kesalahan saat menyimpan.';
+
+
+                saveRoomButton.disabled =
+                    false;
+
+                saveRoomButton.textContent =
+                    'Simpan Room';
+
+            }
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Bind room interaction
+    |--------------------------------------------------------------------------
+    */
+
+    function bindDigitalRoom(group) {
+
+        group.addEventListener(
+            'pointerdown',
+            event => {
+
+                if (
+                    event.target.classList.contains(
+                        'resize-handle'
+                    )
+                ) {
+
+                    const rect =
+                        group.querySelector('rect');
+
+                    const point =
+                        getSvgPoint(event);
+
+
+                    interaction = {
+
+                        type: 'resize',
+
+                        group: group,
+
+                        startPointerX:
+                            point.x,
+
+                        startPointerY:
+                            point.y,
+
+                        startX:
+                            Number(
+                                rect.getAttribute('x')
+                            ),
+
+                        startY:
+                            Number(
+                                rect.getAttribute('y')
+                            ),
+
+                        startWidth:
+                            Number(
+                                rect.getAttribute('width')
+                            ),
+
+                        startHeight:
+                            Number(
+                                rect.getAttribute('height')
+                            )
+
+                    };
+
+
+                    svg.setPointerCapture(
+                        event.pointerId
+                    );
+
+                    event.preventDefault();
+
+                    return;
+
+                }
+
+
+                selectDigitalRoom(
+                    group
+                );
+
+
+                const point =
+                    getSvgPoint(event);
+
+                const rect =
+                    group.querySelector('rect');
+
+
+                interaction = {
+
+                    type: 'move',
+
+                    group: group,
+
+                    startPointerX:
+                        point.x,
+
+                    startPointerY:
+                        point.y,
+
+                    startX:
+                        Number(
+                            rect.getAttribute('x')
+                        ),
+
+                    startY:
+                        Number(
+                            rect.getAttribute('y')
+                        ),
+
+                    startWidth:
+                        Number(
+                            rect.getAttribute('width')
+                        ),
+
+                    startHeight:
+                        Number(
+                            rect.getAttribute('height')
+                        )
+
+                };
+
+
+                svg.setPointerCapture(
+                    event.pointerId
+                );
+
+
+                event.preventDefault();
+
+            }
+        );
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Move / resize
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointermove',
+        event => {
+
+            if (!interaction) {
+                return;
+            }
+
+
+            const point =
+                getSvgPoint(event);
+
+            const group =
+                interaction.group;
+
+
+            if (
+                interaction.type === 'move'
+            ) {
+
+                let x =
+                    interaction.startX +
+                    (
+                        point.x -
+                        interaction.startPointerX
+                    );
+
+                let y =
+                    interaction.startY +
+                    (
+                        point.y -
+                        interaction.startPointerY
+                    );
+
+
+                x = Math.max(
+                    0,
+                    Math.min(
+                        x,
+                        1200 -
+                        interaction.startWidth
+                    )
+                );
+
+
+                y = Math.max(
+                    0,
+                    Math.min(
+                        y,
+                        700 -
+                        interaction.startHeight
+                    )
+                );
+
+
+                updateDigitalRoomVisual(
+                    group,
+                    x,
+                    y,
+                    interaction.startWidth,
+                    interaction.startHeight
+                );
+
+            }
+
+
+            if (
+                interaction.type === 'resize'
+            ) {
+
+                let width =
+                    interaction.startWidth +
+                    (
+                        point.x -
+                        interaction.startPointerX
+                    );
+
+                let height =
+                    interaction.startHeight +
+                    (
+                        point.y -
+                        interaction.startPointerY
+                    );
+
+
+                width = Math.max(
+                    20,
+                    width
+                );
+
+                height = Math.max(
+                    20,
+                    height
+                );
+
+
+                width = Math.min(
+                    width,
+                    1200 -
+                    interaction.startX
+                );
+
+                height = Math.min(
+                    height,
+                    700 -
+                    interaction.startY
+                );
+
+
+                updateDigitalRoomVisual(
+                    group,
+                    interaction.startX,
+                    interaction.startY,
+                    width,
+                    height
+                );
+
+            }
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Finish move / resize
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'pointerup',
+        async event => {
+
+            if (!interaction) {
+                return;
+            }
+
+
+            const group =
+                interaction.group;
+
+            const rect =
+                group.querySelector('rect');
+
+
+            const x =
+                Number(
+                    rect.getAttribute('x')
+                );
+
+            const y =
+                Number(
+                    rect.getAttribute('y')
+                );
+
+            const width =
+                Number(
+                    rect.getAttribute('width')
+                );
+
+            const height =
+                Number(
+                    rect.getAttribute('height')
+                );
+
+
+            interaction = null;
+
+
+            try {
+
+                svg.releasePointerCapture(
+                    event.pointerId
+                );
+
+            } catch (error) {
+                // Pointer capture mungkin sudah lepas.
+            }
+
+
+            await saveDigitalRoomGeometry(
+                group,
+                x,
+                y,
+                width,
+                height
+            );
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Klik background
+    |--------------------------------------------------------------------------
+    */
+
+    svg.addEventListener(
+        'click',
+        event => {
+
+            if (
+                event.target.dataset.canvasBackground === 'true'
+            ) {
+
+                clearDigitalSelection();
+
+                status.textContent =
+                    'Tidak ada Room yang dipilih.';
+
+            }
+
+        }
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Existing digital rooms
+    |--------------------------------------------------------------------------
+    */
+
+    document
+        .querySelectorAll(
+            '.saved-digital-room'
+        )
+        .forEach(
+            bindDigitalRoom
+        );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Legacy rooms
+    |--------------------------------------------------------------------------
+    */
+
+    document
+        .querySelectorAll(
+            '.legacy-room'
+        )
+        .forEach(room => {
+
+            room.addEventListener(
+                'click',
+                () => {
+
+                    status.textContent =
+                        `Room #${room.dataset.roomId}: ${room.dataset.roomName} belum memiliki geometry digital.`;
+
+                }
+            );
+
+        });
+
+</script>
+
+</body>
+</html>

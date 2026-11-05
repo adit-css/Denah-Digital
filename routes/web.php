@@ -5,7 +5,15 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\MapController as AdminMapController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\AiMapController;
+use App\Http\Controllers\Admin\AiWallController;
+use App\Http\Controllers\Admin\DoorController;
+use App\Http\Controllers\Admin\OpeningController;
+use App\Http\Controllers\Admin\AiOpeningController;
 use App\Http\Controllers\MapController;
+use App\Http\Controllers\Admin\DigitalMapController;
+use App\Http\Controllers\Admin\DigitalMapElementController;
+use App\Http\Controllers\Admin\BulkMapDeletionController;
+use App\Http\Controllers\Admin\BulkMapPositionController;
 
 Route::get('/', [MapController::class, 'index']);
 
@@ -39,6 +47,12 @@ Route::middleware(['auth', 'admin'])->group(function () {
         
     Route::post('/admin/maps/{map}/activate', [AdminMapController::class, 'activate'])
         ->name('admin.maps.activate');
+
+    Route::delete('maps/{map}/bulk-elements', [BulkMapDeletionController::class, 'destroy'])
+        ->name('admin.maps.bulk-elements.destroy');
+
+    Route::put('/admin/maps/{map}/bulk-positions', [BulkMapPositionController::class, 'update'])
+        ->name('admin.maps.bulk-elements.update-positions');
     
     Route::get('/admin/maps/{map}/rooms', [RoomController::class, 'index'])
         ->name('admin.maps.rooms.index');
@@ -46,7 +60,6 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/maps/{map}/rooms', [RoomController::class, 'store'])
         ->name('admin.maps.rooms.store');
 
-        
     Route::put('/admin/maps/{map}/rooms/{room}', [RoomController::class, 'update'])
         ->name('admin.maps.rooms.update');
 
@@ -62,5 +75,81 @@ Route::middleware(['auth', 'admin'])->group(function () {
         '/admin/maps/{map}/ai/apply',
         [AiMapController::class, 'apply']
     )->name('admin.maps.ai.apply');
+
+    // =========================
+    // AI WALL ANALYSIS
+    // =========================
+
+    Route::post(
+        '/admin/maps/{map}/ai/walls/analyze',
+        [AiWallController::class, 'analyze']
+    )->name('admin.maps.ai.walls.analyze');
+
+    Route::post(
+        '/admin/maps/{map}/ai/walls/apply',
+        [AiWallController::class, 'apply']
+    )->name('admin.maps.ai.walls.apply');
+
+    Route::post(
+        '/admin/maps/{map}/ai/openings/analyze',
+        [AiOpeningController::class, 'analyze']
+    )->name('admin.maps.ai.openings.analyze');
+
+    Route::post(
+        '/admin/maps/{map}/ai/openings/apply',
+        [AiOpeningController::class, 'apply']
+    )->name('admin.maps.ai.openings.apply');
+
+    // =========================
+    // DOOR MANAGEMENT
+    // =========================
+    Route::get(
+        '/admin/maps/{map}/doors',
+        [DoorController::class, 'index']
+    )->name('admin.maps.doors.index');
+
+    Route::post(
+        '/admin/maps/{map}/doors',
+        [DoorController::class, 'store']
+    )->name('admin.maps.doors.store');
+
+    Route::put(
+        '/admin/maps/{map}/doors/{door}',
+        [DoorController::class, 'update']
+    )->name('admin.maps.doors.update');
+
+    Route::delete(
+        '/admin/maps/{map}/doors/{door}',
+        [DoorController::class, 'destroy']
+    )->name('admin.maps.doors.destroy');
+
+    Route::post(
+        '/admin/maps/{map}/openings/sync',
+        [OpeningController::class, 'sync']
+    )->name('admin.maps.openings.sync');
+
+    // =========================
+    // DIGITAL MAP EDITOR
+    // =========================
+
+    Route::get(
+        '/admin/maps/{map}/digital',
+        [DigitalMapController::class, 'index']
+    )->name('admin.maps.digital.index');
+
+    Route::post(
+        '/admin/maps/{map}/digital/elements',
+        [DigitalMapElementController::class, 'store']
+    )->name('admin.maps.digital.elements.store');
+
+    Route::put(
+        '/admin/maps/{map}/digital/elements/{element}',
+        [DigitalMapElementController::class, 'update']
+    )->name('admin.maps.digital.elements.update');
+
+    Route::delete(
+        '/admin/maps/{map}/digital/elements/{element}',
+        [DigitalMapElementController::class, 'destroy']
+    )->name('admin.maps.digital.elements.destroy');
 
 });

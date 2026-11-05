@@ -28,7 +28,8 @@ class MapController extends Controller
 
         $file = $request->file('image');
 
-        $filename = 'denah-' . $request->year . '-' . time() . '.' . $file->getClientOriginalExtension();
+        $filename = 'denah-' . $request->year . '-' . uniqid() . '.' .
+            $file->getClientOriginalExtension();
 
         $file->move(
             public_path('maps'),
@@ -46,10 +47,8 @@ class MapController extends Controller
         return redirect()
             ->route('admin.maps.index')
             ->with('success', 'Denah berhasil ditambahkan.');
-
-            
     }
-    
+
     public function update(Request $request, Map $map)
     {
         $validated = $request->validate([
@@ -59,11 +58,14 @@ class MapController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        // Kalau user upload gambar baru
+        $oldImage = $map->image;
+        $newImagePath = null;
+
+        // Simpan gambar baru terlebih dahulu jika admin mengunggahnya.
         if ($request->hasFile('image')) {
             $file = $request->file('image');
 
-            $filename = 'denah-' . $request->year . '-' . time() . '.' .
+            $filename = 'denah-' . $request->year . '-' . uniqid() . '.' .
                 $file->getClientOriginalExtension();
 
             $file->move(
@@ -71,15 +73,32 @@ class MapController extends Controller
                 $filename
             );
 
-            $validated['image'] = 'maps/' . $filename;
+            $newImagePath = 'maps/' . $filename;
+            $validated['image'] = $newImagePath;
         }
 
         $map->update($validated);
+
+        // Hapus gambar lama hanya setelah gambar baru tersimpan dan data berhasil diperbarui.
+        // Penghapusan dibatasi ke folder public/maps.
+        if (
+            $newImagePath &&
+            $oldImage &&
+            $oldImage !== $newImagePath &&
+            str_starts_with($oldImage, 'maps/')
+        ) {
+            $oldImagePath = public_path($oldImage);
+
+            if (is_file($oldImagePath)) {
+                @unlink($oldImagePath);
+            }
+        }
 
         return redirect()
             ->route('admin.maps.index')
             ->with('success', 'Denah berhasil diperbarui.');
     }
+
     public function activate(Map $map)
     {
         Map::query()->update([
@@ -97,7 +116,7 @@ class MapController extends Controller
 
     public function destroy(Map $map)
     {
-        // Denah aktif tidak boleh dihapus
+        // Denah aktif tidak boleh dihapus.
         if ($map->is_active) {
             return redirect()
                 ->route('admin.maps.index')
@@ -105,19 +124,20 @@ class MapController extends Controller
         }
 
         $mapName = $map->name;
+        $image = $map->image;
 
-        // Hapus file gambar
-        if ($map->image) {
-            $imagePath = public_path($map->image);
+        // Hapus data denah terlebih dahulu.
+        // Room terkait ikut terhapus karena cascadeOnDelete().
+        $map->delete();
 
-            if (file_exists($imagePath)) {
-                unlink($imagePath);
+        // Hapus file gambar hanya dari folder public/maps.
+        if ($image && str_starts_with($image, 'maps/')) {
+            $imagePath = public_path($image);
+
+            if (is_file($imagePath)) {
+                @unlink($imagePath);
             }
         }
-
-        // Hapus denah
-        // Room terkait ikut terhapus karena cascadeOnDelete()
-        $map->delete();
 
         return redirect()
             ->route('admin.maps.index')

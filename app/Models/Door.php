@@ -21,6 +21,8 @@ class Door extends Model
         'confidence',
         'reason',
         'is_manual',
+        'design',
+        'design_asset_id',
     ];
 
     protected $casts = [

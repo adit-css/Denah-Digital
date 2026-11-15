@@ -138,16 +138,24 @@
         .legend-line { display: inline-block; width: 20px; height: 3px; border-radius: 99px; }
 
         .visitor-room-shape, .visitor-legacy-room { cursor: pointer; outline: none; }
-        .visitor-room-shape rect { fill: #bfdbfe; fill-opacity: .86; stroke: #2563eb; stroke-width: 2; transition: fill .15s, stroke .15s; }
-        .visitor-room-shape:hover rect { fill: #c5dcff; stroke: #1d4ed8; }
-        .visitor-room-shape.is-active rect, .visitor-legacy-room.is-active rect { fill: #ffefbf !important; stroke: #e49a16 !important; stroke-width: 4 !important; }
-        .visitor-room-shape text, .visitor-legacy-room text { fill: #1e3455; font-size: 12px; font-weight: 750; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-        .visitor-legacy-room rect { fill: #dbeafe; fill-opacity: .82; stroke: #60a5fa; stroke-width: 2; stroke-dasharray: 4 3; }
-        .visitor-legacy-room.outdoor rect { fill: #bbf7d0; fill-opacity: .72; stroke: #16a34a; stroke-width: 2; stroke-dasharray: 7 4; }
+        .visitor-room-shape > .digital-room-base-rect { fill: #bfdbfe; fill-opacity: .86; stroke: #2563eb; stroke-width: 2; transition: fill .15s, stroke .15s; }
+        .visitor-room-shape:hover > .digital-room-base-rect { fill: #c5dcff; stroke: #1d4ed8; }
+        .visitor-room-shape.is-active > .digital-room-base-rect, .visitor-legacy-room.is-active > rect { fill: #ffefbf !important; stroke: #e49a16 !important; stroke-width: 4 !important; }
+        .visitor-room-shape text, .visitor-legacy-room text, .visitor-facility text,
+        .visitor-corridor text, .visitor-stairs text, .visitor-label text {
+            fill: #10243b !important; font-size: 11px; font-weight: 750 !important;
+            text-anchor: middle; dominant-baseline: central; pointer-events: none;
+            paint-order: stroke fill; stroke: rgba(255,255,255,.82); stroke-width: .65px;
+            stroke-linejoin: round; filter: none;
+        }
+        .digital-room-design-art { opacity: 1 !important; filter: saturate(1.58) contrast(1.12) brightness(1.04); mix-blend-mode: normal; }
+        .visitor-room-shape .digital-label-backplate, .visitor-facility .digital-label-backplate { display:none !important; }
+        .visitor-legacy-room rect { fill: transparent !important; fill-opacity: 0 !important; stroke: transparent !important; stroke-width: 0 !important; }
+        .visitor-legacy-room text { fill:#334155; font-weight:750; paint-order:stroke fill; stroke:rgba(255,255,255,.78); stroke-width:.55px; stroke-linejoin:round; }
         .visitor-wall { stroke: var(--map-wall-stroke, #374151); stroke-width: var(--map-wall-width, 3.5); stroke-linecap: round; stroke-linejoin: round; fill: var(--map-wall-fill, #374151); }
         .visitor-area { fill: rgba(34,197,94,.16); stroke: #159957; stroke-width: 2; stroke-dasharray: 8 5; pointer-events: none; }
-        .visitor-facility.outdoor rect { fill: #c9f6dc !important; fill-opacity: .9; stroke: #209b61 !important; stroke-width: 2; }
-        .visitor-facility.indoor rect { fill: #dbeafe !important; fill-opacity: .96; stroke: #6684b4 !important; stroke-width: 1.8; }
+        .visitor-facility.outdoor > .digital-room-base-rect { fill: #c9f6dc !important; fill-opacity: .9; stroke: #209b61 !important; stroke-width: 2; }
+        .visitor-facility.indoor > .digital-room-base-rect { fill: #dbeafe !important; fill-opacity: .96; stroke: #6684b4 !important; stroke-width: 1.8; }
         .visitor-corridor rect { fill: #e8edf4 !important; fill-opacity: .96; stroke: #a0adbf !important; stroke-width: 1.5; }
         .visitor-stairs rect { fill: #fff2cf !important; fill-opacity: .98; stroke: #d99b30 !important; stroke-width: 1.5; }
         .visitor-label rect { fill: transparent !important; stroke: none !important; }
@@ -155,17 +163,48 @@
         .visitor-facility text, .visitor-corridor text, .visitor-stairs text { fill: #30425d; font-weight: 700; }
         .visitor-opening { stroke: #159957; stroke-width: 5; stroke-linecap: round; }
         .map-door-symbol { cursor: default; pointer-events: visiblePainted; }
-        .map-door-gap { stroke: #fff; stroke-width: 9; stroke-linecap: butt; fill: none; pointer-events: stroke; }
+        .map-door-custom-art { pointer-events:none; }
+        .map-door-symbol.has-custom-door-art .map-door-gap,
+        .map-door-symbol.has-custom-door-art .map-door-arc,
+        .map-door-symbol.has-custom-door-art .map-door-leaf,
+        .map-door-symbol.has-custom-door-art .map-door-handle,
+        .map-door-symbol.has-custom-door-art .digital-door-secondary-leaf,
+        .map-door-symbol.has-custom-door-art .digital-door-secondary-arc,
+        .map-door-symbol.has-custom-door-art .digital-door-sliding-a,
+        .map-door-symbol.has-custom-door-art .digital-door-sliding-b,
+        .map-door-symbol.has-custom-door-art .digital-door-extra { display:none !important; }
+        .map-door-symbol.has-custom-door-art .map-door-custom-art { display:inline; }
+        .map-door-gap { stroke: #fff; stroke-width: 5.5; stroke-linecap: butt; fill: none; pointer-events: stroke; }
         .map-door-symbol.is-opening .map-door-leaf,
         .map-door-symbol.is-opening .map-door-arc { stroke: #159957; }
         .map-door-symbol.is-opening .map-door-handle { fill: #159957; }
-        .map-door-leaf { stroke: #1f456c; stroke-width: 2.2; stroke-linecap: round; fill: none; pointer-events: stroke; }
-        .map-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.8; stroke-dasharray: 3 2.5; opacity: .95; pointer-events: stroke; }
+        .digital-door-secondary-leaf, .digital-door-secondary-arc,
+        .digital-door-extra, .digital-door-sliding-a, .digital-door-sliding-b { display: none; }
+        .map-door-symbol[data-door-design="double"] .digital-door-secondary-leaf,
+        .map-door-symbol[data-door-design="double"] .digital-door-secondary-arc,
+        .map-door-symbol[data-door-design="gate"] .digital-door-secondary-leaf,
+        .map-door-symbol[data-door-design="gate"] .digital-door-secondary-arc { display: inline; }
+        .map-door-symbol[data-door-design="sliding"] .map-door-arc,
+        .map-door-symbol[data-door-design="sliding"] .map-door-leaf,
+        .map-door-symbol[data-door-design="sliding"] .map-door-handle,
+        .map-door-symbol[data-door-design="folding"] .map-door-arc,
+        .map-door-symbol[data-door-design="folding"] .map-door-leaf,
+        .map-door-symbol[data-door-design="folding"] .map-door-handle { display: none; }
+        .map-door-symbol[data-door-design="sliding"] .digital-door-sliding-a,
+        .map-door-symbol[data-door-design="sliding"] .digital-door-sliding-b,
+        .map-door-symbol[data-door-design="folding"] .digital-door-extra { display: inline; }
+        .map-door-symbol[data-door-design="glass"] .map-door-leaf { stroke: #0ea5e9; stroke-width: 2.6; }
+        .map-door-symbol[data-door-design="shutter"] .map-door-arc,
+        .map-door-symbol[data-door-design="shutter"] .map-door-leaf,
+        .map-door-symbol[data-door-design="shutter"] .map-door-handle { display: none; }
+        .map-door-symbol[data-door-design="shutter"] .digital-door-extra { display: inline; stroke: #64748b; stroke-width: 2.2; stroke-dasharray: 2 1; }
+        .map-door-leaf { stroke: #1f456c; stroke-width: 1.9; stroke-linecap: round; fill: none; pointer-events: stroke; }
+        .map-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.35; stroke-dasharray: 2.5 2; opacity: .95; pointer-events: stroke; }
         .map-door-handle { fill: #1682c4; stroke: #fff; stroke-width: .8; pointer-events: all; }
         .labels-hidden .visitor-room-shape text, .labels-hidden .visitor-legacy-room text,
         .labels-hidden .visitor-facility text, .labels-hidden .visitor-corridor text,
         .labels-hidden .visitor-stairs text, .labels-hidden .visitor-label text { display: none; }
-        .high-contrast .visitor-room-shape rect { fill: #bfdbfe; stroke: #102b56; stroke-width: 3; }
+        .high-contrast .visitor-room-shape > rect { fill: #bfdbfe; stroke: #102b56; stroke-width: 3; }
         .high-contrast .visitor-wall { stroke: #102039; stroke-width: 5; }
         .high-contrast .visitor-area { fill: rgba(22,163,74,.25); stroke-width: 3; }
         .high-contrast .visitor-room-shape text, .high-contrast .visitor-legacy-room text { fill: #071b36; font-weight: 900; }
@@ -230,6 +269,9 @@
     </style>
 </head>
 <body>
+@php
+    $digitalDesignsById = collect($digitalDesigns ?? [])->keyBy('id');
+@endphp
 <div class="visitor-shell">
     <header class="visitor-header">
         <div class="visitor-brand">
@@ -301,7 +343,10 @@
                 <span id="visitor-room-count" class="room-count">{{ $rooms->count() }} lokasi</span>
             </div>
             <div id="visitor-room-list" class="visitor-room-list">
-                @forelse ($rooms as $room)
+                @if ($rooms->isEmpty())
+                    <div class="visitor-empty">Belum ada data ruangan.</div>
+                @else
+                    @foreach ($rooms as $room)
                     @php
                         $roomSearchText = mb_strtolower(($room->name ?? '') . ' ' . ($room->function ?? '') . ' ' . ($room->code ?? ''), 'UTF-8');
                         $roomCategory = preg_match('/laboratorium|\blab\b/i', $roomSearchText) ? 'lab'
@@ -330,9 +375,8 @@
                         </span>
                         <span class="room-item-arrow" aria-hidden="true">›</span>
                     </button>
-                @empty
-                    <div class="visitor-empty">Belum ada data ruangan.</div>
-                @endforelse
+                    @endforeach
+                @endif
             </div>
 
             <p class="visitor-panel-tip">Pilih lokasi dari daftar atau denah. Gunakan tombol + / − untuk memperbesar dan memperkecil.</p>
@@ -440,7 +484,9 @@
                             @endphp
                             <g class="visitor-legacy-room {{ $isOutdoor ? 'outdoor' : '' }}" data-room-shape data-room-id="{{ $room->id }}" data-floor="{{ $room->floor ?? 'Lantai 1' }}" tabindex="0" role="button" aria-label="{{ $room->name }}">
                                 <rect x="{{ $legacyX }}" y="{{ $legacyY }}" width="{{ $legacyWidth }}" height="{{ $legacyHeight }}" rx="4" />
-                                <text x="{{ $legacyX + ($legacyWidth / 2) }}" y="{{ $legacyY + ($legacyHeight / 2) }}">{{ $room->code ?? $room->name }}</text>
+                                @if ($room->label_visible ?? true)
+                                    <text class="digital-map-label" x="{{ $legacyX + ($legacyWidth / 2) }}" y="{{ $legacyY + ($legacyHeight / 2) }}">{{ $room->code ?? $room->name }}</text>
+                                @endif
                             </g>
                         @endif
                     @endforeach
@@ -450,8 +496,27 @@
                             <polygon class="visitor-area" data-floor="{{ $element->floor ?? 'Lantai 1' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" fill="{{ $element->fill ?? 'rgba(34, 197, 94, 0.16)' }}" stroke="{{ $element->stroke ?? '#159957' }}" stroke-width="{{ min((float) ($element->stroke_width ?? 2), 3.5) }}" />
                         @elseif ($element->type === 'room' && $element->room)
                             <g class="visitor-room-shape" data-room-shape data-room-id="{{ $element->room_id }}" data-floor="{{ $element->room->floor ?? ($element->floor ?? 'Lantai 1') }}" tabindex="0" role="button" aria-label="{{ $element->room->name }}">
-                                <rect x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" style="fill:#bfdbfe;fill-opacity:.86;stroke:#2563eb;stroke-width:2" />
-                                <text x="{{ ($element->x ?? 0) + (($element->width ?? 100) / 2) }}" y="{{ ($element->y ?? 0) + (($element->height ?? 60) / 2) }}">{{ $element->room->code ?: $element->room->name }}</text>
+                                <rect class="digital-room-base-rect" x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" style="fill:#bfdbfe;fill-opacity:.86;stroke:#2563eb;stroke-width:2" />
+                                @php
+                                    $visitorRoomDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id'));
+                                @endphp
+                                @if ($visitorRoomDesignAsset)
+                                    @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorRoomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'visitor-room-' . $element->id])
+                                @else
+                                    @include('admin.digital-map.partials.design-art', [
+                                        'design' => data_get($element->metadata, 'design', 'default'),
+                                        'x' => $element->x ?? 0,
+                                        'y' => $element->y ?? 0,
+                                        'width' => $element->width ?? 100,
+                                        'height' => $element->height ?? 60,
+                                        'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                        'elementId' => 'visitor-room-' . $element->id,
+                                    ])
+                                @endif
+                                <rect x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" fill="none" stroke="#2563eb" stroke-width="2" pointer-events="none" />
+                                @if ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true))
+                                    <text class="digital-map-label" x="{{ ($element->x ?? 0) + (($element->width ?? 100) / 2) }}" y="{{ ($element->y ?? 0) + (($element->height ?? 60) / 2) }}">{{ $element->room->code ?: $element->room->name }}</text>
+                                @endif
                             </g>
                         @elseif ($element->type === 'wall' && is_array($element->points) && count($element->points) >= 2)
                             @if (count($element->points) >= 3)
@@ -473,10 +538,29 @@
                             @endphp
                             <g class="{{ $visitorElementClass }}" data-floor="{{ $element->floor ?? 'Lantai 1' }}">
                                 @if ($element->type !== 'label')
-                                    <rect x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" />
+                                    <rect class="{{ $element->type === 'facility' ? 'digital-room-base-rect' : '' }}" x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" />
                                 @endif
-                                @if ($visitorElementName !== '')
-                                    <text x="{{ $element->x + (($element->width ?? 80) / 2) }}" y="{{ $element->y + (($element->height ?? 40) / 2) }}" text-anchor="middle" dominant-baseline="central" font-size="11">{{ $visitorElementName }}</text>
+                                @if ($element->type === 'facility')
+                                    @php
+                                        $visitorFacilityDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id'));
+                                    @endphp
+                                    @if ($visitorFacilityDesignAsset)
+                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorFacilityDesignAsset, 'x' => $element->x, 'y' => $element->y, 'width' => $element->width ?? 80, 'height' => $element->height ?? 40, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'visitor-facility-' . $element->id])
+                                    @else
+                                        @include('admin.digital-map.partials.design-art', [
+                                            'design' => data_get($element->metadata, 'design', 'default'),
+                                            'x' => $element->x,
+                                            'y' => $element->y,
+                                            'width' => $element->width ?? 80,
+                                            'height' => $element->height ?? 40,
+                                            'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                            'elementId' => 'visitor-facility-' . $element->id,
+                                        ])
+                                    @endif
+                                    <rect x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" fill="none" stroke="{{ $visitorOutdoor ? '#209b61' : '#6684b4' }}" stroke-width="1.8" pointer-events="none" />
+                                @endif
+                                @if ($visitorElementName !== '' && ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true)))
+                                    <text class="digital-map-label" x="{{ $element->x + (($element->width ?? 80) / 2) }}" y="{{ $element->y + (($element->height ?? 40) / 2) }}" text-anchor="middle" dominant-baseline="central" font-size="11">{{ $visitorElementName }}</text>
                                 @endif
                             </g>
                         @endif
@@ -486,6 +570,7 @@
                     @foreach ($openings as $opening)
                         @php
                             $openingType = strtolower((string) ($opening->type ?? 'door'));
+                            $openingDesignAsset = $digitalDesignsById->get((int) ($opening->design_asset_id ?? 0));
                             $isDoorSymbol = true; // Semua Opening memakai simbol pintu/bukaan, bukan garis hijau polos.
                             $hasOpeningEndpoints = is_numeric($opening->x1) && is_numeric($opening->y1) && is_numeric($opening->x2) && is_numeric($opening->y2);
                             $openingSide = strtolower((string) ($opening->side ?? 'top'));
@@ -514,7 +599,8 @@
                             if ($openingX1 !== null) {
                                 $doorDx = $openingX2 - $openingX1;
                                 $doorDy = $openingY2 - $openingY1;
-                                $doorLength = max(9, hypot($doorDx, $doorDy));
+                                $doorLength = max(0.001, hypot($doorDx, $doorDy));
+                                $doorSymbolLength = min($doorLength, min($openingType === 'gate' ? 24 : 17, $doorLength * 0.58));
                                 $doorPerpX = -$doorDy / $doorLength;
                                 $doorPerpY = $doorDx / $doorLength;
                                 if (abs($doorDx) >= abs($doorDy)) {
@@ -530,21 +616,59 @@
                                     $doorNormalX *= -1;
                                     $doorNormalY *= -1;
                                 }
-                                $doorLeafX = $openingX1 + ($doorNormalX * $doorLength);
-                                $doorLeafY = $openingY1 + ($doorNormalY * $doorLength);
-                                $doorCross = ($doorDx * ($doorLeafY - $openingY1)) - ($doorDy * ($doorLeafX - $openingX1));
+                                $doorTangentX = $doorDx / $doorLength;
+                                $doorTangentY = $doorDy / $doorLength;
+                                $doorArcStartX = $openingX1 + ($doorTangentX * $doorSymbolLength);
+                                $doorArcStartY = $openingY1 + ($doorTangentY * $doorSymbolLength);
+                                $doorLeafX = $openingX1 + ($doorNormalX * $doorSymbolLength);
+                                $doorLeafY = $openingY1 + ($doorNormalY * $doorSymbolLength);
+                                $doorCross = ($doorTangentX * ($doorLeafY - $openingY1)) - ($doorTangentY * ($doorLeafX - $openingX1));
                                 $doorSweep = $doorCross >= 0 ? 1 : 0;
-                                $doorArc = 'M ' . $openingX2 . ' ' . $openingY2 . ' A ' . $doorLength . ' ' . $doorLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                                $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                                $doorMidX = ($openingX1 + $openingX2) / 2;
+                                $doorMidY = ($openingY1 + $openingY2) / 2;
+                                $doorDoubleLeafX = $openingX2 + ($doorNormalX * $doorSymbolLength);
+                                $doorDoubleLeafY = $openingY2 + ($doorNormalY * $doorSymbolLength);
+                                $doorArcStartX2 = $openingX2 - ($doorTangentX * $doorSymbolLength);
+                                $doorArcStartY2 = $openingY2 - ($doorTangentY * $doorSymbolLength);
+                                $doorCross2 = ((-$doorTangentX) * ($doorDoubleLeafY - $openingY2)) - ((-$doorTangentY) * ($doorDoubleLeafX - $openingX2));
+                                $doorSweep2 = $doorCross2 >= 0 ? 1 : 0;
+                                $doorArc2 = 'M ' . $doorArcStartX2 . ' ' . $doorArcStartY2 . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep2 . ' ' . $doorDoubleLeafX . ' ' . $doorDoubleLeafY;
+                                $doorOffset = 2.2;
+                                $doorSlideAX1 = $openingX1 + ($doorNormalX * $doorOffset);
+                                $doorSlideAY1 = $openingY1 + ($doorNormalY * $doorOffset);
+                                $doorSlideAX2 = $doorMidX + ($doorNormalX * $doorOffset);
+                                $doorSlideAY2 = $doorMidY + ($doorNormalY * $doorOffset);
+                                $doorSlideBX1 = $doorMidX - ($doorNormalX * $doorOffset);
+                                $doorSlideBY1 = $doorMidY - ($doorNormalY * $doorOffset);
+                                $doorSlideBX2 = $openingX2 - ($doorNormalX * $doorOffset);
+                                $doorSlideBY2 = $openingY2 - ($doorNormalY * $doorOffset);
+                                $doorFoldX = $doorMidX + ($doorNormalX * $doorSymbolLength);
+                                $doorFoldY = $doorMidY + ($doorNormalY * $doorSymbolLength);
+                                $doorFoldingPath = 'M ' . $openingX1 . ' ' . $openingY1 . ' L ' . $doorFoldX . ' ' . $doorFoldY . ' L ' . $openingX2 . ' ' . $openingY2;
+                                $openingMidX = ($openingX1 + $openingX2) / 2;
+                                $openingMidY = ($openingY1 + $openingY2) / 2;
+                                $openingImageWidth = max(16, min(42, $doorLength * .9));
+                                $openingImageHeight = 18;
+                                $openingImageAngle = rad2deg(atan2($doorDy, $doorDx));
                             }
                         @endphp
                         @if ($openingX1 !== null)
                             @if ($isDoorSymbol)
-                                <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
+                                <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} {{ $openingDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ $opening->design ?? 'standard' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
                                     <title>{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }}{{ $opening->room?->name ? ' — ' . $opening->room->name : '' }}</title>
+                                    @if ($openingDesignAsset)
+                                        <image class="map-door-custom-art" href="{{ asset('storage/' . $openingDesignAsset->path) }}" x="{{ $openingMidX - ($openingImageWidth / 2) }}" y="{{ $openingMidY - ($openingImageHeight / 2) }}" width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="xMidYMid meet" transform="rotate({{ $openingImageAngle }} {{ $openingMidX }} {{ $openingMidY }})" />
+                                    @endif
                                     <line class="map-door-gap" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
                                     <path class="map-door-arc" d="{{ $doorArc }}" />
                                     <line class="map-door-leaf" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
                                     <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                                    <line class="digital-door-secondary-leaf" x1="{{ $openingX2 }}" y1="{{ $openingY2 }}" x2="{{ $doorDoubleLeafX }}" y2="{{ $doorDoubleLeafY }}" />
+                                    <path class="digital-door-secondary-arc" d="{{ $doorArc2 }}" />
+                                    <line class="digital-door-sliding-a" x1="{{ $doorSlideAX1 }}" y1="{{ $doorSlideAY1 }}" x2="{{ $doorSlideAX2 }}" y2="{{ $doorSlideAY2 }}" />
+                                    <line class="digital-door-sliding-b" x1="{{ $doorSlideBX1 }}" y1="{{ $doorSlideBY1 }}" x2="{{ $doorSlideBX2 }}" y2="{{ $doorSlideBY2 }}" />
+                                    <path class="digital-door-extra" d="{{ $doorFoldingPath }}" />
                                 </g>
                             @else
                                 <line class="visitor-opening" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
@@ -561,7 +685,8 @@
                             $doorY2 = (float) $door->y2 * 7;
                             $doorDx = $doorX2 - $doorX1;
                             $doorDy = $doorY2 - $doorY1;
-                            $doorLength = max(9, hypot($doorDx, $doorDy));
+                            $doorLength = max(0.001, hypot($doorDx, $doorDy));
+                            $doorSymbolLength = min($doorLength * 0.42, strtolower((string) ($door->type ?? 'door')) === 'gate' ? 13 : 11);
                             $doorSide = strtolower((string) ($door->side ?? 'top'));
                             $doorNormalX = 0;
                             $doorNormalY = 0;
@@ -574,18 +699,49 @@
                                 $doorNormalX *= -1;
                                 $doorNormalY *= -1;
                             }
-                            $doorLeafX = $doorX1 + ($doorNormalX * $doorLength);
-                            $doorLeafY = $doorY1 + ($doorNormalY * $doorLength);
-                            $doorCross = ($doorDx * ($doorLeafY - $doorY1)) - ($doorDy * ($doorLeafX - $doorX1));
+                            $doorTangentX = $doorDx / $doorLength;
+                            $doorTangentY = $doorDy / $doorLength;
+                            $doorArcStartX = $doorX1 + ($doorTangentX * $doorSymbolLength);
+                            $doorArcStartY = $doorY1 + ($doorTangentY * $doorSymbolLength);
+                            $doorLeafX = $doorX1 + ($doorNormalX * $doorSymbolLength);
+                            $doorLeafY = $doorY1 + ($doorNormalY * $doorSymbolLength);
+                            $doorCross = ($doorTangentX * ($doorLeafY - $doorY1)) - ($doorTangentY * ($doorLeafX - $doorX1));
                             $doorSweep = $doorCross >= 0 ? 1 : 0;
-                            $doorArc = 'M ' . $doorX2 . ' ' . $doorY2 . ' A ' . $doorLength . ' ' . $doorLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                            $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                            $doorMidX = ($doorX1 + $doorX2) / 2;
+                            $doorMidY = ($doorY1 + $doorY2) / 2;
+                            $doorDoubleLeafX = $doorX2 + ($doorNormalX * $doorSymbolLength);
+                            $doorDoubleLeafY = $doorY2 + ($doorNormalY * $doorSymbolLength);
+                            $doorArcStartX2 = $doorX2 - ($doorTangentX * $doorSymbolLength);
+                            $doorArcStartY2 = $doorY2 - ($doorTangentY * $doorSymbolLength);
+                            $doorCross2 = ((-$doorTangentX) * ($doorDoubleLeafY - $doorY2)) - ((-$doorTangentY) * ($doorDoubleLeafX - $doorX2));
+                            $doorSweep2 = $doorCross2 >= 0 ? 1 : 0;
+                            $doorArc2 = 'M ' . $doorArcStartX2 . ' ' . $doorArcStartY2 . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep2 . ' ' . $doorDoubleLeafX . ' ' . $doorDoubleLeafY;
+                            $doorOffset = 2.2;
+                            $doorSlideAX1 = $doorX1 + ($doorNormalX * $doorOffset); $doorSlideAY1 = $doorY1 + ($doorNormalY * $doorOffset);
+                            $doorSlideAX2 = $doorMidX + ($doorNormalX * $doorOffset); $doorSlideAY2 = $doorMidY + ($doorNormalY * $doorOffset);
+                            $doorSlideBX1 = $doorMidX - ($doorNormalX * $doorOffset); $doorSlideBY1 = $doorMidY - ($doorNormalY * $doorOffset);
+                            $doorSlideBX2 = $doorX2 - ($doorNormalX * $doorOffset); $doorSlideBY2 = $doorY2 - ($doorNormalY * $doorOffset);
+                            $doorFoldingPath = 'M ' . $doorX1 . ' ' . $doorY1 . ' L ' . ($doorMidX + $doorNormalX * $doorSymbolLength) . ' ' . ($doorMidY + $doorNormalY * $doorSymbolLength) . ' L ' . $doorX2 . ' ' . $doorY2;
+                            $doorDesignAsset = $digitalDesignsById->get((int) ($door->design_asset_id ?? 0));
+                            $doorImageWidth = max(16, min(42, $doorLength * .9));
+                            $doorImageHeight = 18;
+                            $doorImageAngle = rad2deg(atan2($doorDy, $doorDx));
                         @endphp
-                        <g class="map-door-symbol" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}" aria-label="Pintu {{ $door->room?->name ?? '' }}">
+                        <g class="map-door-symbol {{ $doorDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ $door->design ?? 'standard' }}" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}" aria-label="Pintu {{ $door->room?->name ?? '' }}">
                             <title>Pintu{{ $door->room?->name ? ' — ' . $door->room->name : '' }}</title>
+                            @if ($doorDesignAsset)
+                                <image class="map-door-custom-art" href="{{ asset('storage/' . $doorDesignAsset->path) }}" x="{{ $doorMidX - ($doorImageWidth / 2) }}" y="{{ $doorMidY - ($doorImageHeight / 2) }}" width="{{ $doorImageWidth }}" height="{{ $doorImageHeight }}" preserveAspectRatio="xMidYMid meet" transform="rotate({{ $doorImageAngle }} {{ $doorMidX }} {{ $doorMidY }})" />
+                            @endif
                             <line class="map-door-gap" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorX2 }}" y2="{{ $doorY2 }}" />
                             <path class="map-door-arc" d="{{ $doorArc }}" />
                             <line class="map-door-leaf" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
                             <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                            <line class="digital-door-secondary-leaf" x1="{{ $doorX2 }}" y1="{{ $doorY2 }}" x2="{{ $doorDoubleLeafX }}" y2="{{ $doorDoubleLeafY }}" />
+                            <path class="digital-door-secondary-arc" d="{{ $doorArc2 }}" />
+                            <line class="digital-door-sliding-a" x1="{{ $doorSlideAX1 }}" y1="{{ $doorSlideAY1 }}" x2="{{ $doorSlideAX2 }}" y2="{{ $doorSlideAY2 }}" />
+                            <line class="digital-door-sliding-b" x1="{{ $doorSlideBX1 }}" y1="{{ $doorSlideBY1 }}" x2="{{ $doorSlideBX2 }}" y2="{{ $doorSlideBY2 }}" />
+                            <path class="digital-door-extra" d="{{ $doorFoldingPath }}" />
                         </g>
                     @endforeach
                 </svg>
@@ -708,7 +864,7 @@
             const availableWidth = Math.max(5, (vertical ? height : width) - 9);
             const availableHeight = Math.max(5, (vertical ? width : height) - 7);
 
-            for (let fontSize = Math.min(11, availableWidth / 2.5, availableHeight / 1.2); fontSize >= minFontSize; fontSize -= 0.5) {
+            for (let fontSize = Math.min(10, availableWidth / 2.5, availableHeight / 1.2); fontSize >= minFontSize; fontSize -= 0.5) {
                 const lineHeight = fontSize * 1.12;
                 const maxLines = Math.max(1, Math.floor(availableHeight / lineHeight));
                 const lines = buildLines(availableWidth, fontSize);
@@ -768,6 +924,8 @@
         const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
         title.textContent = fullLabel;
         textElement.appendChild(title);
+
+        // Label ditampilkan tanpa kotak/pill putih; outline tipis menjaga kontras di atas desain.
     }
 
     // Gunakan aturan label yang sama untuk Room dan fasilitas di halaman publik:

@@ -22,7 +22,13 @@ class Room extends Model
         'width',
         'height',
         'description',
+        'label_visible',
     ];
+
+    protected function casts(): array
+    {
+        return ['label_visible' => 'boolean'];
+    }
 
     public function map(): BelongsTo
     {

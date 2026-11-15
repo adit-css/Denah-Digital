@@ -4,25 +4,72 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Map;
-use App\Support\DigitalMapData;
-use App\Support\DigitalMapGeometryValidator;
-use Illuminate\Http\JsonResponse;
+use App\Models\Door;
+use App\Models\Opening;
 
 class DigitalMapController extends Controller
 {
     public function index(Map $map)
     {
-        $data = DigitalMapData::forMap($map);
+        // Tampilkan semua room tanpa memisahkan Lantai 1 dan Lantai 2.
+        $rooms = $map->rooms()
+            ->orderBy('id')
+            ->get();
 
-        return view('admin.digital-map.index', array_merge(['map' => $map], $data));
-    }
+        // Tampilkan seluruh elemen digital pada denah.
+        $elements = $map->mapElements()
+            ->with('room')
+            ->orderBy('z_index')
+            ->orderBy('id')
+            ->get();
 
-    /** Jalankan pemeriksaan geometri non-destruktif pada denah yang sedang dibuka. */
-    public function validateGeometry(Map $map, DigitalMapGeometryValidator $validator): JsonResponse
-    {
-        return response()->json([
-            'success' => true,
-            ...$validator->validate($map),
-        ]);
+        // Ambil data pintu/opening dari tabel openings untuk ditampilkan di SVG.
+        $openings = Opening::where('map_id', $map->id)
+            ->with('room')
+            ->orderBy('id')
+            ->get();
+
+        // Door lama disimpan pada tabel doors yang terpisah dari openings.
+        $doors = Door::where('map_id', $map->id)
+            ->with('room')
+            ->orderBy('id')
+            ->get();
+
+        $digitalDesigns = $map->digitalDesigns()
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        // Room yang sudah memiliki geometry digital tidak perlu digambar
+        // lagi sebagai legacy room.
+        $digitalRoomIds = $elements
+            ->where('type', 'room')
+            ->whereNotNull('room_id')
+            ->pluck('room_id')
+            ->toArray();
+
+        $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds);
+
+        $floors = collect()
+            ->merge($rooms->pluck('floor'))
+            ->merge($elements->pluck('floor'))
+            ->merge($openings->map(fn ($opening) => $opening->room?->floor))
+            ->merge($doors->map(fn ($door) => $door->room?->floor))
+            ->filter(fn ($floor) => is_string($floor) && trim($floor) !== '')
+            ->push('Lantai 1')
+            ->unique()
+            ->sort()
+            ->values();
+
+        return view('admin.digital-map.index', compact(
+            'map',
+            'rooms',
+            'legacyRooms',
+            'elements',
+            'openings',
+            'doors',
+            'digitalDesigns',
+            'floors'
+        ));
     }
 }

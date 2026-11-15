@@ -72,7 +72,7 @@ class DoorController extends Controller
             'side' => [
                 'nullable',
                 'string',
-                'max:50',
+                'in:top,right,bottom,left,custom',
             ],
 
             'width' => [
@@ -136,7 +136,7 @@ class DoorController extends Controller
         Map $map,
         Door $door
     ): JsonResponse {
-        if ($door->map_id !== $map->id) {
+        if ((int) $door->map_id !== (int) $map->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Door tidak termasuk dalam denah ini.',
@@ -183,7 +183,7 @@ class DoorController extends Controller
             'side' => [
                 'nullable',
                 'string',
-                'max:50',
+                'in:top,right,bottom,left,custom',
             ],
 
             'width' => [
@@ -216,7 +216,7 @@ class DoorController extends Controller
         }
 
         $door->update([
-            'room_id' => $validated['room_id'] ?? null,
+            'room_id' => array_key_exists('room_id', $validated) ? $validated['room_id'] : $door->room_id,
 
             'x1' => $validated['x1'],
             'y1' => $validated['y1'],
@@ -244,7 +244,7 @@ class DoorController extends Controller
         Map $map,
         Door $door
     ): JsonResponse {
-        if ($door->map_id !== $map->id) {
+        if ((int) $door->map_id !== (int) $map->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Door tidak termasuk dalam denah ini.',

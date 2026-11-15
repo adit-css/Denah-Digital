@@ -7,14 +7,18 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\AiMapController;
 use App\Http\Controllers\Admin\AiWallController;
 use App\Http\Controllers\Admin\DoorController;
+use App\Http\Controllers\Admin\DoorDesignController;
+use App\Http\Controllers\Admin\DoorDesignUploadController;
 use App\Http\Controllers\Admin\OpeningController;
 use App\Http\Controllers\Admin\AiOpeningController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\Admin\DigitalMapController;
 use App\Http\Controllers\Admin\DigitalMapBackgroundController;
 use App\Http\Controllers\Admin\DigitalMapElementController;
+use App\Http\Controllers\Admin\DigitalMapDesignController;
 use App\Http\Controllers\Admin\BulkMapDeletionController;
 use App\Http\Controllers\Admin\BulkMapPositionController;
+use App\Http\Controllers\Admin\DigitalMapLabelVisibilityController;
 
 Route::get('/', [MapController::class, 'index']);
 
@@ -33,10 +37,13 @@ Route::post('/logout', [AuthController::class, 'logout'])
 
 Route::middleware(['auth', 'admin'])->group(function () {
 
-    // SEMUA ROUTE ADMIN DI SINI
+    // =========================
+    // MAP MANAGEMENT
+    // =========================
+
     Route::get('/admin/maps', [AdminMapController::class, 'index'])
         ->name('admin.maps.index');
-    
+
     Route::post('/admin/maps', [AdminMapController::class, 'store'])
         ->name('admin.maps.store');
 
@@ -45,11 +52,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::delete('/admin/maps/{map}', [AdminMapController::class, 'destroy'])
         ->name('admin.maps.destroy');
-        
+
     Route::post('/admin/maps/{map}/activate', [AdminMapController::class, 'activate'])
         ->name('admin.maps.activate');
 
-    Route::delete('maps/{map}/bulk-elements', [BulkMapDeletionController::class, 'destroy'])
+    Route::delete('/admin/maps/{map}/bulk-elements', [BulkMapDeletionController::class, 'destroy'])
         ->name('admin.maps.bulk-elements.destroy');
 
     Route::post('/admin/maps/{map}/bulk-elements/restore', [BulkMapDeletionController::class, 'restore'])
@@ -57,118 +64,116 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::put('/admin/maps/{map}/bulk-positions', [BulkMapPositionController::class, 'update'])
         ->name('admin.maps.bulk-elements.update-positions');
-    
+
+    // =========================
+    // ROOM MANAGEMENT
+    // =========================
+
     Route::get('/admin/maps/{map}/rooms', [RoomController::class, 'index'])
         ->name('admin.maps.rooms.index');
-    
+
     Route::post('/admin/maps/{map}/rooms', [RoomController::class, 'store'])
         ->name('admin.maps.rooms.store');
 
     Route::put('/admin/maps/{map}/rooms/{room}', [RoomController::class, 'update'])
         ->name('admin.maps.rooms.update');
 
-    Route::delete(
-        '/admin/maps/{map}/rooms/{room}',
-        [RoomController::class, 'destroy']
-    )->name('admin.maps.rooms.destroy');
-    
+    Route::delete('/admin/maps/{map}/rooms/{room}', [RoomController::class, 'destroy'])
+        ->name('admin.maps.rooms.destroy');
+
+    // =========================
+    // AI MAP ANALYSIS
+    // =========================
+
     Route::post('/admin/maps/{map}/ai/analyze', [AiMapController::class, 'analyze'])
         ->name('admin.maps.ai.analyze');
-    
-    Route::post(
-        '/admin/maps/{map}/ai/apply',
-        [AiMapController::class, 'apply']
-    )->name('admin.maps.ai.apply');
+
+    Route::post('/admin/maps/{map}/ai/apply', [AiMapController::class, 'apply'])
+        ->name('admin.maps.ai.apply');
 
     // =========================
     // AI WALL ANALYSIS
     // =========================
 
-    Route::post(
-        '/admin/maps/{map}/ai/walls/analyze',
-        [AiWallController::class, 'analyze']
-    )->name('admin.maps.ai.walls.analyze');
+    Route::post('/admin/maps/{map}/ai/walls/analyze', [AiWallController::class, 'analyze'])
+        ->name('admin.maps.ai.walls.analyze');
 
-    Route::post(
-        '/admin/maps/{map}/ai/walls/apply',
-        [AiWallController::class, 'apply']
-    )->name('admin.maps.ai.walls.apply');
+    Route::post('/admin/maps/{map}/ai/walls/apply', [AiWallController::class, 'apply'])
+        ->name('admin.maps.ai.walls.apply');
 
-    Route::post(
-        '/admin/maps/{map}/ai/openings/analyze',
-        [AiOpeningController::class, 'analyze']
-    )->name('admin.maps.ai.openings.analyze');
+    // =========================
+    // AI OPENING ANALYSIS
+    // =========================
 
-    Route::post(
-        '/admin/maps/{map}/ai/openings/apply',
-        [AiOpeningController::class, 'apply']
-    )->name('admin.maps.ai.openings.apply');
+    Route::post('/admin/maps/{map}/ai/openings/analyze', [AiOpeningController::class, 'analyze'])
+        ->name('admin.maps.ai.openings.analyze');
+
+    Route::post('/admin/maps/{map}/ai/openings/apply', [AiOpeningController::class, 'apply'])
+        ->name('admin.maps.ai.openings.apply');
 
     // =========================
     // DOOR MANAGEMENT
     // =========================
-    Route::get(
-        '/admin/maps/{map}/doors',
-        [DoorController::class, 'index']
-    )->name('admin.maps.doors.index');
 
-    Route::post(
-        '/admin/maps/{map}/doors',
-        [DoorController::class, 'store']
-    )->name('admin.maps.doors.store');
+    Route::get('/admin/maps/{map}/doors', [DoorController::class, 'index'])
+        ->name('admin.maps.doors.index');
 
-    Route::put(
-        '/admin/maps/{map}/doors/{door}',
-        [DoorController::class, 'update']
-    )->name('admin.maps.doors.update');
+    Route::post('/admin/maps/{map}/doors', [DoorController::class, 'store'])
+        ->name('admin.maps.doors.store');
 
-    Route::delete(
-        '/admin/maps/{map}/doors/{door}',
-        [DoorController::class, 'destroy']
-    )->name('admin.maps.doors.destroy');
+    // Update posisi/koordinat Door yang sudah ada.
+    Route::put('/admin/maps/{map}/doors/{door}', [DoorController::class, 'update'])
+        ->name('admin.maps.doors.update');
 
-    Route::post(
-        '/admin/maps/{map}/openings/sync',
-        [OpeningController::class, 'sync']
-    )->name('admin.maps.openings.sync');
+    Route::delete('/admin/maps/{map}/doors/{door}', [DoorController::class, 'destroy'])
+        ->name('admin.maps.doors.destroy');
 
-    Route::put(
-        '/admin/maps/{map}/openings/{opening}',
-        [OpeningController::class, 'update']
-    )->name('admin.maps.openings.update');
+    Route::post('/admin/maps/{map}/openings/sync', [OpeningController::class, 'sync'])
+        ->name('admin.maps.openings.sync');
+
+    Route::put('/admin/maps/{map}/openings/{opening}', [OpeningController::class, 'update'])
+        ->name('admin.maps.openings.update');
 
     // =========================
     // DIGITAL MAP EDITOR
     // =========================
 
-    Route::get(
-        '/admin/maps/{map}/digital',
-        [DigitalMapController::class, 'index']
-    )->name('admin.maps.digital.index');
+    Route::get('/admin/maps/{map}/digital', [DigitalMapController::class, 'index'])
+        ->name('admin.maps.digital.index');
 
-    Route::post(
-        '/admin/maps/{map}/digital/validate',
-        [DigitalMapController::class, 'validateGeometry']
-    )->name('admin.maps.digital.validate');
+    Route::post('/admin/maps/{map}/digital/validate', [DigitalMapController::class, 'validateGeometry'])
+        ->name('admin.maps.digital.validate');
 
-    Route::put(
-        '/admin/maps/{map}/digital/background',
-        [DigitalMapBackgroundController::class, 'update']
-    )->name('admin.maps.digital.background.update');
+    Route::put('/admin/maps/{map}/digital/background', [DigitalMapBackgroundController::class, 'update'])
+        ->name('admin.maps.digital.background.update');
 
-    Route::post(
-        '/admin/maps/{map}/digital/elements',
-        [DigitalMapElementController::class, 'store']
-    )->name('admin.maps.digital.elements.store');
+    Route::post('/admin/maps/{map}/digital/elements', [DigitalMapElementController::class, 'store'])
+        ->name('admin.maps.digital.elements.store');
 
-    Route::put(
-        '/admin/maps/{map}/digital/elements/{element}',
-        [DigitalMapElementController::class, 'update']
-    )->name('admin.maps.digital.elements.update');
+    Route::put('/admin/maps/{map}/digital/elements/{element}', [DigitalMapElementController::class, 'update'])
+        ->name('admin.maps.digital.elements.update');
 
-    Route::delete(
-        '/admin/maps/{map}/digital/elements/{element}',
-        [DigitalMapElementController::class, 'destroy']
-    )->name('admin.maps.digital.elements.destroy');
+    Route::delete('/admin/maps/{map}/digital/elements/{element}', [DigitalMapElementController::class, 'destroy'])
+        ->name('admin.maps.digital.elements.destroy');
 
+    // Upload dan penerapan desain ruangan/fasilitas.
+    Route::post('/admin/maps/{map}/digital/designs', [DigitalMapDesignController::class, 'store'])
+        ->name('admin.maps.digital.designs.store');
+
+    Route::put('/admin/maps/{map}/digital/designs/apply', [DigitalMapDesignController::class, 'apply'])
+        ->name('admin.maps.digital.designs.apply');
+
+    Route::put('/admin/maps/{map}/digital/designs/{design}', [DigitalMapDesignController::class, 'update'])
+        ->name('admin.maps.digital.designs.update');
+
+    // Upload model pintu custom dan update desain pintu tersimpan.
+    Route::post('/admin/maps/{map}/digital/door-designs', [DoorDesignUploadController::class, 'store'])
+        ->name('admin.maps.digital.door-designs.store');
+
+    Route::put('/admin/maps/{map}/doors/{door}/design', [DoorDesignController::class, 'update'])
+        ->name('admin.maps.doors.design.update');
+
+    // Visibilitas label pada denah digital dan halaman pengunjung.
+    Route::put('/admin/maps/{map}/digital/labels', [DigitalMapLabelVisibilityController::class, 'update'])
+        ->name('admin.maps.digital.labels.update');
 });

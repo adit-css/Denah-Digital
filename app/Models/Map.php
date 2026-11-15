@@ -47,4 +47,9 @@ class Map extends Model
         return $this->hasMany(Opening::class);
     }
 
+    public function digitalDesigns(): HasMany
+    {
+        return $this->hasMany(DigitalMapDesign::class);
+    }
+
 }

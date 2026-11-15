@@ -259,8 +259,9 @@
     .opening-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.25; stroke-dasharray: 1.8 1.8; pointer-events: stroke; }
     .opening-door-handle { fill: #1682c4; stroke: #fff; stroke-width: .55; pointer-events: none; }
     .opening-door-hitarea { stroke: transparent; stroke-width: 7; stroke-linecap: round; fill: none; pointer-events: stroke; }
+    /* Jangan memberi kotak oranye pada grup pintu/gerbang; sorot daun dan busurnya saja. */
     .opening-door-symbol.selected .opening-door-gap,
-    .opening-door-symbol.bulk-selected .opening-door-gap { stroke: #f59e0b !important; stroke-width: 6 !important; }
+    .opening-door-symbol.bulk-selected .opening-door-gap { stroke: #fff !important; stroke-width: 5.2 !important; }
     .opening-door-symbol.selected .opening-door-leaf,
     .opening-door-symbol.selected .opening-door-arc,
     .opening-door-symbol.bulk-selected .opening-door-leaf,
@@ -268,12 +269,12 @@
     .opening-rotate-handle { fill: #fff; stroke: #2563eb; stroke-width: 1.3; cursor: grab; pointer-events: all; }
     .opening-rotate-handle:active { cursor: grabbing; }
     .opening-door-symbol .opening-rotate-handle { opacity: 0; }
-    .opening-door-symbol.selected .opening-rotate-handle,
-    .opening-door-symbol.bulk-selected .opening-rotate-handle { opacity: 1; }
+    .opening-door-symbol[data-rotatable="1"]:hover .opening-rotate-handle,
+    #opening-layer.editor-mode .opening-door-symbol.selected .opening-rotate-handle { opacity: 1; }
 
     /* Multi-select hanya berlaku untuk data yang benar-benar tersimpan. */
     /* Seleksi Room memakai outline tipis; Wall/Opening/Door hanya mewarnai garisnya. */
-    .bulk-selected:not(.ai-wall-line):not(.opening-line):not(.door-line) {
+    .bulk-selected:not(.ai-wall-line):not(.opening-line):not(.door-line):not(.opening-door-symbol) {
         outline: 2px solid #f59e0b !important;
         outline-offset: 1px;
         filter: none !important;
@@ -393,6 +394,54 @@
 
     .opening-handle:active {
         cursor: grabbing;
+    }
+
+    /* Di Kelola Ruangan, bukaan/pintu tetap berupa garis hijau sederhana.
+       Simbol daun pintu hanya digunakan pada Editor Digital dan Mode Pengunjung. */
+    #opening-layer .opening-door-symbol .opening-door-gap,
+    #door-layer .opening-door-symbol .opening-door-gap {
+        stroke: #159957 !important;
+        stroke-width: 2.8 !important;
+    }
+    #opening-layer .opening-door-symbol .opening-door-leaf,
+    #door-layer .opening-door-symbol .opening-door-leaf,
+    #opening-layer .opening-door-symbol .opening-door-arc,
+    #door-layer .opening-door-symbol .opening-door-arc,
+    #opening-layer .opening-door-symbol .opening-door-handle,
+    #door-layer .opening-door-symbol .opening-door-handle,
+    #opening-layer .opening-door-symbol .digital-door-secondary-leaf,
+    #door-layer .opening-door-symbol .digital-door-secondary-leaf,
+    #opening-layer .opening-door-symbol .digital-door-secondary-arc,
+    #door-layer .opening-door-symbol .digital-door-secondary-arc,
+    #opening-layer .opening-door-symbol .digital-door-extra,
+    #door-layer .opening-door-symbol .digital-door-extra,
+    #opening-layer .opening-door-symbol .digital-door-sliding-a,
+    #door-layer .opening-door-symbol .digital-door-sliding-a,
+    #opening-layer .opening-door-symbol .digital-door-sliding-b,
+    #door-layer .opening-door-symbol .digital-door-sliding-b {
+        display: none !important;
+    }
+    #opening-layer .opening-line,
+    #opening-layer .door-line,
+    #door-layer .opening-line,
+    #door-layer .door-line { stroke: #159957 !important; stroke-width: 2.8 !important; }
+    #door-layer .door-line { fill:none !important; }
+
+    /* /rooms: pintu dan bukaan tetap berupa satu garis hijau sederhana. */
+    #opening-layer g.rooms-simple-door-line > .opening-door-gap,
+    #door-layer g.rooms-simple-door-line > .opening-door-gap {
+        display: inline !important; stroke: #16a34a !important; stroke-width: 3.2 !important;
+        stroke-linecap: round !important; opacity: 1 !important;
+    }
+    #opening-layer g.rooms-simple-door-line > .opening-door-leaf,
+    #door-layer g.rooms-simple-door-line > .opening-door-leaf,
+    #opening-layer g.rooms-simple-door-line > .opening-door-arc,
+    #door-layer g.rooms-simple-door-line > .opening-door-arc,
+    #opening-layer g.rooms-simple-door-line > .opening-door-handle,
+    #door-layer g.rooms-simple-door-line > .opening-door-handle { display: none !important; }
+    #opening-layer g.rooms-simple-door-line > .opening-door-hitarea,
+    #door-layer g.rooms-simple-door-line > .opening-door-hitarea {
+        stroke: transparent !important; stroke-width: 10 !important; pointer-events: stroke !important;
     }
 </style>
 
@@ -1401,6 +1450,8 @@
 
             // Selection hanya menerima record tersimpan dari empat tabel ini.
             const bulkSelection = new Map();
+            let wallEditorEnabled = false;
+            let openingEditorEnabled = false;
             const bulkToolbar = document.getElementById('bulk-selection-toolbar');
             const editorBulkToolbar = document.getElementById('bulk-selection-toolbar-editor');
             const bulkToolbars = [bulkToolbar, editorBulkToolbar].filter(Boolean);
@@ -1459,7 +1510,8 @@
                     selectAllCheckbox.indeterminate = selectedRoomCount > 0 && selectedRoomCount < roomCheckboxes.length;
                 }
 
-                bulkToolbars.forEach(toolbar => toolbar.classList.toggle('hidden', count === 0));
+                const showBulkActions = count > 0 && !wallEditorEnabled && !openingEditorEnabled;
+                bulkToolbars.forEach(toolbar => toolbar.classList.toggle('hidden', !showBulkActions));
                 document.querySelectorAll('[data-bulk-action=delete], [data-bulk-action=clear]').forEach(button => {
                     button.disabled = count === 0;
                 });
@@ -1467,6 +1519,7 @@
             }
 
             function setBulkSelection(type, id, additive = false, event = null, fallbackElement = null) {
+                if (wallEditorEnabled || openingEditorEnabled) return;
                 if (!id || !['room', 'wall', 'opening', 'door'].includes(type)) return;
                 const key = bulkKey(type, id);
                 if (additive) {
@@ -1531,6 +1584,13 @@
                 const x2 = Number(record.x2), y2 = Number(record.y2);
                 const dx = x2 - x1, dy = y2 - y1;
                 const length = Math.max(0.001, Math.hypot(dx, dy));
+                const isGate = String(record.type || '').toLowerCase() === 'gate';
+                // Bukaan bisa panjang (terutama gerbang), tetapi simbol ayunannya
+                // sengaja dibuat ringkas agar tidak menutupi area denah.
+                const symbolLength = Math.min(length, Math.min(isGate ? 4.2 : 3.2, length * 0.62));
+                const tangentX = dx / length, tangentY = dy / length;
+                const arcStartX = x1 + tangentX * symbolLength;
+                const arcStartY = y1 + tangentY * symbolLength;
                 let nx = -dy / length, ny = dx / length;
                 const side = String(record.side || 'top').toLowerCase();
                 if (Math.abs(dx) >= Math.abs(dy)) {
@@ -1541,11 +1601,11 @@
                     if ((nx >= 0) !== wantPositive) { nx *= -1; ny *= -1; }
                 }
                 if (String(record.swing || 'in').toLowerCase() === 'out') { nx *= -1; ny *= -1; }
-                const leafX = x1 + nx * length, leafY = y1 + ny * length;
-                const cross = dx * (leafY - y1) - dy * (leafX - x1);
+                const leafX = x1 + nx * symbolLength, leafY = y1 + ny * symbolLength;
+                const arcCross = tangentX * (leafY - y1) - tangentY * (leafX - x1);
                 return {
-                    x1, y1, x2, y2, length, leafX, leafY,
-                    arc: `M ${x2} ${y2} A ${length} ${length} 0 0 ${cross >= 0 ? 1 : 0} ${leafX} ${leafY}`,
+                    x1, y1, x2, y2, length, symbolLength, arcStartX, arcStartY, leafX, leafY,
+                    arc: `M ${arcStartX} ${arcStartY} A ${symbolLength} ${symbolLength} 0 0 ${arcCross >= 0 ? 1 : 0} ${leafX} ${leafY}`,
                     normalX: nx, normalY: ny,
                 };
             }
@@ -1553,7 +1613,7 @@
             function createDoorSymbolGroup(record, bulkType, index, isRotatable = false) {
                 const geometry = getDoorSymbolGeometry(record);
                 const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                group.classList.add('opening-door-symbol');
+                group.classList.add('opening-door-symbol', 'rooms-simple-door-line');
                 if (String(record.type || '').toLowerCase() === 'opening') group.classList.add('is-opening');
                 group.dataset.bulkType = bulkType;
                 group.dataset.bulkId = record.id;
@@ -1586,9 +1646,9 @@
                     const midX = (geometry.x1 + geometry.x2) / 2;
                     const midY = (geometry.y1 + geometry.y2) / 2;
                     const rotate = make('circle', {
-                        cx: midX + geometry.normalX * (geometry.length + 5.5),
-                        cy: midY + geometry.normalY * (geometry.length + 5.5),
-                        r: 1.35,
+                        cx: midX + geometry.normalX * (geometry.symbolLength + 2.4),
+                        cy: midY + geometry.normalY * (geometry.symbolLength + 2.4),
+                        r: 0.9,
                     }, 'opening-rotate-handle');
                     rotate.dataset.openingIndex = index;
                     rotate.addEventListener('pointerdown', event => {
@@ -2277,7 +2337,6 @@
             const wallTypeSelect =
                 document.getElementById('ai-wall-type-select');
 
-            let wallEditorEnabled = false;
             let selectedWallIndex = null;
             let wallAddMode = false;
             let wallAddPoints = [];
@@ -2646,6 +2705,8 @@
 
             function setWallEditorEnabled(enabled) {
                 wallEditorEnabled = enabled;
+                if (enabled) clearBulkSelection();
+                else updateBulkSelectionUI();
 
                 if (aiWallLayer) {
                     aiWallLayer.classList.toggle(
@@ -2870,7 +2931,6 @@
             const openingSelectedLabel = document.getElementById('opening-selected-label');
             const openingTypeSelect = document.getElementById('opening-type-select');
 
-            let openingEditorEnabled = false;
             let selectedOpeningIndex = null;
             let openingAddMode = false;
             let openingAddPoints = [];
@@ -3079,6 +3139,8 @@
             if (openingEditorToggle) {
                 openingEditorToggle.addEventListener('click', function() {
                     openingEditorEnabled = !openingEditorEnabled;
+                    if (openingEditorEnabled) clearBulkSelection();
+                    else updateBulkSelectionUI();
                     openingLayer?.classList.toggle('editor-mode', openingEditorEnabled);
                     openingEditorToggle.textContent = openingEditorEnabled
                         ? '✓ Editor Aktif'

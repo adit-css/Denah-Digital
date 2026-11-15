@@ -85,24 +85,24 @@
             cursor: pointer; pointer-events: stroke;
         }
         .map-door-symbol { cursor: pointer; pointer-events: visiblePainted; }
-        .map-door-gap { stroke: #fff; stroke-width: 9; stroke-linecap: butt; fill: none; pointer-events: stroke; }
-        .map-door-leaf { stroke: #1f456c; stroke-width: 2.2; stroke-linecap: round; fill: none; pointer-events: stroke; }
+        .map-door-gap { stroke: #fff; stroke-width: 5.5; stroke-linecap: butt; fill: none; pointer-events: stroke; }
+        .map-door-leaf { stroke: #1f456c; stroke-width: 1.9; stroke-linecap: round; fill: none; pointer-events: stroke; }
         .map-door-symbol.is-opening .map-door-leaf,
         .map-door-symbol.is-opening .map-door-arc { stroke: #159957; }
         .map-door-symbol.is-opening .map-door-handle { fill: #159957; }
-        .map-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.8; stroke-dasharray: 3 2.5; opacity: .95; pointer-events: stroke; }
+        .map-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.35; stroke-dasharray: 2.5 2; opacity: .95; pointer-events: stroke; }
         .map-door-handle { fill: #1682c4; stroke: #fff; stroke-width: .8; pointer-events: all; }
-        .gate-rotate-handle { fill: #fff; stroke: #2563eb; stroke-width: 1.8; opacity: 0; pointer-events: none; cursor: grab; }
+        .gate-rotate-handle { fill: #fff; stroke: #2563eb; stroke-width: 1.3; opacity: 0; pointer-events: none; cursor: grab; }
         .map-door-symbol[data-rotatable="1"]:hover .gate-rotate-handle,
         .map-door-symbol[data-rotatable="1"].bulk-map-selected .gate-rotate-handle { opacity: 1; pointer-events: all; }
         #digital-map-container.is-tool-active .gate-rotate-handle { opacity: 0 !important; pointer-events: none !important; }
         .digital-zoom-controls {
-            position: absolute; right: 14px; bottom: 14px; z-index: 20;
-            display: flex; align-items: center; gap: 2px; padding: 4px;
+            position: static; z-index: 2; margin: 10px 0 0 auto;
+            display: flex; width: max-content; align-items: center; gap: 2px; padding: 4px;
             border: 1px solid #d8e2ef; border-radius: 13px;
-            background: rgba(255,255,255,.96);
-            box-shadow: 0 8px 24px rgba(24,45,78,.15);
-            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,.98);
+            box-shadow: 0 3px 10px rgba(24,45,78,.09);
+            pointer-events: auto;
         }
         .digital-zoom-controls button {
             min-width: 36px; height: 34px; display: grid; place-items: center;
@@ -117,6 +117,140 @@
         }
 
         .resize-handle { cursor: nwse-resize; }
+        .digital-designable-element { cursor: pointer; }
+        .digital-designable-element.selected > .digital-room-base-rect,
+        .digital-designable-element.selected > .design-outline { stroke: #f59e0b !important; stroke-width: 3 !important; }
+        .bulk-map-toolbar { max-width: calc(100% - 24px); }
+        .digital-map-label {
+            fill: #10243b !important;
+            font-family: Arial, sans-serif !important;
+            font-weight: 750 !important;
+            paint-order: stroke fill !important;
+            stroke: rgba(255,255,255,.82) !important;
+            stroke-width: .65px !important;
+            stroke-linejoin: round !important;
+            filter: none !important;
+            pointer-events: none;
+        }
+        /* Multi-select harus tampak jelas pada seluruh geometri yang dipilih,
+           termasuk Room lama yang kotak normalnya transparan. */
+        .design-target-selected > rect,
+        .design-target-selected > .digital-room-base-rect,
+        .design-target-selected > .design-outline,
+        .legacy-room.design-target-selected > rect,
+        .saved-digital-room.design-target-selected > rect,
+        .saved-digital-facility.design-target-selected > rect {
+            stroke:#f97316 !important;
+            stroke-width:5px !important;
+            stroke-dasharray:6 2 !important;
+            filter:drop-shadow(0 0 4px rgba(249,115,22,.55)) !important;
+        }
+        .design-selection-index { pointer-events:none !important; }
+        .design-selection-index circle { fill:#f97316; stroke:#fff; stroke-width:2.2; filter:drop-shadow(0 1px 2px rgba(15,23,42,.4)); }
+        .design-selection-index text { fill:#fff; font:800 10px Arial,sans-serif; text-anchor:middle; dominant-baseline:central; stroke:none; }
+        .design-target-selected > .digital-room-design-art { opacity:1 !important; }
+        .digital-design-option.hidden { display:none !important; }
+        .digital-design-option.is-applied { border-color:#2563eb; background:#eff6ff; box-shadow:0 0 0 2px rgba(37,99,235,.12); }
+        .saved-digital-room > text,
+        .legacy-room > text,
+        .saved-digital-facility > text,
+        .saved-digital-corridor > text,
+        .saved-digital-stairs > text {
+            fill: #10243b !important;
+            font-weight: 750 !important;
+            paint-order: stroke fill;
+            stroke: rgba(255,255,255,.82);
+            stroke-width: .65px;
+            stroke-linejoin: round;
+            filter: none;
+        }
+        .digital-room-design-art { opacity: 1 !important; filter: saturate(1.58) contrast(1.12) brightness(1.04); mix-blend-mode: normal; }
+        .digital-design-option .digital-room-design-art { opacity: 1 !important; filter: saturate(1.4) contrast(1.08); }
+        .digital-door-secondary-leaf, .digital-door-secondary-arc,
+        .digital-door-extra, .digital-door-sliding-a, .digital-door-sliding-b { display: none; }
+        .map-door-symbol[data-door-design="double"] .digital-door-secondary-leaf,
+        .map-door-symbol[data-door-design="double"] .digital-door-secondary-arc,
+        .map-door-symbol[data-door-design="gate"] .digital-door-secondary-leaf,
+        .map-door-symbol[data-door-design="gate"] .digital-door-secondary-arc { display: inline; }
+        .map-door-symbol[data-door-design="sliding"] .map-door-arc,
+        .map-door-symbol[data-door-design="sliding"] .map-door-leaf,
+        .map-door-symbol[data-door-design="sliding"] .map-door-handle { display: none; }
+        .map-door-symbol[data-door-design="sliding"] .digital-door-sliding-a,
+        .map-door-symbol[data-door-design="sliding"] .digital-door-sliding-b { display: inline; }
+        .map-door-symbol[data-door-design="folding"] .map-door-arc,
+        .map-door-symbol[data-door-design="folding"] .map-door-leaf,
+        .map-door-symbol[data-door-design="folding"] .map-door-handle { display: none; }
+        .map-door-symbol[data-door-design="folding"] .digital-door-extra { display: inline; }
+        .map-door-symbol[data-door-design="glass"] .map-door-leaf { stroke: #0ea5e9; stroke-width: 2.6; }
+        .map-door-symbol[data-door-design="glass"] .map-door-arc { stroke: #38bdf8; stroke-dasharray: 1 2; }
+        .map-door-symbol[data-door-design="shutter"] .map-door-arc,
+        .map-door-symbol[data-door-design="shutter"] .map-door-leaf,
+        .map-door-symbol[data-door-design="shutter"] .map-door-handle { display: none; }
+        .map-door-symbol[data-door-design="shutter"] .digital-door-extra { display: inline; stroke: #64748b; stroke-width: 2.2; stroke-dasharray: 2 1; }
+        .map-door-custom-art { pointer-events: none; }
+        .map-door-symbol.has-custom-door-art .map-door-gap,
+        .map-door-symbol.has-custom-door-art .map-door-arc,
+        .map-door-symbol.has-custom-door-art .map-door-leaf,
+        .map-door-symbol.has-custom-door-art .map-door-handle,
+        .map-door-symbol.has-custom-door-art .digital-door-secondary-leaf,
+        .map-door-symbol.has-custom-door-art .digital-door-secondary-arc,
+        .map-door-symbol.has-custom-door-art .digital-door-sliding-a,
+        .map-door-symbol.has-custom-door-art .digital-door-sliding-b,
+        .map-door-symbol.has-custom-door-art .digital-door-extra { display: none !important; }
+        .map-door-symbol.has-custom-door-art .map-door-custom-art { display: inline; }
+        .digital-design-option-door .preview { background: linear-gradient(135deg,#f8fbff,#e8f1fb); padding:3px; }
+        .digital-design-option-door .digital-door-preview { overflow:visible; }
+        .digital-design-modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 18px; background: rgba(15,23,42,.48); }
+        .digital-design-modal.hidden { display: none !important; }
+        .digital-design-dialog {
+            display: flex; flex-direction: column; width: min(900px, 100%);
+            max-height: min(88vh, 840px); overflow: hidden;
+            border: 1px solid #e2e8f0; border-radius: 20px;
+            background: #fff; box-shadow: 0 24px 70px rgba(15,23,42,.25);
+        }
+        .digital-design-header {
+            position: sticky; top: 0; z-index: 8; flex: 0 0 auto;
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 18px 20px 14px; border-bottom: 1px solid #e8eef5;
+            background: rgba(255,255,255,.98);
+        }
+        .digital-design-close {
+            position: sticky; top: 0; z-index: 9; flex: 0 0 38px;
+            width: 38px; height: 38px; display: grid; place-items: center;
+            border: 1px solid #dbe3ed; border-radius: 10px; background: #fff;
+            color: #475569; font-size: 24px; line-height: 1; cursor: pointer;
+            box-shadow: 0 2px 7px rgba(15,23,42,.08);
+        }
+        .digital-design-close:hover { background: #f1f5f9; color: #1e293b; }
+        .digital-design-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 20px; }
+        .digital-design-options { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+        .digital-design-option { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 12px; text-align: left; background: #fff; color: #334155; }
+        .digital-design-option:hover { border-color: #93c5fd; background: #f8fbff; }
+        .digital-design-option .preview { width: 74px; height: 56px; flex: 0 0 auto; border: 1px solid rgba(15,23,42,.12); border-radius: 8px; box-shadow: inset 0 1px 2px rgba(255,255,255,.55); }
+        .digital-design-option .digital-room-design-art { display:block; width:74px; height:56px; flex:0 0 74px; opacity:1; border:1px solid rgba(15,23,42,.12); border-radius:8px; background:#f8fafc; }
+        .digital-design-default-preview { display:grid; place-items:center; color:#2563eb; font-weight:900; font-size:15px; background:linear-gradient(135deg,#eff6ff,#dbeafe); }
+        .digital-design-option:focus-visible { outline:3px solid rgba(59,130,246,.25); outline-offset:2px; }
+        .digital-design-card { position:relative; min-width:0; }
+        .digital-design-card > .digital-design-option { width:100%; min-height:74px; padding-right:36px; }
+        .digital-design-edit { position:absolute; right:6px; top:6px; z-index:2; display:grid; place-items:center; width:26px; height:26px; border:1px solid #dbe4ef; border-radius:8px; background:#fff; color:#52647c; font-size:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,.08); }
+        .digital-design-edit:hover { color:#1d4ed8; border-color:#93c5fd; background:#eff6ff; }
+        .digital-design-card .digital-design-option.is-applied { border-color:#2563eb; background:#eff6ff; }
+
+        .digital-design-option { min-height: 78px; padding: 9px; align-items: center; }
+        .digital-design-option strong { font-size: 12px; }
+        .digital-design-option small { font-size: 10px; }
+        .digital-design-option strong { color: #172b45; }
+        .digital-design-option small { line-height: 1.25; }
+        .digital-room-design-art { overflow: hidden; pointer-events: none; }
+        .digital-label-backplate { display:none !important; }
+        .label-hidden > text.digital-map-label { display:none !important; }
+        .background-dropzone { position: relative; display: grid; gap: 6px; place-items: center; min-height: 112px; padding: 14px; border: 2px dashed #bfcee0; border-radius: 13px; color: #53647e; background: #fff; text-align: center; transition: .15s ease; cursor: pointer; }
+        .background-dropzone.is-dragover { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; }
+        .background-dropzone input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        .background-dropzone-preview { display: none; max-width: 100%; max-height: 86px; object-fit: contain; border-radius: 7px; }
+        .background-dropzone.has-preview .background-dropzone-preview { display: block; }
+        @media (max-width: 900px) { .digital-design-options { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+        @media (max-width: 640px) { .digital-design-options { grid-template-columns: repeat(2,minmax(0,1fr)); } .digital-design-option .preview, .digital-design-option .digital-room-design-art { width:58px; height:48px; flex-basis:58px; } }
 
         #digital-map {
             display: block;
@@ -137,7 +271,7 @@
 
         .saved-digital-area { pointer-events: none; }
 
-        .saved-digital-room rect {
+        .saved-digital-room > .digital-room-base-rect {
             /* Samakan warna Room digital dengan editor denah utama. */
             fill: #bfdbfe !important;
             stroke: #2563eb !important;
@@ -146,8 +280,8 @@
             transition: fill .15s ease, stroke .15s ease;
         }
 
-        .saved-digital-room:hover rect { fill: #93c5fd !important; }
-        .saved-digital-room.bulk-map-selected rect { stroke: #f59e0b !important; }
+        .saved-digital-room:hover > .digital-room-base-rect { fill: #93c5fd !important; }
+        .saved-digital-room.bulk-map-selected > .digital-room-base-rect { stroke: #f59e0b !important; }
 
         /* Area luar seperti lapangan dan area parkir tetap terlihat, tetapi
            dibedakan dari Room dengan warna hijau yang lembut. */
@@ -157,8 +291,8 @@
             stroke-width: 2 !important;
             stroke-dasharray: 7 4 !important;
         }
-        .saved-digital-facility rect { fill: #dbeafe; stroke: #6684b4; stroke-width: 1.8; }
-        .saved-digital-facility-outdoor rect { fill: #c9f6dc; stroke: #209b61; stroke-width: 2; }
+        .saved-digital-facility > .digital-room-base-rect { fill: #dbeafe; stroke: #6684b4; stroke-width: 1.8; }
+        .saved-digital-facility-outdoor > .digital-room-base-rect { fill: #c9f6dc; stroke: #209b61; stroke-width: 2; }
         .saved-digital-corridor rect { fill: #e8edf4; stroke: #a0adbf; stroke-width: 1.5; }
         .saved-digital-stairs rect { fill: #fff2cf; stroke: #d99b30; stroke-width: 1.5; }
         .saved-digital-label rect { fill: transparent; stroke: none; }
@@ -184,28 +318,26 @@
            valid yang dilewati di Blade, jadi tidak muncul kotak placeholder. */
         #digital-map-container.hide-legacy-rooms .legacy-room { display: none; }
 
-        .legacy-room rect {
-            fill: #bfdbfe !important;
-            fill-opacity: .78;
-            stroke: #2563eb !important;
-            stroke-width: 2 !important;
-            stroke-dasharray: none;
+        /* Marker Room lama tetap memberi label, sedangkan kotak putus-putus
+           hanya ditampilkan bila admin mengaktifkannya. */
+        .legacy-room > rect {
+            fill: transparent !important; fill-opacity: 0 !important;
+            stroke: transparent !important; stroke-width: 0 !important;
+            stroke-dasharray: none !important; filter: none !important;
         }
-
-        .legacy-indoor-room rect {
-            fill: #dbeafe !important;
-            fill-opacity: .82;
-            stroke: #60a5fa !important;
-            stroke-width: 2 !important;
-            stroke-dasharray: 4 3;
+        .legacy-room > text { stroke-width: .45px !important; }
+        #digital-map-container.show-legacy-rooms .legacy-indoor-room rect {
+            fill: #dbeafe !important; fill-opacity: .38 !important;
+            stroke: #60a5fa !important; stroke-width: 1.4 !important; stroke-dasharray: 4 3 !important;
         }
-
-        .legacy-area-room rect {
-            fill: #bbf7d0 !important;
-            fill-opacity: .72;
-            stroke: #16a34a !important;
-            stroke-width: 2 !important;
-            stroke-dasharray: 7 4;
+        #digital-map-container.show-legacy-rooms .legacy-area-room rect {
+            fill: #bbf7d0 !important; fill-opacity: .34 !important;
+            stroke: #16a34a !important; stroke-width: 1.4 !important; stroke-dasharray: 7 4 !important;
+        }
+        .legacy-room > text {
+            fill: #334155 !important; font-size: 9.5px; font-weight: 750 !important;
+            paint-order: stroke fill; stroke: rgba(255,255,255,.72); stroke-width: .5px;
+            stroke-linejoin: round; filter: none;
         }
 
         .legacy-room text {
@@ -229,10 +361,46 @@
         .digital-tool,
         #select-tool, .digital-tool { transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
         #select-tool:focus:not(:focus-visible), .digital-tool:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+        #select-tool {
+            appearance: none !important;
+            display: flex !important;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            min-height: 50px;
+            padding: 0 15px !important;
+            border: 2px solid #cbd5e1 !important;
+            border-radius: 12px !important;
+            background: #fff !important;
+            color: #334155 !important;
+            box-shadow: inset 0 0 0 1px rgba(148,163,184,.15), 0 2px 7px rgba(15,23,42,.08) !important;
+            font-weight: 650;
+            text-align: left;
+        }
+        #select-tool:not(.is-active) { border-color: #cbd5e1 !important; background:#fff !important; }
         #select-tool.is-active, .digital-tool.is-active {
             background: #eff6ff !important; color: #1d4ed8 !important;
-            border-color: #bfdbfe !important; font-weight: 700;
+            border: 2px solid #93c5fd !important;
+            box-shadow: 0 0 0 3px rgba(59,130,246,.12), 0 2px 7px rgba(15,23,42,.08) !important;
+            font-weight: 750;
         }
+        #select-tool .select-tool-icon { display:grid; place-items:center; width:24px; height:24px; border-radius:7px; background:#eff6ff; color:#2563eb; }
+        #digital-map-container { position: relative; }
+        .digital-design-actions {
+            position: absolute; z-index: 34; display: flex; align-items: center; gap: 4px;
+            padding: 4px; border: 1px solid #dbe4ef; border-radius: 13px;
+            background: rgba(255,255,255,.98); box-shadow: 0 5px 16px rgba(15,23,42,.2);
+        }
+        .digital-design-actions.hidden { display: none !important; }
+        .digital-design-trigger, .digital-design-action {
+            position: static; display: grid; place-items: center; width: 34px; height: 34px;
+            padding: 0; border: 1px solid #e2e8f0; border-radius: 9px;
+            color: #1d4ed8; background: #fff; cursor: pointer; transform: none; box-shadow: none;
+        }
+        .digital-design-trigger { border-color: #c7d2fe; background: #eff6ff; }
+        .digital-design-trigger:hover, .digital-design-action:hover { background: #dbeafe; border-color: #93c5fd; }
+        .digital-design-trigger svg, .digital-design-action svg { width: 18px; height: 18px; }
+        .digital-design-action:disabled { opacity: .45; cursor: wait; }
 
         .digital-tool:hover {
             border-color: #93c5fd;
@@ -242,6 +410,7 @@
 </head>
 
 <body class="bg-gray-100 min-h-screen">
+<?php $digitalDesignsById = collect($digitalDesigns ?? [])->keyBy('id'); ?>
 
 <div class="max-w-[1600px] mx-auto p-6">
 
@@ -265,9 +434,9 @@
                     <p class="text-sm text-gray-500 mt-1">
                         {{ $map->name }}
 
-                        @if ($map->year)
+                        <?php if ($map->year): ?>
                             · {{ $map->year }}
-                        @endif
+                        <?php endif; ?>
                     </p>
                 </div>
             </div>
@@ -316,9 +485,9 @@
                 <button
                     type="button"
                     id="select-tool"
-                    class="w-full text-left px-4 py-3 rounded-xl bg-blue-50 text-blue-700 font-semibold"
+                    class="w-full text-left px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold"
                 >
-                    🖱️ Select
+                    <span class="select-tool-icon" aria-hidden="true">🖱️</span><span>Select</span>
                 </button>
             </div>
 
@@ -384,13 +553,13 @@
                     Buat kotak pada canvas, lalu pilih ruangan.
                 </p>
 
-                @php
+                <?php
                     $digitalRoomIds = $elements
                         ->where('type', 'room')
                         ->whereNotNull('room_id')
                         ->pluck('room_id')
                         ->toArray();
-                @endphp
+                ?>
 
                 <select
                     id="room-select"
@@ -398,13 +567,13 @@
                 >
                     <option value="">Pilih ruangan...</option>
 
-                    @foreach ($rooms as $room)
-                        @if (!in_array($room->id, $digitalRoomIds))
+                    <?php foreach ($rooms as $room): ?>
+                        <?php if (!in_array($room->id, $digitalRoomIds)): ?>
                             <option value="{{ $room->id }}" data-floor="{{ $room->floor ?? 'Lantai 1' }}">
                                 #{{ $room->id }} — {{ $room->name }}
                             </option>
-                        @endif
-                    @endforeach
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                 </select>
 
                 <button
@@ -455,8 +624,8 @@
             {{-- Background kanvas: berlaku juga pada Mode Pengunjung. --}}
             <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <p class="text-sm font-bold text-slate-800">Latar Denah</p>
-                <p class="mt-1 text-xs text-slate-500">Pilih tampilan yang lebih nyaman atau unggah gambar latar sendiri.</p>
-                <form action="{{ route('admin.maps.digital.background.update', $map) }}" method="POST" enctype="multipart/form-data" class="mt-3 space-y-3">
+                <p class="mt-1 text-xs text-slate-500">Pilih gaya untuk langsung mengubah tampilan kanvas. Unggah gambar latar sendiri bila diperlukan.</p>
+                <form id="digital-background-form" action="{{ route('admin.maps.digital.background.update', $map) }}" method="POST" enctype="multipart/form-data" class="mt-3 space-y-3">
                     @csrf
                     @method('PUT')
                     <label class="block text-xs font-semibold text-slate-600" for="digital-background-style">Gaya latar</label>
@@ -467,29 +636,33 @@
                         <option value="paper" @selected(($map->digital_background_style ?? '') === 'paper')>Kertas hangat</option>
                         <option value="image" @selected(($map->digital_background_style ?? '') === 'image')>Gambar latar sendiri</option>
                     </select>
-                    <label class="block text-xs font-semibold text-slate-600" for="digital-background-image">Unggah gambar (JPG, PNG, WEBP · maks. 8 MB)</label>
-                    <input id="digital-background-image" type="file" name="background_image" accept="image/jpeg,image/png,image/webp" class="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700">
-                    @if ($map->digital_background_image)
-                        <label class="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" name="remove_background_image" value="1"> Hapus gambar latar tersimpan</label>
-                        <p class="text-[11px] text-emerald-700">Gambar latar sudah tersimpan.</p>
-                    @endif
-                    <button type="submit" class="w-full rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700">Terapkan Latar</button>
+                    <label class="block text-xs font-semibold text-slate-600" for="digital-background-image">Unggah gambar latar (JPG, PNG, WEBP · maks. 8 MB)</label>
+                    <div id="background-dropzone" class="background-dropzone">
+                        <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                        <strong id="background-dropzone-title" class="text-xs">Seret gambar ke sini atau klik untuk memilih</strong>
+                        <small id="background-dropzone-help" class="text-[10px] text-slate-400">Maksimal 8 MB · JPG, PNG, WEBP</small>
+                        <img id="background-dropzone-preview" class="background-dropzone-preview" alt="Pratinjau gambar latar yang dipilih">
+                        <input id="digital-background-image" type="file" name="background_image" accept="image/jpeg,image/png,image/webp" aria-label="Pilih gambar latar">
+                    </div>
+                    <?php if ($map->digital_background_image): ?>
+                        <p class="text-[11px] text-emerald-700">Gambar latar tersimpan. Pilihan gaya akan diterapkan otomatis.</p>
+                        <button id="remove-background-image" type="submit" name="remove_background_image" value="1" class="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Hapus Latar Unggahan</button>
+                    <?php else: ?>
+                        <p class="text-[11px] text-slate-400">Belum ada gambar latar yang diunggah.</p>
+                    <?php endif; ?>
                 </form>
-                @if ($errors->has('background_image'))
+                <?php if ($errors->has('background_image')): ?>
                     <p class="mt-2 text-xs text-red-600">{{ $errors->first('background_image') }}</p>
-                @endif
+                <?php endif; ?>
             </div>
 
             {{-- Status --}}
             <div class="mt-8 p-4 rounded-xl bg-gray-50 border">
-                <p class="text-sm font-semibold text-gray-700">
-                    Status
-                </p>
-
-                <p id="editor-status" class="text-sm text-gray-500 mt-1">
-                    Pilih tool untuk mulai.
-                </p>
+                <p class="text-sm font-semibold text-gray-700">Status</p>
+                <p id="editor-status" class="text-sm text-gray-500 mt-1">Pilih tool untuk mulai.</p>
             </div>
+
+
 
         </aside>
 
@@ -539,9 +712,9 @@
                             <span class="mb-1 block text-xs font-semibold text-gray-500">Tampilan lantai</span>
                             <select id="digital-floor-filter" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
                                 <option value="all" selected>Semua lantai</option>
-                                @foreach ($floors as $floor)
+                                <?php foreach ($floors as $floor): ?>
                                     <option value="{{ $floor }}">{{ $floor }}</option>
-                                @endforeach
+                                <?php endforeach; ?>
                             </select>
                         </label>
                         <div class="flex items-center overflow-hidden rounded-lg border border-gray-300 bg-white">
@@ -560,7 +733,7 @@
                     <label class="inline-flex items-center gap-1.5"><input class="digital-layer-toggle" type="checkbox" data-layer-toggle="door" checked> Door</label>
                     <span class="mx-1 hidden h-4 border-l sm:inline-block"></span>
                     <label class="inline-flex items-center gap-1.5"><input id="digital-snap-toggle" type="checkbox" checked> Snap grid 25</label>
-                    <label class="inline-flex items-center gap-1.5"><input id="toggle-legacy-rooms" type="checkbox" checked> Tampilkan Room belum digital</label>
+                    <label class="inline-flex items-center gap-1.5"><input id="toggle-legacy-rooms" type="checkbox"> Tampilkan batas Room lama</label>
                 </div>
                 <p class="text-xs text-gray-400">Zoom dengan tombol − / + di kanan bawah. Geser denah: tahan Space lalu drag. Undo/Redo: Ctrl + Z / Ctrl + Y (termasuk penghapusan). Tampilan awal memperlihatkan seluruh lantai.</p>
             </div>
@@ -570,7 +743,7 @@
                 id="digital-map-container"
                 class="w-full overflow-auto rounded-xl border bg-gray-50"
             >
-                @php
+                <?php
                     $digitalBackgroundStyle = in_array($map->digital_background_style ?? 'plain', ['soft-grid', 'plain', 'blueprint', 'paper', 'image'], true)
                         ? ($map->digital_background_style ?? 'plain') : 'soft-grid';
                     $digitalBackgroundBase = match ($digitalBackgroundStyle) {
@@ -589,7 +762,7 @@
                         'paper' => '#e4dac9',
                         default => '#d9e2ee',
                     };
-                @endphp
+                ?>
                 <svg
                     id="digital-map"
                     viewBox="0 0 1200 700"
@@ -600,46 +773,44 @@
                 >
 
                     {{-- Background bersama: style dan gambar latar juga dipakai Mode Pengunjung. --}}
-                    <rect x="0" y="0" width="1200" height="700" fill="{{ $digitalBackgroundBase }}" data-canvas-background="true" />
-                    @if ($digitalBackgroundStyle === 'image' && $map->digital_background_image)
-                        <image href="{{ asset('storage/' . $map->digital_background_image) }}" x="0" y="0" width="1200" height="700" preserveAspectRatio="xMidYMid slice" opacity="0.24" pointer-events="none" data-canvas-background="true" />
-                    @endif
-                    @if (in_array($digitalBackgroundStyle, ['soft-grid', 'blueprint', 'paper'], true))
-                        <defs>
-                            <pattern id="minor-grid" width="25" height="25" patternUnits="userSpaceOnUse">
-                                <path d="M 25 0 L 0 0 0 25" fill="none" stroke="{{ $digitalBackgroundMinor }}" stroke-width="0.75" />
-                            </pattern>
-                            <pattern id="major-grid" width="125" height="125" patternUnits="userSpaceOnUse">
-                                <rect width="125" height="125" fill="url(#minor-grid)" />
-                                <path d="M 125 0 L 0 0 0 125" fill="none" stroke="{{ $digitalBackgroundMajor }}" stroke-width="1" />
-                            </pattern>
-                        </defs>
-                        <rect x="0" y="0" width="1200" height="700" fill="url(#major-grid)" data-canvas-background="true" />
-                    @endif
+                    <rect id="digital-canvas-background-base" x="0" y="0" width="1200" height="700" fill="{{ $digitalBackgroundBase }}" data-canvas-background="true" />
+                    <?php if ($map->digital_background_image): ?>
+                        <image id="digital-canvas-background-image" href="{{ asset('storage/' . $map->digital_background_image) }}" x="0" y="0" width="1200" height="700" preserveAspectRatio="xMidYMid slice" opacity="0.24" pointer-events="none" data-canvas-background="true" style="display:{{ $digitalBackgroundStyle === 'image' ? 'inline' : 'none' }}" />
+                    <?php endif; ?>
+                    <defs>
+                        <pattern id="minor-grid" width="25" height="25" patternUnits="userSpaceOnUse">
+                            <path id="digital-minor-grid-path" d="M 25 0 L 0 0 0 25" fill="none" stroke="{{ $digitalBackgroundMinor }}" stroke-width="0.75" />
+                        </pattern>
+                        <pattern id="major-grid" width="125" height="125" patternUnits="userSpaceOnUse">
+                            <rect width="125" height="125" fill="url(#minor-grid)" />
+                            <path id="digital-major-grid-path" d="M 125 0 L 0 0 0 125" fill="none" stroke="{{ $digitalBackgroundMajor }}" stroke-width="1" />
+                        </pattern>
+                    </defs>
+                    <rect id="digital-canvas-background-grid" x="0" y="0" width="1200" height="700" fill="url(#major-grid)" data-canvas-background="true" style="display:{{ in_array($digitalBackgroundStyle, ['soft-grid', 'blueprint', 'paper'], true) ? 'inline' : 'none' }}" />
 
                     {{-- Legacy rooms --}}
                     <g id="rooms-layer">
-                        @foreach ($legacyRooms as $room)
-                            @if (
-                                is_numeric($room->x) && is_numeric($room->y) &&
-                                is_numeric($room->width) && is_numeric($room->height) &&
-                                (float) $room->width > 0 && (float) $room->height > 0
-                            )
-                                @php
+                        <?php foreach ($legacyRooms as $room): ?>
+                            <?php if (is_numeric($room->x) && is_numeric($room->y) && is_numeric($room->width) && is_numeric($room->height) && (float) $room->width > 0 && (float) $room->height > 0): ?>
+                                <?php
                                     $x = ((float) $room->x / 100) * 1200;
                                     $y = ((float) $room->y / 100) * 700;
                                     $width = ((float) $room->width / 100) * 1200;
                                     $height = ((float) $room->height / 100) * 700;
                                     $roomSearchText = strtolower(($room->name ?? '') . ' ' . ($room->code ?? '') . ' ' . ($room->function ?? ''));
                                     $isOutdoorArea = preg_match('/lapangan|parkir|taman|halaman|gerbang|tugu|basket|upacara|pos\s*satpam|padmasana|sepeda/i', $roomSearchText) === 1;
-                                @endphp
+                                ?>
 
                                 <g
-                                    class="legacy-room {{ $isOutdoorArea ? 'legacy-area-room' : 'legacy-indoor-room' }}"
+                                    class="legacy-room digital-designable-element {{ $isOutdoorArea ? 'legacy-area-room' : 'legacy-indoor-room' }}"
                                     data-layer="room"
                                     data-floor="{{ $room->floor ?? 'Lantai 1' }}"
                                     data-room-id="{{ $room->id }}"
                                     data-room-name="{{ $room->name }}"
+                                    data-element-type="room"
+                                    data-element-name="{{ $room->name }}"
+                                    data-label-visible="{{ ($room->label_visible ?? true) ? '1' : '0' }}"
+                                    data-metadata="{}"
                                 >
                                 <rect
                                     x="{{ $x }}"
@@ -654,38 +825,40 @@
                                     stroke-dasharray="5 4"
                                 />
 
-                                <text
-                                    x="{{ $x + max($width, 20) / 2 }}"
-                                    y="{{ $y + max($height, 20) / 2 }}"
-                                    font-size="11"
-                                    font-weight="600"
-                                    fill="#64748b"
-                                    pointer-events="none"
-                                >
-                                    {{ $room->code ?? $room->name }}
-                                </text>
+                                <?php if (($room->label_visible ?? true)): ?>
+                                    <text class="digital-map-label"
+                                        x="{{ $x + max($width, 20) / 2 }}"
+                                        y="{{ $y + max($height, 20) / 2 }}"
+                                        font-size="11" font-weight="600" fill="#64748b" pointer-events="none"
+                                    >{{ $room->code ?? $room->name }}</text>
+                                <?php endif; ?>
                                 </g>
-                            @endif
-                        @endforeach
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     </g>
 
 
                     {{-- Saved digital elements --}}
                     <g id="elements-layer">
-                        @foreach ($elements as $element)
+                        <?php foreach ($elements as $element): ?>
 
-                            @if ($element->type === 'room')
+                            <?php if ($element->type === 'room'): ?>
                                 <g
-                                    class="saved-digital-room digital-room-element bulk-map-selectable"
+                                    class="saved-digital-room digital-room-element digital-designable-element bulk-map-selectable"
+                                    data-element-type="room"
+                                    data-element-name="{{ $element->name }}"
+                                    data-metadata="{{ e(json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP)) }}"
                                     data-bulk-type="map_element"
                                     data-bulk-id="{{ $element->id }}"
                                     data-element-id="{{ $element->id }}"
                                     data-room-id="{{ $element->room_id }}"
                                     data-room-name="{{ $element->name }}"
+                                    data-label-visible="{{ ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true)) ? '1' : '0' }}"
                                     data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}"
                                     data-layer="room"
                                 >
                                     <rect
+                                        class="digital-room-base-rect"
                                         x="{{ $element->x ?? 0 }}"
                                         y="{{ $element->y ?? 0 }}"
                                         width="{{ $element->width ?? 100 }}"
@@ -696,26 +869,42 @@
                                         stroke-width="2"
                                         style="fill:#bfdbfe !important;fill-opacity:.86;stroke:#2563eb !important;stroke-width:2"
                                     />
+                                    <?php $roomDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id')); ?>
+                                    <?php if ($roomDesignAsset): ?>
+                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $roomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'room-' . $element->id])
+                                    <?php else: ?>
+                                        @include('admin.digital-map.partials.design-art', [
+                                            'design' => data_get($element->metadata, 'design', 'default'),
+                                            'x' => $element->x ?? 0,
+                                            'y' => $element->y ?? 0,
+                                            'width' => $element->width ?? 100,
+                                            'height' => $element->height ?? 60,
+                                            'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                            'elementId' => $element->id,
+                                        ])
+                                    <?php endif; ?>
+                                    <rect class="design-outline" x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" fill="none" stroke="#2563eb" stroke-width="2" pointer-events="none" />
 
-                                    <text
-                                        x="{{ ($element->x ?? 0) + ($element->width ?? 100) / 2 }}"
-                                        y="{{ ($element->y ?? 0) + ($element->height ?? 60) / 2 }}"
-                                        font-size="12"
-                                        font-weight="600"
-                                        fill="#334155"
-                                        pointer-events="none"
-                                    >
-                                        {{ $element->room?->code ?: ($element->room?->name ?? $element->name) }}
-                                    </text>
+                                    <?php if (($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true))): ?>
+                                        <text class="digital-map-label"
+                                            x="{{ ($element->x ?? 0) + ($element->width ?? 100) / 2 }}"
+                                            y="{{ ($element->y ?? 0) + ($element->height ?? 60) / 2 }}"
+                                            font-size="12" font-weight="600" fill="#334155" pointer-events="none"
+                                        >{{ $element->room?->code ?: ($element->room?->name ?? $element->name) }}</text>
+                                    <?php endif; ?>
                                 </g>
-                            @endif
+                            <?php endif; ?>
 
-                            @if (
-                                $element->type === 'wall' &&
-                                is_array($element->points) &&
-                                count($element->points) >= 2
-                            )
-                                @if (count($element->points) >= 3)
+                            <?php
+                                $isSavedWall = $element->type === 'wall'
+                                    && is_array($element->points)
+                                    && count($element->points) >= 2;
+                                $wallPoints = $isSavedWall
+                                    ? collect($element->points)->map(fn ($point) => (float) ($point[0] ?? 0) . ',' . (float) ($point[1] ?? 0))->implode(' ')
+                                    : '';
+                            ?>
+                            <?php if ($isSavedWall): ?>
+                                <?php if (count($element->points) >= 3): ?>
                                     <polygon
                                         class="saved-digital-wall bulk-map-selectable"
                                         data-layer="wall"
@@ -723,17 +912,16 @@
                                         data-bulk-type="map_element"
                                         data-bulk-id="{{ $element->id }}"
                                         data-element-id="{{ $element->id }}"
-                                        points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach"
+                                        points="{{ $wallPoints }}"
                                         fill="{{ $element->fill ?? '#374151' }}"
                                         stroke="{{ $element->stroke ?? '#111827' }}"
                                         stroke-width="{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}"
                                     />
-                                @else
-                                    @php
+                                <?php else: ?>
+                                    <?php
                                         $p1 = $element->points[0];
                                         $p2 = $element->points[1];
-                                    @endphp
-
+                                    ?>
                                     <line
                                         class="saved-digital-wall bulk-map-selectable"
                                         data-layer="wall"
@@ -749,32 +937,25 @@
                                         stroke-width="{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}"
                                         stroke-linecap="round"
                                     />
-                                @endif
-                            @endif
+                                <?php endif; ?>
+                            <?php endif; ?>
 
-                            @if (
-                                $element->type === 'area' &&
-                                is_array($element->points) &&
-                                count($element->points) >= 3
-                            )
+                            <?php if ($element->type === 'area' && is_array($element->points) && count($element->points) >= 3): ?>
                                 <polygon
                                     class="saved-digital-area"
                                     data-layer="area"
                                     data-floor="{{ $element->floor ?? 'Lantai 1' }}"
                                     data-element-id="{{ $element->id }}"
-                                    points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach"
+                                    points="<?php foreach ($element->points as $point): ?>{{ $point[0] }},{{ $point[1] }} <?php endforeach; ?>"
                                     fill="{{ $element->fill ?? 'rgba(34, 197, 94, 0.16)' }}"
                                     stroke="{{ $element->stroke ?? '#159957' }}"
                                     stroke-width="{{ min((float) ($element->stroke_width ?? 2), 3.5) }}"
                                     stroke-dasharray="8 5"
                                 />
-                            @endif
+                            <?php endif; ?>
 
-                            @if (
-                                in_array($element->type, ['corridor', 'stairs', 'facility', 'label'], true) &&
-                                $element->x !== null && $element->y !== null
-                            )
-                                @php
+                            <?php if (in_array($element->type, ['corridor', 'stairs', 'facility', 'label'], true) && $element->x !== null && $element->y !== null): ?>
+                                <?php
                                     $displayName = (string) ($element->name ?? data_get($element->metadata, 'label', ''));
                                     $displayText = strtolower($displayName . ' ' . (string) data_get($element->metadata, 'description', ''));
                                     $isOutdoorFacility = preg_match('/lapangan|parkir|taman|halaman|gerbang|tugu|basket|upacara|pos\s*satpam|padmasana|sepeda/i', $displayText) === 1;
@@ -784,31 +965,58 @@
                                         'stairs' => 'saved-digital-stairs',
                                         default => 'saved-digital-label',
                                     };
-                                @endphp
-                                <g class="{{ $displayClass }}" data-layer="{{ $element->type }}" data-floor="{{ $element->floor ?? 'Lantai 1' }}">
-                                    @if ($element->type !== 'label')
+                                ?>
+                                <g class="{{ $displayClass }} {{ $element->type === 'facility' ? 'digital-designable-element bulk-map-selectable' : '' }}"
+                                   data-layer="{{ $element->type }}" data-floor="{{ $element->floor ?? 'Lantai 1' }}"
+                                   data-label-visible="{{ ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true)) ? '1' : '0' }}"
+                                   <?php if ($element->type === 'facility'): ?>
+                                       data-element-id="{{ $element->id }}" data-element-type="facility" data-bulk-type="map_element" data-bulk-id="{{ $element->id }}"
+                                       data-element-name="{{ $displayName }}"
+                                       data-metadata="{{ e(json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP)) }}"
+                                   <?php endif; ?>
+                                >
+                                    <?php if ($element->type !== 'label'): ?>
                                         <rect
+                                            class="{{ $element->type === 'facility' ? 'digital-room-base-rect' : '' }}"
                                             x="{{ $element->x }}" y="{{ $element->y }}"
                                             width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}"
                                             rx="4"
                                         />
-                                    @endif
-                                    @if ($displayName !== '')
-                                        <text
+                                    <?php endif; ?>
+                                    <?php if ($element->type === 'facility'): ?>
+                                        <?php $facilityDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id')); ?>
+                                        <?php if ($facilityDesignAsset): ?>
+                                            @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $facilityDesignAsset, 'x' => $element->x, 'y' => $element->y, 'width' => $element->width ?? 80, 'height' => $element->height ?? 40, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'facility-' . $element->id])
+                                        <?php else: ?>
+                                            @include('admin.digital-map.partials.design-art', [
+                                                'design' => data_get($element->metadata, 'design', 'default'),
+                                                'x' => $element->x,
+                                                'y' => $element->y,
+                                                'width' => $element->width ?? 80,
+                                                'height' => $element->height ?? 40,
+                                                'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                                'elementId' => $element->id,
+                                            ])
+                                        <?php endif; ?>
+                                        <rect class="design-outline" x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" fill="none" stroke="{{ $isOutdoorFacility ? '#209b61' : '#6684b4' }}" stroke-width="2" pointer-events="none" />
+                                    <?php endif; ?>
+                                    <?php if ($displayName !== '' && ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true))): ?>
+                                        <text class="digital-map-label"
                                             x="{{ $element->x + (($element->width ?? 80) / 2) }}"
                                             y="{{ $element->y + (($element->height ?? 40) / 2) }}"
                                             text-anchor="middle" dominant-baseline="central" font-size="11"
                                         >{{ $displayName }}</text>
-                                    @endif
+                                    <?php endif; ?>
                                 </g>
-                            @endif
+                            <?php endif; ?>
 
-                        @endforeach
+                        <?php endforeach; ?>
 
                         {{-- Persisted openings: door/gate memakai simbol pintu yang sama dengan Mode Pengunjung. --}}
-                        @foreach ($openings as $opening)
-                            @php
+                        <?php foreach ($openings as $opening): ?>
+                            <?php
                                 $openingType = strtolower((string) ($opening->type ?? 'door'));
+                                $openingDesignAsset = $digitalDesignsById->get((int) ($opening->design_asset_id ?? 0));
                                 $isDoorSymbol = true; // Semua Opening memakai simbol pintu/bukaan, bukan garis hijau polos.
                                 $hasOpeningEndpoints = is_numeric($opening->x1) && is_numeric($opening->y1) && is_numeric($opening->x2) && is_numeric($opening->y2);
                                 $openingSide = strtolower((string) ($opening->side ?? 'top'));
@@ -837,7 +1045,8 @@
                                 if ($openingX1 !== null) {
                                     $doorDx = $openingX2 - $openingX1;
                                     $doorDy = $openingY2 - $openingY1;
-                                    $doorLength = max(9, hypot($doorDx, $doorDy));
+                                    $doorLength = max(0.001, hypot($doorDx, $doorDy));
+                                    $doorSymbolLength = min($doorLength * 0.44, $openingType === 'gate' ? 13 : 11);
                                     $doorPerpX = -$doorDy / $doorLength;
                                     $doorPerpY = $doorDx / $doorLength;
                                     if (abs($doorDx) >= abs($doorDy)) {
@@ -853,56 +1062,104 @@
                                         $doorNormalX *= -1;
                                         $doorNormalY *= -1;
                                     }
-                                    $openingRotateX = (($openingX1 + $openingX2) / 2) + ($doorNormalX * ($doorLength + 12));
-                                    $openingRotateY = (($openingY1 + $openingY2) / 2) + ($doorNormalY * ($doorLength + 12));
-                                    $doorLeafX = $openingX1 + ($doorNormalX * $doorLength);
-                                    $doorLeafY = $openingY1 + ($doorNormalY * $doorLength);
-                                    $doorCross = ($doorDx * ($doorLeafY - $openingY1)) - ($doorDy * ($doorLeafX - $openingX1));
+                                    $doorTangentX = $doorDx / $doorLength;
+                                    $doorTangentY = $doorDy / $doorLength;
+                                    $doorArcStartX = $openingX1 + ($doorTangentX * $doorSymbolLength);
+                                    $doorArcStartY = $openingY1 + ($doorTangentY * $doorSymbolLength);
+                                    $openingRotateX = (($openingX1 + $openingX2) / 2) + ($doorNormalX * ($doorSymbolLength + 7));
+                                    $openingRotateY = (($openingY1 + $openingY2) / 2) + ($doorNormalY * ($doorSymbolLength + 7));
+                                    $doorLeafX = $openingX1 + ($doorNormalX * $doorSymbolLength);
+                                    $doorLeafY = $openingY1 + ($doorNormalY * $doorSymbolLength);
+                                    $doorCross = ($doorTangentX * ($doorLeafY - $openingY1)) - ($doorTangentY * ($doorLeafX - $openingX1));
                                     $doorSweep = $doorCross >= 0 ? 1 : 0;
-                                    $doorArc = 'M ' . $openingX2 . ' ' . $openingY2 . ' A ' . $doorLength . ' ' . $doorLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                                    $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                                    $doorMidX = ($openingX1 + $openingX2) / 2;
+                                    $doorMidY = ($openingY1 + $openingY2) / 2;
+                                    $doorDoubleLeafX = $openingX2 - ($doorTangentX * $doorSymbolLength) + ($doorNormalX * $doorSymbolLength);
+                                    $doorDoubleLeafY = $openingY2 - ($doorTangentY * $doorSymbolLength) + ($doorNormalY * $doorSymbolLength);
+                                    $doorArcStartX2 = $openingX2 - ($doorTangentX * $doorSymbolLength);
+                                    $doorArcStartY2 = $openingY2 - ($doorTangentY * $doorSymbolLength);
+                                    $doorCross2 = ((-$doorTangentX) * ($doorDoubleLeafY - $openingY2)) - ((-$doorTangentY) * ($doorDoubleLeafX - $openingX2));
+                                    $doorSweep2 = $doorCross2 >= 0 ? 1 : 0;
+                                    $doorArc2 = 'M ' . $doorArcStartX2 . ' ' . $doorArcStartY2 . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep2 . ' ' . $doorDoubleLeafX . ' ' . $doorDoubleLeafY;
+                                    $doorOffset = 2.2;
+                                    $doorSlideAX1 = $openingX1 + ($doorNormalX * $doorOffset);
+                                    $doorSlideAY1 = $openingY1 + ($doorNormalY * $doorOffset);
+                                    $doorSlideAX2 = $doorMidX + ($doorNormalX * $doorOffset);
+                                    $doorSlideAY2 = $doorMidY + ($doorNormalY * $doorOffset);
+                                    $doorSlideBX1 = $doorMidX - ($doorNormalX * $doorOffset);
+                                    $doorSlideBY1 = $doorMidY - ($doorNormalY * $doorOffset);
+                                    $doorSlideBX2 = $openingX2 - ($doorNormalX * $doorOffset);
+                                    $doorSlideBY2 = $openingY2 - ($doorNormalY * $doorOffset);
+                                    $doorFoldX = $doorMidX + ($doorNormalX * $doorSymbolLength);
+                                    $doorFoldY = $doorMidY + ($doorNormalY * $doorSymbolLength);
+                                    $doorFoldingPath = 'M ' . $openingX1 . ' ' . $openingY1 . ' L ' . $doorFoldX . ' ' . $doorFoldY . ' L ' . $openingX2 . ' ' . $openingY2;
                                 }
-                            @endphp
-                            @if ($openingX1 !== null)
-                                @if ($isDoorSymbol)
-                                    <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} bulk-map-selectable"
+                            ?>
+                            <?php if ($openingX1 !== null): ?>
+                                <?php if ($isDoorSymbol): ?>
+                                    <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} {{ $openingDesignAsset ? 'has-custom-door-art' : '' }} bulk-map-selectable"
                                        data-layer="door" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}"
                                        data-bulk-type="opening" data-bulk-id="{{ $opening->id }}"
+                                       data-map-id="{{ $map->id }}" data-record-id="{{ $opening->id }}"
                                        data-type="{{ $openingType }}" data-side="{{ $openingSide }}" data-swing="{{ strtolower((string) ($opening->swing ?? 'in')) }}"
+                                       data-door-design="{{ in_array($opening->design ?? 'standard', ['standard','sliding','double','folding','gate','glass','shutter'], true) ? ($opening->design ?? 'standard') : 'standard' }}"
+                                       data-door-design-asset-id="{{ $opening->design_asset_id ?? '' }}"
                                        data-x1="{{ $opening->x1 ?? ($openingX1 / 12) }}" data-y1="{{ $opening->y1 ?? ($openingY1 / 7) }}"
                                        data-x2="{{ $opening->x2 ?? ($openingX2 / 12) }}" data-y2="{{ $opening->y2 ?? ($openingY2 / 7) }}"
                                        data-rotatable="1"
                                        data-update-url="{{ route('admin.maps.openings.update', [$map, $opening]) }}"
+                                       data-design-update-url="{{ route('admin.maps.openings.update', [$map, $opening]) }}"
                                        aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} #{{ $opening->id }}">
                                         <title>{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }}{{ $opening->room?->name ? ' — ' . $opening->room->name : '' }}</title>
+                                        <?php if ($openingDesignAsset): ?>
+                                            <?php
+                                                $openingMidX = ($openingX1 + $openingX2) / 2;
+                                                $openingMidY = ($openingY1 + $openingY2) / 2;
+                                                $openingImageWidth = max(16, min(42, hypot($openingX2 - $openingX1, $openingY2 - $openingY1) * 0.9));
+                                                $openingImageHeight = 18;
+                                                $openingImageAngle = rad2deg(atan2($openingY2 - $openingY1, $openingX2 - $openingX1));
+                                            ?>
+                                            <image class="map-door-custom-art" href="{{ asset('storage/' . $openingDesignAsset->path) }}"
+                                                x="{{ $openingMidX - ($openingImageWidth / 2) }}" y="{{ $openingMidY - ($openingImageHeight / 2) }}"
+                                                width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="xMidYMid meet"
+                                                transform="rotate({{ $openingImageAngle }} {{ $openingMidX }} {{ $openingMidY }})" />
+                                        <?php endif; ?>
                                         <line class="map-door-gap" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
                                         <path class="map-door-arc" d="{{ $doorArc }}" />
                                         <line class="map-door-leaf" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
-                                        <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                                        <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="1.5" />
+                                        <line class="digital-door-secondary-leaf" x1="{{ $openingX2 }}" y1="{{ $openingY2 }}" x2="{{ $doorDoubleLeafX }}" y2="{{ $doorDoubleLeafY }}" />
+                                        <path class="digital-door-secondary-arc" d="{{ $doorArc2 }}" />
+                                        <line class="digital-door-sliding-a" x1="{{ $doorSlideAX1 }}" y1="{{ $doorSlideAY1 }}" x2="{{ $doorSlideAX2 }}" y2="{{ $doorSlideAY2 }}" />
+                                        <line class="digital-door-sliding-b" x1="{{ $doorSlideBX1 }}" y1="{{ $doorSlideBY1 }}" x2="{{ $doorSlideBX2 }}" y2="{{ $doorSlideBY2 }}" />
+                                        <path class="digital-door-extra" d="{{ $doorFoldingPath }}" />
                                         <line class="map-door-hitarea" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
-                                        <circle class="gate-rotate-handle" cx="{{ $openingRotateX }}" cy="{{ $openingRotateY }}" r="5">
+                                        <circle class="gate-rotate-handle" cx="{{ $openingRotateX }}" cy="{{ $openingRotateY }}" r="2.8">
                                             <title>Tarik titik ini untuk memutar bukaan</title>
                                         </circle>
                                     </g>
-                                @else
+                                <?php else: ?>
                                     <line class="saved-opening bulk-map-selectable"
                                           data-layer="opening" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}"
                                           data-bulk-type="opening" data-bulk-id="{{ $opening->id }}"
                                           x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}"
                                           aria-label="Opening #{{ $opening->id }}" />
-                                @endif
-                            @endif
-                        @endforeach
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
 
                         {{-- Data dari tabel doors lama memakai simbol pintu yang identik. --}}
-                        @foreach ($doors as $door)
-                            @php
+                        <?php foreach ($doors as $door): ?>
+                            <?php
                                 $doorX1 = (float) $door->x1 * 12;
                                 $doorY1 = (float) $door->y1 * 7;
                                 $doorX2 = (float) $door->x2 * 12;
                                 $doorY2 = (float) $door->y2 * 7;
                                 $doorDx = $doorX2 - $doorX1;
                                 $doorDy = $doorY2 - $doorY1;
-                                $doorLength = max(9, hypot($doorDx, $doorDy));
+                                $doorLength = max(0.001, hypot($doorDx, $doorDy));
+                                $doorSymbolLength = min($doorLength * 0.44, strtolower((string) ($door->type ?? 'door')) === 'gate' ? 13 : 11);
                                 $doorSide = strtolower((string) ($door->side ?? 'top'));
                                 $doorPerpX = -$doorDy / $doorLength;
                                 $doorPerpY = $doorDx / $doorLength;
@@ -919,33 +1176,81 @@
                                     $doorNormalX *= -1;
                                     $doorNormalY *= -1;
                                 }
-                                $doorRotateX = (($doorX1 + $doorX2) / 2) + ($doorNormalX * ($doorLength + 12));
-                                $doorRotateY = (($doorY1 + $doorY2) / 2) + ($doorNormalY * ($doorLength + 12));
-                                $doorLeafX = $doorX1 + ($doorNormalX * $doorLength);
-                                $doorLeafY = $doorY1 + ($doorNormalY * $doorLength);
-                                $doorCross = ($doorDx * ($doorLeafY - $doorY1)) - ($doorDy * ($doorLeafX - $doorX1));
+                                $doorTangentX = $doorDx / $doorLength;
+                                $doorTangentY = $doorDy / $doorLength;
+                                $doorArcStartX = $doorX1 + ($doorTangentX * $doorSymbolLength);
+                                $doorArcStartY = $doorY1 + ($doorTangentY * $doorSymbolLength);
+                                $doorRotateX = (($doorX1 + $doorX2) / 2) + ($doorNormalX * ($doorSymbolLength + 7));
+                                $doorRotateY = (($doorY1 + $doorY2) / 2) + ($doorNormalY * ($doorSymbolLength + 7));
+                                $doorLeafX = $doorX1 + ($doorNormalX * $doorSymbolLength);
+                                $doorLeafY = $doorY1 + ($doorNormalY * $doorSymbolLength);
+                                $doorCross = ($doorTangentX * ($doorLeafY - $doorY1)) - ($doorTangentY * ($doorLeafX - $doorX1));
                                 $doorSweep = $doorCross >= 0 ? 1 : 0;
-                                $doorArc = 'M ' . $doorX2 . ' ' . $doorY2 . ' A ' . $doorLength . ' ' . $doorLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
-                            @endphp
-                            <g class="map-door-symbol bulk-map-selectable"
+                                $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
+                                $doorMidX = ($doorX1 + $doorX2) / 2;
+                                $doorMidY = ($doorY1 + $doorY2) / 2;
+                                $doorDoubleLeafX = $doorX2 - ($doorTangentX * $doorSymbolLength) + ($doorNormalX * $doorSymbolLength);
+                                $doorDoubleLeafY = $doorY2 - ($doorTangentY * $doorSymbolLength) + ($doorNormalY * $doorSymbolLength);
+                                $doorArcStartX2 = $doorX2 - ($doorTangentX * $doorSymbolLength);
+                                $doorArcStartY2 = $doorY2 - ($doorTangentY * $doorSymbolLength);
+                                $doorCross2 = ((-$doorTangentX) * ($doorDoubleLeafY - $doorY2)) - ((-$doorTangentY) * ($doorDoubleLeafX - $doorX2));
+                                $doorSweep2 = $doorCross2 >= 0 ? 1 : 0;
+                                $doorArc2 = 'M ' . $doorArcStartX2 . ' ' . $doorArcStartY2 . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep2 . ' ' . $doorDoubleLeafX . ' ' . $doorDoubleLeafY;
+                                $doorOffset = 2.2;
+                                $doorSlideAX1 = $doorX1 + ($doorNormalX * $doorOffset);
+                                $doorSlideAY1 = $doorY1 + ($doorNormalY * $doorOffset);
+                                $doorSlideAX2 = $doorMidX + ($doorNormalX * $doorOffset);
+                                $doorSlideAY2 = $doorMidY + ($doorNormalY * $doorOffset);
+                                $doorSlideBX1 = $doorMidX - ($doorNormalX * $doorOffset);
+                                $doorSlideBY1 = $doorMidY - ($doorNormalY * $doorOffset);
+                                $doorSlideBX2 = $doorX2 - ($doorNormalX * $doorOffset);
+                                $doorSlideBY2 = $doorY2 - ($doorNormalY * $doorOffset);
+                                $doorFoldX = $doorMidX + ($doorNormalX * $doorSymbolLength);
+                                $doorFoldY = $doorMidY + ($doorNormalY * $doorSymbolLength);
+                                $doorFoldingPath = 'M ' . $doorX1 . ' ' . $doorY1 . ' L ' . $doorFoldX . ' ' . $doorFoldY . ' L ' . $doorX2 . ' ' . $doorY2;
+                                $doorDesignAsset = $digitalDesignsById->get((int) ($door->design_asset_id ?? 0));
+                                $doorCustomImageWidth = max(16, min(42, $doorLength * 0.9));
+                                $doorCustomImageHeight = 18;
+                                $doorCustomImageAngle = rad2deg(atan2($doorDy, $doorDx));
+                            ?>
+                            <g class="map-door-symbol bulk-map-selectable {{ $doorDesignAsset ? 'has-custom-door-art' : '' }}"
                                data-layer="door" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}"
                                data-bulk-type="door" data-bulk-id="{{ $door->id }}"
+                               data-map-id="{{ $map->id }}" data-record-id="{{ $door->id }}"
                                data-type="{{ strtolower((string) ($door->type ?? 'door')) }}" data-side="{{ $doorSide }}" data-swing="in"
+                               data-door-design="{{ in_array($door->design ?? 'standard', ['standard','sliding','double','folding','gate','glass','shutter'], true) ? ($door->design ?? 'standard') : 'standard' }}"
+                               data-door-design-asset-id="{{ $door->design_asset_id ?? '' }}"
                                data-x1="{{ $door->x1 }}" data-y1="{{ $door->y1 }}" data-x2="{{ $door->x2 }}" data-y2="{{ $door->y2 }}"
                                data-rotatable="1"
                                data-update-url="{{ route('admin.maps.doors.update', [$map, $door]) }}"
+                               data-design-update-url="{{ route('admin.maps.doors.design.update', [$map, $door]) }}"
                                aria-label="{{ strtolower((string) ($door->type ?? 'door')) === 'gate' ? 'Gerbang' : 'Pintu' }} #{{ $door->id }}">
                                 <title>Pintu{{ $door->room?->name ? ' — ' . $door->room->name : '' }}</title>
+                                <?php if ($doorDesignAsset): ?>
+                                    <image class="map-door-custom-art"
+                                        href="{{ asset('storage/' . $doorDesignAsset->path) }}"
+                                        x="{{ $doorMidX - ($doorCustomImageWidth / 2) }}"
+                                        y="{{ $doorMidY - ($doorCustomImageHeight / 2) }}"
+                                        width="{{ $doorCustomImageWidth }}"
+                                        height="{{ $doorCustomImageHeight }}"
+                                        preserveAspectRatio="xMidYMid meet"
+                                        transform="rotate({{ $doorCustomImageAngle }} {{ $doorMidX }} {{ $doorMidY }})" />
+                                <?php endif; ?>
                                 <line class="map-door-gap" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorX2 }}" y2="{{ $doorY2 }}" />
                                 <path class="map-door-arc" d="{{ $doorArc }}" />
                                 <line class="map-door-leaf" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
-                                <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                                <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="1.5" />
+                                <line class="digital-door-secondary-leaf" x1="{{ $doorX2 }}" y1="{{ $doorY2 }}" x2="{{ $doorDoubleLeafX }}" y2="{{ $doorDoubleLeafY }}" />
+                                <path class="digital-door-secondary-arc" d="{{ $doorArc2 }}" />
+                                <line class="digital-door-sliding-a" x1="{{ $doorSlideAX1 }}" y1="{{ $doorSlideAY1 }}" x2="{{ $doorSlideAX2 }}" y2="{{ $doorSlideAY2 }}" />
+                                <line class="digital-door-sliding-b" x1="{{ $doorSlideBX1 }}" y1="{{ $doorSlideBY1 }}" x2="{{ $doorSlideBX2 }}" y2="{{ $doorSlideBY2 }}" />
+                                <path class="digital-door-extra" d="{{ $doorFoldingPath }}" />
                                 <line class="map-door-hitarea" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorX2 }}" y2="{{ $doorY2 }}" />
-                                <circle class="gate-rotate-handle" cx="{{ $doorRotateX }}" cy="{{ $doorRotateY }}" r="5">
+                                <circle class="gate-rotate-handle" cx="{{ $doorRotateX }}" cy="{{ $doorRotateY }}" r="2.8">
                                     <title>Tarik titik ini untuk memutar pintu/gerbang</title>
                                 </circle>
                             </g>
-                        @endforeach
+                        <?php endforeach; ?>
                     </g>
 
                     {{-- Temporary drawing --}}
@@ -960,11 +1265,223 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
                     </button>
                 </div>
+                <div id="digital-design-actions" class="digital-design-actions hidden" role="toolbar" aria-label="Desain dan rotasi objek terpilih">
+                    <button id="digital-design-rotate-left" type="button" class="digital-design-action" title="Putar 90° ke kiri" aria-label="Putar 90 derajat ke kiri">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V3m0 5h5"/><path d="M5.5 8.5A8 8 0 1 1 5 15"/></svg>
+                    </button>
+                    <button id="digital-design-trigger" type="button" class="digital-design-trigger" title="Ganti desain objek terpilih" aria-label="Ganti desain objek terpilih">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-1.2-.8-2-2-2h-1.5a1.5 1.5 0 0 1-1.2-2.4A5.8 5.8 0 0 0 12 3Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10.5" cy="6.5" r="1"/><circle cx="15" cy="7.5" r="1"/><path d="M9 16h.01M13 17h.01"/></svg>
+                    </button>
+                    <button id="digital-design-label-toggle" type="button" class="digital-design-action" title="Sembunyikan teks nama ruangan" aria-label="Sembunyikan atau tampilkan teks">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 18h16M7 6v12M17 6v12"/><path d="M10 10h4"/><path d="M10 14h4"/></svg>
+                    </button>
+                    <button id="digital-design-rotate-right" type="button" class="digital-design-action" title="Putar 90° ke kanan" aria-label="Putar 90 derajat ke kanan">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V3m0 5h-5"/><path d="M18.5 8.5A8 8 0 1 0 19 15"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="flex items-center justify-end">
                 <div class="digital-zoom-controls" role="group" aria-label="Kontrol zoom denah">
                     <button id="digital-zoom-out" type="button" title="Perkecil" aria-label="Perkecil">−</button>
                     <span id="digital-zoom-level">100%</span>
                     <button id="digital-zoom-in" type="button" title="Perbesar" aria-label="Perbesar">+</button>
                     <button id="digital-zoom-reset" type="button" title="Pas seluruh lantai" aria-label="Pas seluruh lantai">↺</button>
+                </div>
+            </div>
+
+            <div id="digital-design-modal" class="digital-design-modal hidden" role="dialog" aria-modal="true" aria-labelledby="digital-design-title">
+                <div class="digital-design-dialog">
+                    <header class="digital-design-header">
+                        <div class="min-w-0">
+                            <h3 id="digital-design-title" class="text-lg font-extrabold text-slate-800">Pilih desain ruangan</h3>
+                            <p id="digital-design-subtitle" class="mt-1 text-xs text-slate-500">Pilih ilustrasi yang sesuai dengan fungsi lokasi.</p>
+                        </div>
+                        <button type="button" id="digital-design-close" class="digital-design-close" aria-label="Tutup" title="Tutup katalog desain">×</button>
+                    </header>
+                    <div class="digital-design-content">
+                    <section id="digital-custom-design-section" class="mt-5 rounded-xl border border-dashed border-blue-200 bg-blue-50/50 p-3">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div><h4 class="text-sm font-bold text-slate-800">Desain unggahan saya</h4><p class="text-[11px] text-slate-500">Unggah beberapa desain sekaligus. File akan tersimpan di galeri denah ini.</p></div>
+                        </div>
+                        <label id="digital-design-dropzone" class="mb-3 flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-blue-200 bg-white px-4 py-3 text-center transition hover:border-blue-400 hover:bg-blue-50">
+                            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                            <span class="text-xs font-bold text-blue-700">Tarik desain ke sini atau klik untuk memilih</span>
+                            <span class="text-[10px] text-slate-500">PNG, JPG, WEBP · maksimal 8 MB per file · bisa pilih banyak</span>
+                            <input id="digital-design-upload" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
+                        </label>
+                        <div id="digital-custom-design-options" class="digital-design-options">
+                            <?php foreach (collect($digitalDesigns ?? [])->filter(fn ($asset) => ($asset->category ?? 'room') === 'room') as $uploadedDesign): ?>
+                                <div class="digital-design-card" data-design-card-id="{{ $uploadedDesign->id }}">
+                                    <button type="button" class="digital-design-option" data-custom-design-value="{{ $uploadedDesign->id }}" data-search-text="{{ strtolower($uploadedDesign->name) }}">
+                                        <img class="preview object-cover" src="{{ asset('storage/' . $uploadedDesign->path) }}" alt="" loading="lazy">
+                                        <span class="min-w-0"><strong class="block truncate text-xs" data-design-name>{{ $uploadedDesign->name }}</strong><small class="block text-[10px] text-slate-500">Desain unggahan</small></span>
+                                    </button>
+                                    <button type="button" class="digital-design-edit" data-edit-design-id="{{ $uploadedDesign->id }}" data-edit-design-category="room" data-edit-design-name="{{ $uploadedDesign->name }}" title="Edit nama atau gambar desain" aria-label="Edit desain {{ $uploadedDesign->name }}">✎</button>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php if (collect($digitalDesigns ?? [])->filter(fn ($asset) => ($asset->category ?? 'room') === 'room')->isEmpty()): ?>
+                                <p id="digital-custom-design-empty" class="col-span-full py-3 text-center text-xs text-slate-400">Belum ada desain yang diunggah.</p>
+                            <?php endif; ?>
+                        </div>
+                        <p id="digital-design-upload-status" class="mt-2 text-xs text-slate-500" aria-live="polite"></p>
+                    </section>
+
+                    <section id="digital-door-custom-design-section" class="hidden mt-3 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 p-3">
+                        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-800">Unggah desain pintu / gerbang</h4>
+                                <p class="text-[11px] text-slate-500">Posisinya sama seperti upload Room: di bagian paling atas sebelum pencarian dan katalog.</p>
+                            </div>
+                        </div>
+                        <label id="digital-door-design-dropzone" class="mb-2 flex min-h-[88px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-indigo-200 bg-white px-4 py-3 text-center transition hover:border-indigo-400 hover:bg-indigo-50">
+                            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                            <span class="text-xs font-bold text-indigo-700">Tarik desain pintu ke sini atau klik untuk memilih</span>
+                            <span class="text-[10px] text-slate-500">PNG, JPG, WEBP · maksimal 8 MB per file · bisa pilih banyak</span>
+                            <input id="digital-door-design-upload" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
+                        </label>
+                        <p id="digital-door-design-upload-status" class="mb-2 text-xs text-slate-500" aria-live="polite"></p>
+                        <div id="digital-door-custom-design-options" class="digital-design-options">
+                            <?php foreach (collect($digitalDesigns ?? [])->filter(fn ($asset) => ($asset->category ?? 'room') === 'door') as $uploadedDoorDesign): ?>
+                                <div class="digital-design-card" data-design-card-id="{{ $uploadedDoorDesign->id }}">
+                                    <button type="button" class="digital-design-option digital-design-option-door" data-door-custom-design-value="{{ $uploadedDoorDesign->id }}" data-search-text="{{ strtolower($uploadedDoorDesign->name . ' pintu gerbang') }}">
+                                        <img class="preview object-contain bg-white" src="{{ asset('storage/' . $uploadedDoorDesign->path) }}" alt="" loading="lazy">
+                                        <span class="min-w-0"><strong class="block truncate text-xs" data-design-name>{{ $uploadedDoorDesign->name }}</strong><small class="block text-[10px] text-slate-500">Model pintu unggahan</small></span>
+                                    </button>
+                                    <button type="button" class="digital-design-edit" data-edit-design-id="{{ $uploadedDoorDesign->id }}" data-edit-design-category="door" data-edit-design-name="{{ $uploadedDoorDesign->name }}" title="Edit nama atau gambar model pintu" aria-label="Edit model {{ $uploadedDoorDesign->name }}">✎</button>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php if (collect($digitalDesigns ?? [])->filter(fn ($asset) => ($asset->category ?? 'room') === 'door')->isEmpty()): ?>
+                                <p id="digital-door-custom-design-empty" class="col-span-full py-3 text-center text-xs text-slate-400">Belum ada model pintu yang diunggah.</p>
+                            <?php endif; ?>
+                        </div>
+                    </section>
+
+                    <div class="mb-4 grid gap-3">
+                        <div class="rounded-xl border border-blue-100 bg-blue-50 px-3 py-3 text-xs text-blue-900">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <strong id="digital-design-selection-count">1 objek dipilih</strong>
+                                <span id="digital-design-selection-hint">Ctrl + klik (Windows) / ⌘ + klik (Mac) untuk memilih beberapa objek.</span>
+                            </div>
+                            <div id="digital-design-selected-list" class="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" aria-live="polite">
+                                <span class="digital-design-selected-chip">Belum ada rincian pilihan.</span>
+                            </div>
+                        </div>
+                        <input id="digital-design-search" type="search" placeholder="Cari desain: WC, lapangan, kelas, taman..." class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" autocomplete="off">
+                        <p id="digital-design-search-empty" class="hidden text-xs text-slate-500">Desain tidak ditemukan. Coba kata kunci lain atau unggah desain sendiri.</p>
+                    </div>
+                    <div id="digital-room-design-options" class="digital-design-options">
+                        <?php
+                            $digitalDesignOptions = [
+                                ['default', 'Polos', '#dbeafe', 'Warna dasar ruangan'],
+                                ['basketball', 'Lapangan basket', '#3f9876', 'Marka lapangan dan ring'],
+                                ['field', 'Lapangan upacara', '#75b985', 'Lapangan dan garis tengah'],
+                                ['wc', 'Toilet / WC', '#eaf1f3', 'Kloset dan wastafel'],
+                                ['padmasana', 'Padmasana', '#e8e1d1', 'Pelataran dan pelinggih'],
+                                ['tugu', 'Tugu', '#dcebdc', 'Monumen sekolah'],
+                                ['parking', 'Parkir', '#747f8d', 'Petak dan kendaraan'],
+                                ['garden', 'Taman', '#bfe8bd', 'Pepohonan dan jalur taman'],
+                                ['canteen', 'Kantin', '#f4ead5', 'Meja dan kursi makan'],
+                                ['classroom', 'Ruang kelas', '#e6eef8', 'Meja dan papan tulis'],
+                                ['aula', 'Aula', '#e9e4d8', 'Panggung dan kursi'],
+                                ['laboratory', 'Laboratorium', '#e2edf7', 'Meja praktikum'],
+                                ['computer-lab', 'Lab komputer', '#dce8f5', 'Meja dan monitor'],
+                                ['library', 'Perpustakaan', '#f1e8d8', 'Rak buku dan meja baca'],
+                                ['office', 'Kantor', '#e7edf7', 'Meja kerja dan lemari'],
+                                ['prayer-room', 'Ruang ibadah', '#e7f2e8', 'Karpet dan area ibadah'],
+                                ['storage', 'Gudang', '#eee9df', 'Rak penyimpanan'],
+                                ['clinic', 'UKS / Klinik', '#e8f4f4', 'Tempat tidur dan P3K'],
+                                ['meeting-room', 'Ruang rapat', '#e9eef8', 'Meja rapat dan kursi'],
+                                ['music-room', 'Ruang musik', '#eee8f7', 'Alat musik'],
+                                ['badminton-court', 'Lapangan bulu tangkis', '#cfe9d7', 'Garis lapangan dan net'],
+                                ['volleyball-court', 'Lapangan voli', '#d7ead1', 'Lapangan dan net'],
+                                ['futsal-court', 'Lapangan futsal', '#c8e4d8', 'Gawang dan garis lapangan'],
+                                ['science-lab', 'Lab IPA', '#e1edf2', 'Meja praktikum dan alat lab'],
+                                ['language-lab', 'Lab bahasa', '#e8edf8', 'Meja audio dan headset'],
+                                ['auditorium', 'Auditorium', '#eee6da', 'Panggung dan kursi bertingkat'],
+                                ['security-post', 'Pos satpam', '#e4edf5', 'Meja petugas dan akses masuk'],
+                                ['canteen-kitchen', 'Dapur kantin', '#f5ead9', 'Meja saji dan peralatan'],
+                                ['bicycle-parking', 'Parkir sepeda', '#e5edf4', 'Rak dan sepeda'],
+                                ['workshop', 'Ruang keterampilan', '#eee8df', 'Meja kerja dan perkakas'],
+                                ['lobby', 'Lobi / resepsionis', '#e7eef6', 'Sofa dan meja penerima'],
+                                ['cooperative', 'Koperasi', '#f3ead8', 'Rak barang dan kasir'],
+                                ['toilet-public', 'Toilet umum', '#e7f1f4', 'Bilik toilet dan wastafel'],
+                                ['classroom-exam', 'Ruang ujian', '#eaf0f7', 'Susunan meja ujian'],
+                                ['canteen-counter', 'Area layanan kantin', '#f5ead8', 'Meja saji dan antrean'],
+                                ['motorcycle-parking', 'Parkir motor', '#e4eaf0', 'Deretan petak motor'],
+                                ['garden-courtyard', 'Taman halaman', '#dcefdc', 'Jalur taman dan pepohonan'],
+                                ['reading-lounge', 'Area baca', '#f2eadb', 'Rak buku dan meja baca'],
+                                ['science-practical', 'Lab praktikum', '#e5f0f5', 'Meja praktikum dan alat'],
+                                ['school-gate', 'Gerbang sekolah', '#e4edf5', 'Pilar dan pagar gerbang'],
+                                ['flag-field', 'Lapangan bendera', '#d7ebd4', 'Tiang bendera dan marka'],
+                                ['staff-room', 'Ruang guru/staf', '#e9eef4', 'Meja kerja dan lemari'],
+                                ['toilet-accessible', 'Toilet aksesibel', '#e5f0f4', 'Bilik luas dan simbol aksesibilitas'],
+                                ['chemistry-lab', 'Lab kimia', '#e5eef4', 'Meja lab dan tabung reaksi'],
+                                ['biology-lab', 'Lab biologi', '#e4f1e8', 'Meja praktikum dan mikroskop'],
+                                ['classroom-u-shape', 'Kelas susunan U', '#e7eef8', 'Meja membentuk huruf U'],
+                                ['canteen-kiosk', 'Kios kantin', '#f6ead8', 'Konter saji dan meja kecil'],
+                                ['bus-parking', 'Parkir bus', '#e5ebf2', 'Petak dan kendaraan bus'],
+                                ['tropical-garden', 'Taman tropis', '#dcefdc', 'Pepohonan dan tanaman tropis'],
+                                ['school-entrance', 'Pintu masuk sekolah', '#e5edf4', 'Gerbang, pilar, dan jalur masuk'],
+                                ['flag-ceremony', 'Area upacara', '#e1efdd', 'Tiang bendera dan marka lapangan'],
+                                ['multipurpose-hall', 'Ruang serbaguna', '#e9e5f2', 'Area kegiatan dan susunan kursi'],
+                                ['first-aid-room', 'Ruang P3K', '#e5f1f2', 'Tempat tidur dan perlengkapan medis'],
+                                ['library-study', 'Ruang belajar', '#f1eadc', 'Meja belajar dan rak buku'],
+                                ['art-room', 'Ruang seni', '#f3e9ef', 'Meja gambar dan perlengkapan seni'],
+                                ['drama-room', 'Ruang drama', '#eee6f4', 'Panggung kecil dan area latihan'],
+                                ['teacher-meeting', 'Ruang rapat guru', '#e8edf5', 'Meja rapat dan kursi'],
+                                ['toilet-stall', 'Toilet bilik', '#e7f0f3', 'Bilik toilet dan area cuci tangan'],
+                                ['garden-pond', 'Taman kolam', '#dff0e9', 'Kolam dan tanaman hias'],
+                                ['bike-shelter', 'Shelter sepeda', '#e7edf3', 'Rak sepeda beratap'],
+                                ['bus-stop', 'Area tunggu', '#eaf0f6', 'Bangku dan tempat berteduh'],
+                                ['basketball-training', 'Area latihan basket', '#d8eadf', 'Ring dan area tembakan'],
+                                ['ceremony-stage', 'Panggung upacara', '#eee7dc', 'Panggung dan tangga akses'],
+                                ['prayer-wash', 'Tempat wudu', '#e3f0f3', 'Deretan keran dan area wudu'],
+                                ['science-storage', 'Penyimpanan lab', '#e9edf1', 'Lemari alat dan bahan praktikum'],
+                            ];
+                        ?>
+                        <?php foreach ($digitalDesignOptions as [$designValue, $designLabel, $designColor, $designHint]): ?>
+                            <button type="button" class="digital-design-option" data-design-value="{{ $designValue }}" data-search-text="{{ strtolower($designLabel . ' ' . $designHint) }}">
+                                <?php if ($designValue === 'default'): ?>
+                                    <span class="preview digital-design-default-preview">Aa</span>
+                                <?php else: ?>
+                                    @include('admin.digital-map.partials.design-art', [
+                                        'design' => $designValue,
+                                        'x' => 0, 'y' => 0, 'width' => 74, 'height' => 56,
+                                        'elementId' => 'palette-' . $designValue,
+                                    ])
+                                <?php endif; ?>
+                                <span class="min-w-0"><strong class="block text-xs">{{ $designLabel }}</strong><small class="block text-[10px] text-slate-500">{{ $designHint }}</small></span>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div id="digital-door-design-options" class="digital-design-options hidden">
+                        <?php foreach ([['standard','Pintu ayun','#eaf3ff','Daun pintu dan busur'],['sliding','Pintu geser','#eaf3ff','Dua panel bergeser'],['double','Pintu ganda','#eaf3ff','Dua daun pintu'],['folding','Pintu lipat','#eaf3ff','Panel lipat'],['gate','Gerbang ganda','#eaf3ff','Dua daun gerbang'],['glass','Pintu kaca','#eaf3ff','Panel kaca dengan bingkai'],['shutter','Pintu gulung','#eaf3ff','Panel lipat/gulung']] as [$doorDesignValue,$doorDesignLabel,$doorDesignColor,$doorDesignHint]): ?>
+                            <button type="button" class="digital-design-option digital-design-option-door" data-door-design-value="{{ $doorDesignValue }}" data-search-text="{{ strtolower($doorDesignLabel . ' ' . $doorDesignHint) }}">
+                                <svg class="preview digital-door-preview" viewBox="0 0 52 42" aria-hidden="true">
+                                    <path d="M5 31H47" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+                                    <?php if ($doorDesignValue === 'sliding' || $doorDesignValue === 'glass'): ?>
+                                        <path d="M12 29V12H27V29M25 29V12H40V29" fill="none" stroke="{{ $doorDesignValue === 'glass' ? '#0ea5e9' : '#2563eb' }}" stroke-width="2" />
+                                        <path d="M19 8H32M28 5L32 8L28 11" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                                    <?php elseif ($doorDesignValue === 'double' || $doorDesignValue === 'gate'): ?>
+                                        <path d="M8 30V10L25 30M44 30V10L27 30" fill="none" stroke="#2563eb" stroke-width="2" />
+                                        <path d="M8 10A20 20 0 0 1 25 30M44 10A20 20 0 0 0 27 30" fill="none" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="2 2" />
+                                    <?php elseif ($doorDesignValue === 'folding'): ?>
+                                        <path d="M8 30V12L18 24L27 12L37 24L44 12V30" fill="none" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" />
+                                    <?php elseif ($doorDesignValue === 'shutter'): ?>
+                                        <?php foreach ([12,17,22,27] as $sy): ?><path d="M9 {{ $sy }}H43" stroke="#64748b" stroke-width="2" /><?php endforeach; ?>
+                                    <?php else: ?>
+                                        <path d="M10 30V10L34 10" fill="none" stroke="#2563eb" stroke-width="2" />
+                                        <path d="M34 10A24 24 0 0 1 10 30" fill="none" stroke="#60a5fa" stroke-width="1.4" stroke-dasharray="2 2" />
+                                        <circle cx="32" cy="12" r="1.3" fill="#2563eb" />
+                                    <?php endif; ?>
+                                </svg>
+                                <span class="min-w-0"><strong class="block text-xs">{{ $doorDesignLabel }}</strong><small class="block text-[10px] text-slate-500">{{ $doorDesignHint }}</small></span>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <p id="digital-design-status" class="mt-4 text-xs text-slate-500" aria-live="polite"></p>
+                    </div>
                 </div>
             </div>
 
@@ -996,7 +1513,13 @@
     const drawingLayer = document.getElementById('drawing-layer');
     const elementsLayer = document.getElementById('elements-layer');
     const mapContainer = document.getElementById('digital-map-container');
+    const digitalElementCollectionUrl = @json(url('/admin/maps/' . $map->id . '/digital/elements'));
     const legacyRoomsToggle = document.getElementById('toggle-legacy-rooms');
+    function applyLegacyRoomBoundsVisibility() {
+        mapContainer?.classList.toggle('show-legacy-rooms', Boolean(legacyRoomsToggle?.checked));
+    }
+    legacyRoomsToggle?.addEventListener('change', applyLegacyRoomBoundsVisibility);
+    applyLegacyRoomBoundsVisibility();
     const floorFilter = document.getElementById('digital-floor-filter');
     const roomSearchInput = document.getElementById('digital-room-search');
     const roomSearchButton = document.getElementById('digital-room-search-button');
@@ -1014,9 +1537,12 @@
     let temporaryRect = null;
     let pendingRoom = null;
     let selectedDigitalRoom = null;
+    let selectedDigitalDoor = null;
     let interaction = null;
 
     const bulkMapSelection = new Map();
+    const designTargetSelection = new Map();
+    let designLastAnchor = null;
     const bulkMapToolbar = document.getElementById('bulk-map-toolbar');
     const bulkMapDelete = document.getElementById('bulk-map-delete');
     const bulkMapClear = document.getElementById('bulk-map-clear');
@@ -1040,23 +1566,32 @@
 
         const width = bulkMapToolbar.offsetWidth || 84;
         const height = bulkMapToolbar.offsetHeight || 44;
-        const multiOffset = bulkMapSelection.size > 1 ? 24 : 0;
-        const margin = 8;
-        const left = Math.max(width / 2 + margin, Math.min(
-            containerRect.width - width / 2 - margin,
-            clientX - containerRect.left + multiOffset
-        ));
-        let top = clientY - containerRect.top - (bulkMapSelection.size > 1 ? 18 : 8);
+        const multiOffset = bulkMapSelection.size > 1 ? 22 : 0;
+        const margin = 16;
+        const visibleLeft = mapContainer.scrollLeft + margin;
+        const visibleRight = mapContainer.scrollLeft + mapContainer.clientWidth - margin;
+        const visibleTop = mapContainer.scrollTop + margin;
+        const visibleBottom = mapContainer.scrollTop + mapContainer.clientHeight - margin;
+        const pointerX = clientX - containerRect.left + mapContainer.scrollLeft + multiOffset;
+        const pointerY = clientY - containerRect.top + mapContainer.scrollTop;
+        const minLeft = visibleLeft + width / 2;
+        const maxLeft = Math.max(minLeft, visibleRight - width / 2);
+        const left = Math.max(minLeft, Math.min(maxLeft, pointerX));
+        let top = pointerY - (bulkMapSelection.size > 1 ? 18 : 8);
 
-        if (top < height + margin) {
-            top = Math.min(containerRect.height - height - margin, clientY - containerRect.top + 12);
+        if (top < visibleTop + height + margin) {
+            top = Math.min(visibleBottom - height, pointerY + 14);
             bulkMapToolbar.style.transform = 'translate(-50%, 0)';
         } else {
             bulkMapToolbar.style.transform = 'translate(-50%, -115%)';
         }
+        // Hindari kontrol zoom yang menetap di sudut kanan bawah kanvas.
+        if (left > visibleRight - 190 && top > visibleBottom - height - 82) {
+            top = Math.max(visibleTop + height, visibleBottom - height - 92);
+        }
 
         bulkMapToolbar.style.left = `${left}px`;
-        bulkMapToolbar.style.top = `${Math.max(margin, top)}px`;
+        bulkMapToolbar.style.top = `${Math.max(visibleTop, Math.min(visibleBottom - height, top))}px`;
     }
 
     function refreshBulkMapSelection(event = null, fallbackElement = null) {
@@ -1079,7 +1614,7 @@
         const id = Number(element?.dataset.bulkId);
         if (!type || !Number.isInteger(id) || id < 1) return;
 
-        clearDigitalSelection();
+        clearDigitalSelection(!additive);
         const key = bulkMapKey(type, id);
         if (additive) {
             if (bulkMapSelection.has(key)) bulkMapSelection.delete(key);
@@ -1088,10 +1623,17 @@
             bulkMapSelection.clear();
             bulkMapSelection.set(key, { type, id, elementType: element.dataset.elementType || '' });
         }
+        setDesignTargetSelection(element, additive);
         refreshBulkMapSelection(event, element);
-        if (element.dataset.rotatable === '1') {
+        const designCount = getDesignTargetEntries().length;
+        if (designCount > 0) updateDesignSelectionStatus();
+        if (element.dataset.rotatable === '1' && designCount === 1) {
             const label = element.dataset.type === 'gate' ? 'Gerbang' : (element.dataset.type === 'opening' ? 'Bukaan' : 'Pintu');
-            status.textContent = `${label} dipilih. Tarik titik biru pada simbol untuk memutar posisinya.`;
+            status.textContent = `${label} dipilih. Tarik titik biru untuk memutar. Gunakan ikon palet untuk mengganti desain pintu.`;
+            if (element.dataset.type !== 'opening' && bulkMapSelection.size === 1) {
+                selectedDigitalDoor = element;
+                positionDesignTrigger(element);
+            }
         }
     }
 
@@ -1166,10 +1708,12 @@
     function bindBulkMapSelectable(element) {
         if (!element || element.dataset.bulkSelectionBound === '1') return;
         element.dataset.bulkSelectionBound = '1';
-        if (element.dataset.bulkType === 'map_element') {
+        if (element.dataset.bulkType === 'map_element' && !element.dataset.elementType) {
             element.dataset.elementType = element.classList.contains('saved-digital-wall') ? 'wall' : 'room';
         }
-        if (element.classList.contains('saved-digital-room')) return;
+        // Room lama punya handler khusus di bawah. Hindari dua listener pointerdown
+        // yang membuat Ctrl+klik menambah lalu langsung membatalkan seleksi.
+        if (element.classList.contains('legacy-room') || element.classList.contains('saved-digital-room') || element.classList.contains('saved-digital-facility')) return;
 
         element.addEventListener('pointerdown', event => {
             if (activeTool !== null || event.target.closest('.gate-rotate-handle')) return;
@@ -1211,12 +1755,17 @@
         const dx = x2 - x1;
         const dy = y2 - y1;
         const normal = getDoorNormal(dx, dy, side, swing);
-        const length = Math.max(9, normal.length);
-        const leafX = x1 + normal.x * length;
-        const leafY = y1 + normal.y * length;
-        const cross = (dx * (leafY - y1)) - (dy * (leafX - x1));
+        const isGate = (group.dataset.type || '').toLowerCase() === 'gate';
+        const symbolLength = Math.min(normal.length * 0.44, isGate ? 13 : 11);
+        const tangentX = dx / Math.max(.001, normal.length);
+        const tangentY = dy / Math.max(.001, normal.length);
+        const arcStartX = x1 + tangentX * symbolLength;
+        const arcStartY = y1 + tangentY * symbolLength;
+        const leafX = x1 + normal.x * symbolLength;
+        const leafY = y1 + normal.y * symbolLength;
+        const cross = (tangentX * (leafY - y1)) - (tangentY * (leafX - x1));
         const sweep = cross >= 0 ? 1 : 0;
-        const arc = `M ${x2} ${y2} A ${length} ${length} 0 0 ${sweep} ${leafX} ${leafY}`;
+        const arc = `M ${arcStartX} ${arcStartY} A ${symbolLength} ${symbolLength} 0 0 ${sweep} ${leafX} ${leafY}`;
 
         const setLine = (selector, ax, ay, bx, by) => {
             const node = group.querySelector(selector);
@@ -1230,11 +1779,32 @@
         group.querySelector('.map-door-arc')?.setAttribute('d', arc);
         const handle = group.querySelector('.map-door-handle');
         if (handle) { handle.setAttribute('cx', leafX); handle.setAttribute('cy', leafY); }
+        const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+        const secondaryLeafX = x2 - tangentX * symbolLength + normal.x * symbolLength;
+        const secondaryLeafY = y2 - tangentY * symbolLength + normal.y * symbolLength;
+        setLine('.digital-door-secondary-leaf', x2, y2, secondaryLeafX, secondaryLeafY);
+        const secondaryStartX = x2 - tangentX * symbolLength;
+        const secondaryStartY = y2 - tangentY * symbolLength;
+        const cross2 = (-tangentX * (secondaryLeafY - y2)) - (-tangentY * (secondaryLeafX - x2));
+        const sweep2 = cross2 >= 0 ? 1 : 0;
+        group.querySelector('.digital-door-secondary-arc')?.setAttribute('d', `M ${secondaryStartX} ${secondaryStartY} A ${symbolLength} ${symbolLength} 0 0 ${sweep2} ${secondaryLeafX} ${secondaryLeafY}`);
+        const offset = 2.2;
+        setLine('.digital-door-sliding-a', x1 + normal.x * offset, y1 + normal.y * offset, midX + normal.x * offset, midY + normal.y * offset);
+        setLine('.digital-door-sliding-b', midX - normal.x * offset, midY - normal.y * offset, x2 - normal.x * offset, y2 - normal.y * offset);
+        group.querySelector('.digital-door-extra')?.setAttribute('d', `M ${x1} ${y1} L ${midX + normal.x * symbolLength} ${midY + normal.y * symbolLength} L ${x2} ${y2}`);
         const rotateHandle = group.querySelector('.gate-rotate-handle');
         if (rotateHandle) {
-            const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
-            rotateHandle.setAttribute('cx', midX + normal.x * (length + 12));
-            rotateHandle.setAttribute('cy', midY + normal.y * (length + 12));
+            rotateHandle.setAttribute('cx', midX + normal.x * (symbolLength + 7));
+            rotateHandle.setAttribute('cy', midY + normal.y * (symbolLength + 7));
+        }
+        const customImage = group.querySelector('.map-door-custom-art');
+        if (customImage) {
+            const imageWidth = Number(customImage.getAttribute('width')) || Math.max(16, Math.min(42, normal.length * .9));
+            const imageHeight = Number(customImage.getAttribute('height')) || 18;
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+            customImage.setAttribute('x', midX - imageWidth / 2);
+            customImage.setAttribute('y', midY - imageHeight / 2);
+            customImage.setAttribute('transform', `rotate(${angle} ${midX} ${midY})`);
         }
         group.dataset.side = side;
         group.dataset.swing = swing || 'in';
@@ -1303,9 +1873,15 @@
             x2: Number((final.x2 / 12).toFixed(4)), y2: Number((final.y2 / 7).toFixed(4)),
             side: final.side, swing: state.swing, type: group.dataset.type || 'gate'
         };
-        const url = group.dataset.updateUrl;
-        if (!url) {
-            status.textContent = 'URL penyimpanan gerbang tidak ditemukan.';
+        const mapId = Number(group.dataset.mapId || digitalMapId);
+        const recordId = Number(group.dataset.recordId || group.dataset.bulkId);
+        const sourceType = String(group.dataset.bulkType || '').toLowerCase();
+        const url = sourceType === 'opening'
+            ? `/admin/maps/${mapId}/openings/${recordId}`
+            : `/admin/maps/${mapId}/doors/${recordId}`;
+        if (!Number.isInteger(mapId) || mapId < 1 || !Number.isInteger(recordId) || recordId < 1 || !['opening', 'door'].includes(sourceType)) {
+            paintDoorSymbol(group, state.start.x1, state.start.y1, state.start.x2, state.start.y2, state.start.side, state.swing);
+            status.textContent = 'ID atau jenis data pintu/gerbang tidak ditemukan; rotasi dibatalkan.';
             return;
         }
         try {
@@ -1317,11 +1893,16 @@
                 },
                 body: JSON.stringify(endpointData)
             });
-            const result = await response.json();
-            if (!response.ok || result.success === false) throw new Error(result.message || 'Gagal menyimpan rotasi gerbang.');
+            const raw = await response.text();
+            let result = {};
+            try { result = raw ? JSON.parse(raw) : {}; } catch (_) {}
+            if (!response.ok || result.success === false) throw new Error(result.message || `Gagal menyimpan rotasi gerbang (${response.status}).`);
             group.dataset.x1 = endpointData.x1; group.dataset.y1 = endpointData.y1;
             group.dataset.x2 = endpointData.x2; group.dataset.y2 = endpointData.y2;
-            status.textContent = 'Posisi dan arah gerbang berhasil disimpan.';
+            group.dataset.side = endpointData.side;
+            group.dataset.swing = endpointData.swing;
+            paintDoorSymbol(group, final.x1, final.y1, final.x2, final.y2, final.side, state.swing);
+            status.textContent = 'Posisi, arah, dan bukaan pintu berhasil disimpan.';
         } catch (error) {
             paintDoorSymbol(group, state.start.x1, state.start.y1, state.start.x2, state.start.y2, state.start.side, state.swing);
             status.textContent = error.message || 'Gagal menyimpan rotasi gerbang.';
@@ -1365,6 +1946,7 @@
         button.addEventListener('click', () => {
             clearAllDigitalSelections();
             clearDigitalSelection();
+            hideDesignTrigger();
             setActiveDigitalTool(button);
             mapContainer?.classList.add('is-tool-active');
             activeTool = button.dataset.tool;
@@ -1441,12 +2023,18 @@
     |--------------------------------------------------------------------------
     */
 
-    function clearDigitalSelection() {
-        document.querySelectorAll('.digital-room-element.selected').forEach(room => {
-            room.classList.remove('selected');
-            room.querySelector('.resize-handle')?.remove();
+    function clearDigitalSelection(clearDesignTargets = true) {
+        document.querySelectorAll('.digital-designable-element.selected').forEach(element => {
+            element.classList.remove('selected');
+            element.querySelector('.resize-handle')?.remove();
         });
         selectedDigitalRoom = null;
+        selectedDigitalDoor = null;
+        if (clearDesignTargets && typeof designTargetSelection !== 'undefined') {
+            designTargetSelection.clear();
+            refreshDesignTargetClasses();
+        }
+        hideDesignTrigger();
     }
 
 
@@ -1531,7 +2119,7 @@
             const availableWidth = Math.max(5, (vertical ? height : width) - 9);
             const availableHeight = Math.max(5, (vertical ? width : height) - 7);
 
-            for (let fontSize = Math.min(11, availableWidth / 2.5, availableHeight / 1.2); fontSize >= minFontSize; fontSize -= 0.5) {
+            for (let fontSize = Math.min(10, availableWidth / 2.5, availableHeight / 1.2); fontSize >= minFontSize; fontSize -= 0.5) {
                 const lineHeight = fontSize * 1.12;
                 const maxLines = Math.max(1, Math.floor(availableHeight / lineHeight));
                 const lines = buildLines(availableWidth, fontSize);
@@ -1544,8 +2132,8 @@
 
         // Utamakan horizontal. Bila tidak muat pada ukuran yang masih nyaman,
         // putar label 90 derajat; jika ruang tetap sempit, kecilkan font lagi.
-        let layout = tryLayout(false, 5.5)
-            || tryLayout(true, 5.5)
+        let layout = tryLayout(false, 4.8)
+            || tryLayout(true, 4.8)
             || tryLayout(false, 4)
             || tryLayout(true, 4);
 
@@ -1591,6 +2179,9 @@
         const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
         title.textContent = fullLabel;
         textElement.appendChild(title);
+
+        // Tidak membuat kotak putih di belakang label. Outline tipis pada teks
+        // menjaga keterbacaan tanpa membuat nama ruangan tampak seperti stiker.
     }
 
     function updateDigitalRoomVisual(group, x, y, width, height) {
@@ -1611,6 +2202,7 @@
             handle.setAttribute('cx', Number(x) + Number(width));
             handle.setAttribute('cy', Number(y) + Number(height));
         }
+        if (selectedDigitalRoom === group) requestAnimationFrame(() => positionDesignTrigger(group));
     }
 
 
@@ -1622,39 +2214,32 @@
 
     function selectDigitalRoom(group) {
         clearDigitalSelection();
-
+        setDesignTargetSelection(group, false);
         selectedDigitalRoom = group;
         group.classList.add('selected');
-
         const rect = group.querySelector('rect');
+        const isRoom = group.classList.contains('saved-digital-room') || group.classList.contains('legacy-room');
+        const canMoveResize = group.classList.contains('saved-digital-room');
 
-        const handle = document.createElementNS(
-            'http://www.w3.org/2000/svg',
-            'circle'
-        );
+        if (rect && canMoveResize) {
+            const handle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            handle.classList.add('resize-handle');
+            handle.setAttribute('r', '7');
+            handle.setAttribute('fill', '#2563eb');
+            handle.setAttribute('stroke', '#ffffff');
+            handle.setAttribute('stroke-width', '2');
+            handle.setAttribute('cx', Number(rect.getAttribute('x')) + Number(rect.getAttribute('width')));
+            handle.setAttribute('cy', Number(rect.getAttribute('y')) + Number(rect.getAttribute('height')));
+            group.appendChild(handle);
+        }
 
-        handle.classList.add('resize-handle');
-        handle.setAttribute('r', '7');
-        handle.setAttribute('fill', '#2563eb');
-        handle.setAttribute('stroke', '#ffffff');
-        handle.setAttribute('stroke-width', '2');
-
-        handle.setAttribute(
-            'cx',
-            Number(rect.getAttribute('x')) +
-            Number(rect.getAttribute('width'))
-        );
-
-        handle.setAttribute(
-            'cy',
-            Number(rect.getAttribute('y')) +
-            Number(rect.getAttribute('height'))
-        );
-
-        group.appendChild(handle);
-
-        status.textContent =
-            `${group.dataset.roomName} dipilih — drag untuk memindahkan, handle biru untuk resize.`;
+        if (group.dataset.elementId || group.classList.contains('legacy-room')) positionDesignTrigger(group);
+        const label = group.dataset.elementName || group.dataset.roomName || 'Lokasi';
+        status.textContent = group.classList.contains('saved-digital-room')
+            ? `${label} dipilih — drag untuk memindahkan, handle biru untuk resize. Klik ikon palet untuk mengganti desain.`
+            : (group.classList.contains('legacy-room')
+                ? `${label} belum memiliki geometry digital. Pilih ikon palet untuk memberi desain dan menyimpannya sebagai Room digital.`
+                : `${label} dipilih — klik ikon palet untuk mengganti desain.`);
     }
 
 
@@ -2270,7 +2855,8 @@
             text.setAttribute('y', Number(element.y) + Number(element.height) / 2);
             text.setAttribute('font-size', '12');
             text.setAttribute('font-weight', '600');
-            text.setAttribute('fill', '#334155');
+            text.setAttribute('fill', '#10243b');
+            text.setAttribute('class', 'digital-map-label');
             text.setAttribute('pointer-events', 'none');
             const displayRoomLabel = element.room?.code || element.room?.name || element.name;
             text.textContent = displayRoomLabel;
@@ -2551,6 +3137,20 @@
         if (rect && text) fitRoomLabel(text, rect, text.textContent);
     });
 
+    document.querySelectorAll('.saved-digital-facility.digital-designable-element').forEach(group => {
+        group.addEventListener('pointerdown', event => {
+            if (activeTool !== null) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.ctrlKey || event.metaKey) {
+                selectBulkMapElement(group, true, event);
+                return;
+            }
+            selectBulkMapElement(group, false, event);
+            selectDigitalRoom(group);
+        });
+    });
+
 
     /*
     |--------------------------------------------------------------------------
@@ -2559,10 +3159,856 @@
     */
 
     document.querySelectorAll('.legacy-room').forEach(room => {
-        room.addEventListener('click', () => {
-            status.textContent =
-                `Room #${room.dataset.roomId}: ${room.dataset.roomName} belum memiliki geometry digital.`;
+        room.addEventListener('pointerdown', event => {
+            if (activeTool !== null) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (event.ctrlKey || event.metaKey) {
+                clearDigitalSelection(false);
+                setDesignTargetSelection(room, true);
+                updateDesignSelectionStatus();
+                return;
+            }
+            selectDigitalRoom(room);
         });
+    });
+
+
+    // Desain manual ruangan/fasilitas disimpan pada metadata MapElement.
+    // Satu ikon palet mengikuti objek terakhir yang dipilih; Ctrl + klik menambah target.
+    const designActions = document.getElementById('digital-design-actions');
+    const designTrigger = document.getElementById('digital-design-trigger');
+    const quickRotateLeft = document.getElementById('digital-design-rotate-left');
+    const quickRotateRight = document.getElementById('digital-design-rotate-right');
+    const designLabelToggle = document.getElementById('digital-design-label-toggle');
+    const designModal = document.getElementById('digital-design-modal');
+    const designClose = document.getElementById('digital-design-close');
+    const designStatus = document.getElementById('digital-design-status');
+    const designSubtitle = document.getElementById('digital-design-subtitle');
+    const designSearch = document.getElementById('digital-design-search');
+    const designUploadInput = document.getElementById('digital-design-upload');
+    const designUploadStatus = document.getElementById('digital-design-upload-status');
+    const doorDesignUploadInput = document.getElementById('digital-door-design-upload');
+    const doorDesignUploadStatus = document.getElementById('digital-door-design-upload-status');
+    const designUploadUrl = @json(route('admin.maps.digital.designs.store', $map));
+    const designBatchUrl = @json(route('admin.maps.digital.designs.apply', $map));
+    const digitalMapId = Number(@json($map->id));
+    const doorDesignUploadUrl = @json(route('admin.maps.digital.door-designs.store', $map));
+    const designManagementUrl = @json(url('/admin/maps/' . $map->id . '/digital/designs'));
+    const labelVisibilityUrl = @json(url('/admin/maps/' . $map->id . '/digital/labels'));
+
+    function designTargetKind(element) {
+        if (!element) return null;
+        if (element.classList.contains('map-door-symbol')) {
+            const sourceType = String(element.dataset.bulkType || '').toLowerCase();
+            return ['door', 'opening'].includes(sourceType) ? 'door' : null;
+        }
+        if (element.classList.contains('legacy-room') ||
+            element.classList.contains('saved-digital-room') ||
+            element.classList.contains('saved-digital-facility') ||
+            element.classList.contains('digital-designable-element')) return 'room';
+        return null;
+    }
+
+    function designTargetKey(element) {
+        if (element.classList.contains('map-door-symbol')) {
+            const kind = element.dataset.bulkType || 'door';
+            const id = Number(element.dataset.recordId || element.dataset.bulkId);
+            return Number.isInteger(id) && id > 0 ? `${kind}:${id}` : null;
+        }
+        if (element.dataset.elementId) return `map_element:${element.dataset.elementId}`;
+        if (element.dataset.roomId) return `legacy_room:${element.dataset.roomId}`;
+        return null;
+    }
+
+    function getDesignTargetEntries(kind = null) {
+        // Gabungkan state seleksi dengan penanda visual pada SVG. Ini mencegah
+        // target terakhir terlewat bila pointer event pada salah satu Room
+        // hanya memperbarui kelas visual tetapi state internal belum tersinkron.
+        const selected = new Map();
+        designTargetSelection.forEach((item, key) => {
+            if (!item?.element?.isConnected || (kind && item.kind !== kind)) return;
+            selected.set(key, item);
+        });
+        document.querySelectorAll('.design-target-selected').forEach(element => {
+            const targetKind = designTargetKind(element);
+            if (!targetKind || (kind && targetKind !== kind)) return;
+            const key = designTargetKey(element);
+            if (!key || selected.has(key)) return;
+            selected.set(key, { element, kind: targetKind });
+        });
+        return Array.from(selected.values());
+    }
+
+    function getDesignTargets(kind = null) {
+        return getDesignTargetEntries(kind).map(item => item.element);
+    }
+
+    function getDesignTargetName(element, kind = 'room', index = 0) {
+        const title = element?.querySelector('title')?.textContent?.trim() || '';
+        const explicit = element?.dataset.roomName || element?.dataset.elementName || '';
+        const roomId = element?.dataset.roomId;
+        const recordId = element?.dataset.recordId || element?.dataset.bulkId;
+        if (explicit) return explicit;
+        if (title) return title;
+        if (roomId) return `Room #${roomId}`;
+        if (recordId) return `${kind === 'door' ? 'Pintu' : 'Ruangan'} #${recordId}`;
+        return `${kind === 'door' ? 'Pintu' : 'Ruangan'} ${index + 1}`;
+    }
+
+    function refreshDesignTargetClasses() {
+        // Bersihkan highlight dan nomor lama sebelum menggambar ulang urutan pilihan.
+        document.querySelectorAll('.design-target-selected').forEach(element => {
+            element.classList.remove('design-target-selected');
+            element.querySelectorAll(':scope > .design-selection-index').forEach(badge => badge.remove());
+        });
+
+        const selected = Array.from(designTargetSelection.values())
+            .filter(item => item?.element?.isConnected);
+        selected.forEach(({ element }, index) => {
+            element.classList.add('design-target-selected');
+            if (selected.length < 2) return;
+
+            try {
+                const bounds = element.getBBox();
+                if (!bounds || !Number.isFinite(bounds.x) || !Number.isFinite(bounds.y) || bounds.width <= 0 || bounds.height <= 0) return;
+                const svgNs = 'http://www.w3.org/2000/svg';
+                const badge = document.createElementNS(svgNs, 'g');
+                badge.setAttribute('class', 'design-selection-index');
+                badge.setAttribute('aria-hidden', 'true');
+                const offset = Math.max(12, Math.min(16, Math.min(bounds.width, bounds.height) * 0.2));
+                const circle = document.createElementNS(svgNs, 'circle');
+                circle.setAttribute('cx', String(bounds.x + offset));
+                circle.setAttribute('cy', String(bounds.y + offset));
+                circle.setAttribute('r', '11.5');
+                const number = document.createElementNS(svgNs, 'text');
+                number.setAttribute('x', String(bounds.x + offset));
+                number.setAttribute('y', String(bounds.y + offset + .5));
+                number.textContent = String(index + 1);
+                badge.append(circle, number);
+                element.appendChild(badge);
+            } catch (_) {
+                // Outline tetap terlihat jika browser tidak mendukung getBBox pada elemen ini.
+            }
+        });
+    }
+
+    function updateDesignSelectionStatus() {
+        const entries = getDesignTargetEntries();
+        const roomCount = entries.filter(item => item.kind === 'room').length;
+        const doorCount = entries.filter(item => item.kind === 'door').length;
+        const total = entries.length;
+        if (!total) return;
+        const names = entries.map((item, index) => `${index + 1}. ${getDesignTargetName(item.element, item.kind, index)}`);
+        status.textContent = `${total} objek dipilih (${roomCount} ruangan/fasilitas, ${doorCount} pintu/gerbang): ${names.join(' · ')}. Nomor oranye di denah menunjukkan objek yang dipilih. Ctrl + klik untuk menambah atau membatalkan pilihan.`;
+    }
+
+    function setDesignTargetSelection(element, additive = false) {
+        const kind = designTargetKind(element);
+        if (!additive) designTargetSelection.clear();
+        if (kind) {
+            const key = designTargetKey(element);
+            if (!key) {
+                status.textContent = 'Objek ini tidak memiliki ID database, jadi tidak bisa dimasukkan ke pilihan desain.';
+            } else if (additive && designTargetSelection.has(key)) {
+                designTargetSelection.delete(key);
+            } else {
+                designTargetSelection.set(key, { element, kind });
+            }
+        }
+        const remainingTargets = Array.from(designTargetSelection.values());
+        designLastAnchor = remainingTargets.length
+            ? remainingTargets[remainingTargets.length - 1].element
+            : null;
+        refreshDesignTargetClasses();
+        const totalCount = getDesignTargetEntries().length;
+        if (totalCount > 0) updateDesignSelectionStatus();
+        else if (kind) status.textContent = 'Pilihan desain dibatalkan.';
+        if (totalCount > 0 && activeTool === null) {
+            positionDesignTrigger(designLastAnchor || element);
+        } else {
+            hideDesignTrigger();
+        }
+    }
+
+    function positionDesignTrigger(group) {
+        if (!designActions || !group || activeTool !== null || !mapContainer) return;
+
+        const containerRect = mapContainer.getBoundingClientRect();
+        const targetRect = group.getBoundingClientRect();
+        const toolbarWidth = designActions.offsetWidth || 126;
+        const toolbarHeight = designActions.offsetHeight || 46;
+        const margin = 10;
+        const minLeft = mapContainer.scrollLeft + margin;
+        const maxLeft = mapContainer.scrollLeft + mapContainer.clientWidth - toolbarWidth - margin;
+        const minTop = mapContainer.scrollTop + margin;
+        const maxTop = mapContainer.scrollTop + mapContainer.clientHeight - toolbarHeight - margin;
+
+        let left = targetRect.right - containerRect.left + mapContainer.scrollLeft + 8;
+        let top = targetRect.top - containerRect.top + mapContainer.scrollTop - toolbarHeight - 8;
+        if (left > maxLeft) left = targetRect.left - containerRect.left + mapContainer.scrollLeft - toolbarWidth - 8;
+        if (top < minTop) top = targetRect.bottom - containerRect.top + mapContainer.scrollTop + 8;
+
+        designActions.style.left = `${Math.max(minLeft, Math.min(maxLeft, left))}px`;
+        designActions.style.top = `${Math.max(minTop, Math.min(maxTop, top))}px`;
+        designActions.classList.remove('hidden');
+    }
+
+    function hideDesignTrigger() {
+        designActions?.classList.add('hidden');
+    }
+
+    function renderDesignSelectedList() {
+        const list = document.getElementById('digital-design-selected-list');
+        if (!list) return;
+        list.replaceChildren();
+        const selected = getDesignTargetEntries();
+        if (!selected.length) {
+            const empty = document.createElement('span');
+            empty.className = 'digital-design-selected-chip';
+            empty.textContent = 'Belum ada objek terpilih.';
+            list.appendChild(empty);
+            return;
+        }
+        selected.forEach(({ element, kind }, index) => {
+            const label = getDesignTargetName(element, kind, index);
+            const chip = document.createElement('span');
+            chip.className = 'digital-design-selected-chip';
+            chip.textContent = `${index + 1}. ${kind === 'door' ? 'Pintu' : 'Room'} · ${label}`;
+            list.appendChild(chip);
+        });
+    }
+
+    function openDesignModal() {
+        if (!designModal) return;
+        const roomTargets = getDesignTargets('room');
+        const doorTargets = getDesignTargets('door');
+        if (!roomTargets.length && !doorTargets.length) return;
+        const roomOptions = document.getElementById('digital-room-design-options');
+        const doorOptions = document.getElementById('digital-door-design-options');
+        const customSection = document.getElementById('digital-custom-design-section');
+        const doorCustomSection = document.getElementById('digital-door-custom-design-section');
+        roomOptions?.classList.toggle('hidden', !roomTargets.length);
+        doorOptions?.classList.toggle('hidden', !doorTargets.length);
+        customSection?.classList.toggle('hidden', !roomTargets.length);
+        doorCustomSection?.classList.toggle('hidden', !doorTargets.length);
+        const total = roomTargets.length + doorTargets.length;
+        if (designLabelToggle) {
+            const hasVisibleLabel = roomTargets.some(group => group.dataset.labelVisible !== '0');
+            designLabelToggle.title = hasVisibleLabel ? 'Sembunyikan teks objek terpilih' : 'Tampilkan teks objek terpilih';
+            designLabelToggle.setAttribute('aria-label', designLabelToggle.title);
+        }
+        const count = document.getElementById('digital-design-selection-count');
+        if (count) count.textContent = `${total} objek dipilih · ${roomTargets.length} ruangan/fasilitas · ${doorTargets.length} pintu/gerbang`;
+        const hint = document.getElementById('digital-design-selection-hint');
+        if (hint) hint.textContent = total > 1 ? 'Desain diterapkan sekaligus ke semua objek pada kategori yang sesuai.' : 'Pilih desain atau putar ilustrasi.';
+        const title = document.getElementById('digital-design-title');
+        if (title) title.textContent = roomTargets.length && doorTargets.length ? 'Pilih desain objek' : (roomTargets.length ? 'Pilih desain ruangan / fasilitas' : 'Pilih desain pintu / gerbang');
+        if (designSubtitle) designSubtitle.textContent = total > 1 ? `Terapkan satu desain ke ${total} objek terpilih.` : 'Pilih ilustrasi yang sesuai dengan fungsi lokasi.';
+        if (designStatus) designStatus.textContent = 'Perubahan desain akan disimpan pada denah ini.';
+        renderDesignSelectedList();
+        if (designSearch) { designSearch.value = ''; filterDesignOptions(''); }
+        designModal.classList.remove('hidden');
+    }
+
+    function closeDesignModal() { designModal?.classList.add('hidden'); }
+    designTrigger?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); openDesignModal(); });
+    quickRotateLeft?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); rotateSelectedDesigns(-90); });
+    quickRotateRight?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); rotateSelectedDesigns(90); });
+    designLabelToggle?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); toggleSelectedRoomLabels(); });
+    designClose?.addEventListener('click', closeDesignModal);
+    designModal?.addEventListener('click', event => { if (event.target === designModal) closeDesignModal(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeDesignModal(); });
+
+    function getRoomDesignPayload(group, { design = null, assetId = null, rotateBy = null } = {}) {
+        const rect = group.querySelector(':scope > rect.digital-room-base-rect') || group.querySelector(':scope > rect');
+        if (!rect) throw new Error('Batas ruangan tidak ditemukan.');
+        const isLegacyRoom = group.classList.contains('legacy-room');
+        const elementId = group.dataset.elementId;
+        if (!isLegacyRoom && !elementId) throw new Error('ID elemen digital tidak ditemukan.');
+        const elementType = group.dataset.elementType || (group.classList.contains('saved-digital-room') || isLegacyRoom ? 'room' : 'facility');
+        let metadata = {};
+        try { metadata = JSON.parse(group.dataset.metadata || '{}') || {}; } catch (_) {}
+        if (design !== null) {
+            metadata.design = assetId ? 'default' : design;
+            if (assetId) metadata.design_asset_id = Number(assetId);
+            else delete metadata.design_asset_id;
+        }
+        if (rotateBy !== null) {
+            const current = Number(metadata.design_rotation || 0);
+            metadata.design_rotation = ((current + Number(rotateBy)) % 360 + 360) % 360;
+        }
+        return {
+            url: isLegacyRoom ? digitalElementCollectionUrl : `${digitalElementCollectionUrl}/${elementId}`,
+            method: isLegacyRoom ? 'POST' : 'PUT',
+            metadata,
+            payload: {
+                type: elementType,
+                room_id: group.dataset.roomId ? Number(group.dataset.roomId) : null,
+                floor: /(?:lantai\s*2|lt\.?\s*2|floor\s*2)/i.test(String(group.dataset.floor || '')) ? 'Lantai 2' : 'Lantai 1',
+                name: group.dataset.elementName || group.dataset.roomName || '',
+                x: Number(rect.getAttribute('x')),
+                y: Number(rect.getAttribute('y')),
+                width: Number(rect.getAttribute('width')),
+                height: Number(rect.getAttribute('height')),
+                metadata,
+            }
+        };
+    }
+
+    async function sendJson(url, method, payload) {
+        if (!url || /\/undefined(?:\?|$)/i.test(String(url))) {
+            throw new Error('URL penyimpanan tidak valid. ID data Door/Opening tidak ditemukan.');
+        }
+        const response = await fetch(url, {
+            method,
+            headers: {
+                'Content-Type': 'application/json', 'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+            },
+            body: JSON.stringify(payload)
+        });
+        const raw = await response.text();
+        let result = {};
+        try { result = raw ? JSON.parse(raw) : {}; }
+        catch (_) {
+            const routeError = raw.match(/The route [^<\n]+ could not be found/i)?.[0];
+            result.message = routeError || `Server mengembalikan respons non-JSON (${response.status}).`;
+        }
+        if (!response.ok || result.success === false) {
+            throw new Error(result.message || result.errors && Object.values(result.errors).flat().join(' ') || `Permintaan gagal (${response.status}).`);
+        }
+        return result;
+    }
+
+    function buildRoomDesignBatchTargets(entries) {
+        return entries.map(({ element }) => {
+            if (element.classList.contains('legacy-room')) {
+                const rect = element.querySelector(':scope > rect');
+                if (!rect || !element.dataset.roomId) {
+                    throw new Error('Salah satu Room lama tidak memiliki ID atau geometri yang valid.');
+                }
+                return {
+                    type: 'room',
+                    id: Number(element.dataset.roomId),
+                    x: Number(rect.getAttribute('x')),
+                    y: Number(rect.getAttribute('y')),
+                    width: Number(rect.getAttribute('width')),
+                    height: Number(rect.getAttribute('height')),
+                };
+            }
+            const id = Number(element.dataset.elementId);
+            if (!Number.isInteger(id) || id < 1) {
+                throw new Error(`ID MapElement untuk ${getDesignTargetName(element, 'room')} tidak valid.`);
+            }
+            return { type: 'map_element', id };
+        });
+    }
+
+    async function saveSelectedDesign(design, assetId = null) {
+        // Gunakan snapshot yang sama dengan daftar chip pada modal, agar target terakhir
+        // tidak berubah/terlewat akibat perubahan selection saat request berjalan.
+        const entries = getDesignTargetEntries('room').filter(({ element }) => element?.isConnected);
+        const targets = buildRoomDesignBatchTargets(entries);
+        if (!targets.length) return;
+        const buttons = Array.from(designModal?.querySelectorAll('[data-design-value], [data-custom-design-value]') || []);
+        buttons.forEach(button => { button.disabled = true; });
+        if (designStatus) designStatus.textContent = `Menerapkan desain ke ${targets.length} Room/fasilitas dalam satu transaksi...`;
+        try {
+            const result = await sendJson(designBatchUrl, 'PUT', {
+                targets,
+                design: assetId ? 'default' : design,
+                design_asset_id: assetId ? Number(assetId) : null,
+            });
+            if (Number(result.updated) !== targets.length || Number(result.received) !== targets.length) {
+                throw new Error(`Server hanya mengonfirmasi ${result.updated ?? 0} dari ${targets.length} objek. Tidak dilakukan reload otomatis.`);
+            }
+            const summary = `${result.updated}/${targets.length} desain berhasil diterapkan: ${(result.labels || []).join(', ')}.`;
+            if (designStatus) designStatus.textContent = summary;
+            status.textContent = summary;
+            window.location.reload();
+        } catch (error) {
+            const message = error.message || 'Gagal menerapkan desain ke semua Room.';
+            if (designStatus) designStatus.textContent = message;
+            status.textContent = message;
+            buttons.forEach(button => { button.disabled = false; });
+        }
+    }
+
+    function resolveDoorDesignUpdateUrl(group) {
+        const mapId = Number(group?.dataset.mapId || digitalMapId);
+        const recordId = Number(group?.dataset.recordId || group?.dataset.bulkId);
+        const sourceType = String(group?.dataset.bulkType || '').toLowerCase();
+        if (!Number.isInteger(mapId) || mapId < 1 || !Number.isInteger(recordId) || recordId < 1) {
+            throw new Error('ID denah atau ID data pintu/gerbang tidak terbaca. Pilih ulang objek pada kanvas.');
+        }
+        const explicitUrl = String(group?.dataset.designUpdateUrl || '').trim();
+        if (explicitUrl && !explicitUrl.includes('/undefined')) return explicitUrl;
+        if (sourceType === 'opening') return `/admin/maps/${mapId}/openings/${recordId}`;
+        if (sourceType === 'door') return `/admin/maps/${mapId}/doors/${recordId}/design`;
+        throw new Error(`Jenis data pintu tidak dikenali (${sourceType || 'kosong'}).`);
+    }
+
+    async function saveSelectedDoorDesign(design, assetId = null) {
+        const targets = [...getDesignTargets('door')];
+        if (!targets.length) return;
+        renderDesignSelectedList();
+        const buttons = Array.from(designModal?.querySelectorAll('[data-door-design-value], [data-door-custom-design-value]') || []);
+        buttons.forEach(button => { button.disabled = true; });
+        let succeeded = 0;
+        const failures = [];
+        const total = targets.length;
+
+        for (let index = 0; index < total; index++) {
+            const group = targets[index];
+            const label = getDesignTargetName(group, 'door', index);
+            if (designStatus) designStatus.textContent = `Menyimpan model ${index + 1}/${total}: ${label}...`;
+            try {
+                const updateUrl = resolveDoorDesignUpdateUrl(group);
+                const result = await sendJson(updateUrl, 'PUT', assetId
+                    ? { design_asset_id: Number(assetId), design: 'standard' }
+                    : { design_asset_id: null, design });
+                group.dataset.doorDesign = assetId ? 'standard' : design;
+                group.dataset.doorDesignAssetId = assetId ? String(assetId) : '';
+                group.classList.toggle('has-custom-door-art', Boolean(assetId));
+                succeeded++;
+            } catch (error) {
+                failures.push(`${label}: ${error.message || 'gagal disimpan'}`);
+            }
+        }
+        const summary = `${succeeded}/${total} model pintu berhasil diterapkan.`;
+        const detail = failures.length ? ` Gagal: ${failures.join(' | ')}` : '';
+        if (designStatus) designStatus.textContent = summary + detail;
+        status.textContent = summary + detail;
+        buttons.forEach(button => { button.disabled = false; });
+        if (succeeded > 0) {
+            if (failures.length) window.alert(`${summary}\n\n${failures.join('\n')}`);
+            window.location.reload();
+        }
+    }
+
+    function rotateCardinalSide(side, degrees) {
+        const order = ['top', 'right', 'bottom', 'left'];
+        const index = order.indexOf(String(side || 'top').toLowerCase());
+        if (index < 0) return side || 'top';
+        const steps = (Math.round(Number(degrees) / 90) % 4 + 4) % 4;
+        return order[(index + steps) % 4];
+    }
+
+    async function rotateDoorGeometry(group, degrees) {
+        const nx1 = Number(group.dataset.x1), ny1 = Number(group.dataset.y1);
+        const nx2 = Number(group.dataset.x2), ny2 = Number(group.dataset.y2);
+        if (![nx1, ny1, nx2, ny2].every(Number.isFinite)) throw new Error('Koordinat pintu tidak valid.');
+
+        // Geometri map menggunakan viewBox 1200 x 700. Rotasi harus dilakukan
+        // pada koordinat visual, bukan pada ruang 0..100 yang berbentuk persegi.
+        const scaleX = 12, scaleY = 7;
+        const x1 = nx1 * scaleX, y1 = ny1 * scaleY;
+        const x2 = nx2 * scaleX, y2 = ny2 * scaleY;
+        const centerX = (x1 + x2) / 2;
+        const centerY = (y1 + y2) / 2;
+        const radians = Number(degrees) * Math.PI / 180;
+        const dx = x2 - x1, dy = y2 - y1;
+        const rotatedX = dx * Math.cos(radians) - dy * Math.sin(radians);
+        const rotatedY = dx * Math.sin(radians) + dy * Math.cos(radians);
+        const next = {
+            x1: (centerX - rotatedX / 2) / scaleX,
+            y1: (centerY - rotatedY / 2) / scaleY,
+            x2: (centerX + rotatedX / 2) / scaleX,
+            y2: (centerY + rotatedY / 2) / scaleY,
+        };
+        if (Object.values(next).some(value => value < 0 || value > 100)) {
+            throw new Error('Rotasi membuat pintu keluar dari batas denah. Geser pintu sedikit ke dalam lalu coba lagi.');
+        }
+
+        const mapId = Number(group.dataset.mapId || digitalMapId);
+        const recordId = Number(group.dataset.recordId || group.dataset.bulkId);
+        const sourceType = String(group.dataset.bulkType || '').toLowerCase();
+        const updateUrl = sourceType === 'opening'
+            ? (group.dataset.updateUrl || `/admin/maps/${mapId}/openings/${recordId}`)
+            : sourceType === 'door'
+                ? (group.dataset.updateUrl || `/admin/maps/${mapId}/doors/${recordId}`)
+                : null;
+        if (!Number.isInteger(mapId) || mapId < 1 || !Number.isInteger(recordId) || recordId < 1 || !updateUrl || updateUrl.includes('/undefined')) {
+            throw new Error('URL penyimpanan koordinat pintu tidak valid. ID Door/Opening tidak ditemukan.');
+        }
+        const nextSide = rotateCardinalSide(group.dataset.side, degrees);
+        const payload = {
+            x1: Number(next.x1.toFixed(4)), y1: Number(next.y1.toFixed(4)),
+            x2: Number(next.x2.toFixed(4)), y2: Number(next.y2.toFixed(4)),
+            side: nextSide,
+            type: group.dataset.type || 'door',
+        };
+        if (sourceType === 'opening') payload.swing = group.dataset.swing || 'in';
+        await sendJson(updateUrl, 'PUT', payload);
+
+        group.dataset.x1 = payload.x1; group.dataset.y1 = payload.y1;
+        group.dataset.x2 = payload.x2; group.dataset.y2 = payload.y2;
+        group.dataset.side = nextSide;
+        paintDoorSymbol(group, payload.x1 * scaleX, payload.y1 * scaleY, payload.x2 * scaleX, payload.y2 * scaleY, nextSide, group.dataset.swing || 'in');
+    }
+
+    async function rotateSelectedDesigns(degrees) {
+        const roomEntries = getDesignTargetEntries('room').filter(({ element }) => element?.isConnected);
+        const doorTargets = getDesignTargets('door').filter(element => element?.isConnected);
+        const uniqueDoors = [...new Map(doorTargets.map(group => [designTargetKey(group), group])).values()];
+        const total = roomEntries.length + uniqueDoors.length;
+        if (!total) { status.textContent = 'Pilih ruangan atau pintu terlebih dahulu.'; return; }
+
+        const rotateButtons = [quickRotateLeft, quickRotateRight].filter(Boolean);
+        rotateButtons.forEach(button => { button.disabled = true; });
+        const failures = [];
+        let succeeded = 0;
+        const direction = Number(degrees) < 0 ? 'ke kiri' : 'ke kanan';
+        status.textContent = `Memutar ${total} objek 90° ${direction}...`;
+        if (designStatus) designStatus.textContent = status.textContent;
+
+        try {
+            if (roomEntries.length) {
+                try {
+                    const targets = buildRoomDesignBatchTargets(roomEntries);
+                    const result = await sendJson(designBatchUrl, 'PUT', { targets, rotation_delta: Number(degrees) });
+                    succeeded += Number(result.updated || 0);
+                    if (Number(result.updated) !== targets.length || Number(result.received) !== targets.length) {
+                        failures.push(`Room: server mengonfirmasi ${result.updated || 0} dari ${targets.length} objek.`);
+                    }
+                } catch (error) {
+                    failures.push(`Room: ${error.message || 'gagal diputar'}`);
+                }
+            }
+            for (let index = 0; index < uniqueDoors.length; index++) {
+                const group = uniqueDoors[index];
+                const label = getDesignTargetName(group, 'door', index);
+                try {
+                    await rotateDoorGeometry(group, degrees);
+                    succeeded++;
+                } catch (error) {
+                    failures.push(`${label}: ${error.message || 'gagal diputar'}`);
+                }
+            }
+
+            const summary = `${succeeded}/${total} objek berhasil diputar 90° ${direction}.`;
+            status.textContent = failures.length ? `${summary} ${failures.join(' | ')}` : summary;
+            if (designStatus) designStatus.textContent = status.textContent;
+            if (succeeded > 0 && failures.length === 0) window.location.reload();
+            else if (succeeded > 0 && failures.length > 0) {
+                window.alert(`${summary}\n\n${failures.join('\n')}`);
+                window.location.reload();
+            }
+        } finally {
+            rotateButtons.forEach(button => { button.disabled = false; });
+        }
+    }
+
+    async function toggleSelectedRoomLabels() {
+        const targets = [...new Map(getDesignTargets('room').map(group => [designTargetKey(group), group])).values()];
+        if (!targets.length) { status.textContent = 'Pilih satu atau beberapa Room/fasilitas terlebih dahulu.'; return; }
+        const anyVisible = targets.some(group => group.dataset.labelVisible !== '0');
+        const visible = !anyVisible;
+        const payloadTargets = targets.map(group => ({
+            type: group.classList.contains('legacy-room') ? 'room' : 'map_element',
+            id: Number(group.classList.contains('legacy-room') ? group.dataset.roomId : group.dataset.elementId),
+        }));
+        const invalid = payloadTargets.filter(target => !Number.isInteger(target.id) || target.id < 1);
+        if (invalid.length) { status.textContent = 'Ada Room terpilih tanpa ID database yang valid.'; return; }
+        if (designLabelToggle) designLabelToggle.disabled = true;
+        try {
+            const result = await sendJson(labelVisibilityUrl, 'PUT', { visible, targets: payloadTargets });
+            status.textContent = result.message || `${targets.length} label berhasil diperbarui.`;
+            window.location.reload();
+        } catch (error) {
+            status.textContent = error.message || 'Gagal mengubah visibilitas teks.';
+        } finally {
+            if (designLabelToggle) designLabelToggle.disabled = false;
+        }
+    }
+
+    function filterDesignOptions(query) {
+        const normalized = String(query || '').trim().toLocaleLowerCase('id');
+        let visible = 0;
+        designModal?.querySelectorAll('.digital-design-option').forEach(button => {
+            let ancestor = button.parentElement;
+            let hiddenByParent = false;
+            while (ancestor && ancestor !== designModal) {
+                if (ancestor.classList?.contains('hidden')) { hiddenByParent = true; break; }
+                ancestor = ancestor.parentElement;
+            }
+            const categoryVisible = !hiddenByParent;
+            const haystack = `${button.dataset.searchText || ''} ${button.textContent || ''}`.toLocaleLowerCase('id');
+            const matches = !normalized || haystack.includes(normalized);
+            button.classList.toggle('hidden', !matches || !categoryVisible);
+            if (matches && categoryVisible) visible++;
+        });
+        const empty = document.getElementById('digital-design-search-empty');
+        if (empty) empty.classList.toggle('hidden', visible > 0);
+    }
+    designSearch?.addEventListener('input', () => filterDesignOptions(designSearch.value));
+
+    designModal?.querySelectorAll('[data-design-value]').forEach(button => {
+        button.addEventListener('click', () => saveSelectedDesign(button.dataset.designValue));
+    });
+    designModal?.querySelectorAll('[data-door-design-value]').forEach(button => {
+        button.addEventListener('click', () => saveSelectedDoorDesign(button.dataset.doorDesignValue));
+    });
+    designModal?.querySelectorAll('[data-door-custom-design-value]').forEach(button => {
+        button.addEventListener('click', () => saveSelectedDoorDesign('standard', Number(button.dataset.doorCustomDesignValue)));
+    });
+    designModal?.querySelectorAll('[data-edit-design-id]').forEach(button => {
+        button.addEventListener('click', () => editUploadedDesign(button));
+    });
+
+    async function editUploadedDesign(editButton) {
+        const id = Number(editButton.dataset.editDesignId);
+        const category = editButton.dataset.editDesignCategory || 'room';
+        const card = editButton.closest('.digital-design-card');
+        const currentName = editButton.dataset.editDesignName || card?.querySelector('[data-design-name]')?.textContent || '';
+        if (!Number.isInteger(id) || id < 1) return;
+        const nextName = window.prompt('Nama desain:', currentName);
+        if (nextName === null) return;
+        const formData = new FormData();
+        formData.append('name', nextName.trim() || currentName);
+        const replaceImage = window.confirm('Ganti gambar desain juga?\n\nOK = pilih gambar baru\nCancel = hanya ubah nama');
+        if (replaceImage) {
+            const picker = document.createElement('input');
+            picker.type = 'file'; picker.accept = 'image/png,image/jpeg,image/webp';
+            const file = await new Promise(resolve => {
+                picker.addEventListener('change', () => resolve(picker.files?.[0] || null), { once: true });
+                picker.click();
+            });
+            if (!file) return;
+            if (file.size > 8 * 1024 * 1024) { window.alert('Ukuran gambar maksimal 8 MB.'); return; }
+            formData.append('design_file', file);
+        }
+        editButton.disabled = true;
+        try {
+            const response = await fetch(`${designManagementUrl}/${id}`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                body: (() => { formData.append('_method', 'PUT'); return formData; })(),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success || !result.design) throw new Error(result.message || 'Gagal memperbarui desain.');
+            if (card) {
+                const nameNode = card.querySelector('[data-design-name]');
+                if (nameNode) nameNode.textContent = result.design.name;
+                const imageNode = card.querySelector('img.preview');
+                if (imageNode && result.design.url) imageNode.src = result.design.url + (result.design.url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+                const applyButton = card.querySelector('[data-custom-design-value], [data-door-custom-design-value]');
+                if (applyButton) applyButton.dataset.searchText = `${result.design.name} ${category === 'door' ? 'pintu gerbang' : ''}`.toLocaleLowerCase('id');
+            }
+            editButton.dataset.editDesignName = result.design.name;
+            designSearch?.dispatchEvent(new Event('input'));
+            if (designStatus) designStatus.textContent = `Desain "${result.design.name}" berhasil diperbarui.`;
+        } catch (error) {
+            if (designStatus) designStatus.textContent = error.message || 'Gagal memperbarui desain.';
+        } finally {
+            editButton.disabled = false;
+        }
+    }
+
+    designModal?.querySelectorAll('[data-custom-design-value]').forEach(button => {
+        button.addEventListener('click', () => saveSelectedDesign('default', Number(button.dataset.customDesignValue)));
+    });
+
+    function addUploadedDesignCard(category, design, filename) {
+        const isDoor = category === 'door';
+        const gallery = document.getElementById(isDoor ? 'digital-door-custom-design-options' : 'digital-custom-design-options');
+        const empty = document.getElementById(isDoor ? 'digital-door-custom-design-empty' : 'digital-custom-design-empty');
+        empty?.remove();
+        if (!gallery) return;
+        const card = document.createElement('div');
+        card.className = 'digital-design-card';
+        card.dataset.designCardId = String(design.id);
+        const apply = document.createElement('button');
+        apply.type = 'button';
+        apply.className = `digital-design-option${isDoor ? ' digital-design-option-door' : ''}`;
+        if (isDoor) apply.dataset.doorCustomDesignValue = String(design.id);
+        else apply.dataset.customDesignValue = String(design.id);
+        apply.dataset.searchText = `${design.name || filename} ${isDoor ? 'pintu gerbang' : 'ruangan fasilitas'}`.toLocaleLowerCase('id');
+        const image = document.createElement('img');
+        image.className = 'preview object-contain bg-white'; image.src = design.url; image.alt = ''; image.loading = 'lazy';
+        const copy = document.createElement('span'); copy.className = 'min-w-0';
+        const title = document.createElement('strong'); title.className = 'block truncate text-xs'; title.dataset.designName = ''; title.textContent = design.name || filename;
+        const sub = document.createElement('small'); sub.className = 'block text-[10px] text-slate-500'; sub.textContent = isDoor ? 'Model pintu unggahan' : 'Desain unggahan';
+        copy.append(title, sub); apply.append(image, copy);
+        apply.addEventListener('click', () => isDoor
+            ? saveSelectedDoorDesign('standard', Number(design.id))
+            : saveSelectedDesign('default', Number(design.id)));
+        const edit = document.createElement('button');
+        edit.type = 'button'; edit.className = 'digital-design-edit'; edit.textContent = '✎';
+        edit.title = 'Edit nama atau gambar desain'; edit.dataset.editDesignId = String(design.id);
+        edit.dataset.editDesignCategory = category; edit.dataset.editDesignName = design.name || filename;
+        edit.addEventListener('click', () => editUploadedDesign(edit));
+        card.append(apply, edit); gallery.prepend(card);
+    }
+
+    async function uploadDesignFiles(input, category, endpoint, statusElement) {
+        const files = Array.from(input?.files || []);
+        if (!files.length) return;
+        let uploaded = 0;
+        const failures = [];
+
+        for (const file of files) {
+            if (file.size > 8 * 1024 * 1024) {
+                failures.push(`${file.name}: ukuran lebih dari 8 MB`);
+                continue;
+            }
+            if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+                failures.push(`${file.name}: format harus PNG/JPG/WEBP`);
+                continue;
+            }
+            const formData = new FormData();
+            formData.append('design_file', file);
+            formData.append('name', file.name.replace(/\.[^.]+$/, ''));
+            if (statusElement) statusElement.textContent = `Mengunggah ${uploaded + 1}/${files.length}: ${file.name}`;
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                    body: formData,
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.success || !result.design?.id) {
+                    throw new Error(result.message || `Gagal mengunggah ${file.name}.`);
+                }
+                addUploadedDesignCard(category, result.design, file.name);
+                uploaded++;
+            } catch (error) {
+                failures.push(`${file.name}: ${error.message || 'gagal diunggah'}`);
+            }
+        }
+        input.value = '';
+        filterDesignOptions(designSearch?.value || '');
+        if (statusElement) {
+            const summary = `${uploaded} desain berhasil diunggah.`;
+            statusElement.textContent = failures.length ? `${summary} ${failures.join(' · ')}` : summary;
+        }
+    }
+
+    function bindDesignUpload(dropzoneId, inputId, category, endpoint, statusId) {
+        const dropzone = document.getElementById(dropzoneId);
+        const input = document.getElementById(inputId);
+        const statusElement = document.getElementById(statusId);
+        if (!dropzone || !input) return;
+
+        ['dragenter', 'dragover'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+            event.preventDefault();
+            event.stopPropagation();
+            dropzone.classList.add('border-indigo-400', 'bg-indigo-50');
+        }));
+        ['dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, event => {
+            event.preventDefault();
+            event.stopPropagation();
+            dropzone.classList.remove('border-indigo-400', 'bg-indigo-50');
+        }));
+        dropzone.addEventListener('drop', event => {
+            const dropped = Array.from(event.dataTransfer?.files || [])
+                .filter(file => ['image/png', 'image/jpeg', 'image/webp'].includes(file.type));
+            if (!dropped.length) {
+                if (statusElement) statusElement.textContent = 'Gunakan gambar PNG, JPG, atau WEBP.';
+                return;
+            }
+            const transfer = new DataTransfer();
+            dropped.forEach(file => transfer.items.add(file));
+            input.files = transfer.files;
+            uploadDesignFiles(input, category, endpoint, statusElement);
+        });
+        input.addEventListener('change', () => uploadDesignFiles(input, category, endpoint, statusElement));
+    }
+
+    bindDesignUpload('digital-design-dropzone', 'digital-design-upload', 'room', designUploadUrl, 'digital-design-upload-status');
+    bindDesignUpload('digital-door-design-dropzone', 'digital-door-design-upload', 'door', doorDesignUploadUrl, 'digital-door-design-upload-status');
+
+    // Restore the palette shortcut next to the last selected object after viewport changes.
+    mapContainer?.addEventListener('scroll', () => {
+        if (designLastAnchor && !designActions?.classList.contains('hidden')) positionDesignTrigger(designLastAnchor);
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+        if (designLastAnchor && !designActions?.classList.contains('hidden')) positionDesignTrigger(designLastAnchor);
+    });
+
+    // Background image upload mendukung klik maupun drag-and-drop.
+    const backgroundDropzone = document.getElementById('background-dropzone');
+    const backgroundInput = document.getElementById('digital-background-image');
+    const backgroundPreview = document.getElementById('background-dropzone-preview');
+    const backgroundTitle = document.getElementById('background-dropzone-title');
+    const backgroundHelp = document.getElementById('background-dropzone-help');
+    let backgroundPreviewUrl = null;
+    function acceptBackgroundFile(file) {
+        if (!file) return false;
+        const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!validTypes.includes(file.type)) {
+            if (backgroundHelp) backgroundHelp.textContent = 'Format tidak didukung. Gunakan JPG, PNG, atau WEBP.';
+            return false;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            if (backgroundHelp) backgroundHelp.textContent = 'Ukuran file melebihi 8 MB.';
+            return false;
+        }
+        if (backgroundPreviewUrl) URL.revokeObjectURL(backgroundPreviewUrl);
+        backgroundPreviewUrl = URL.createObjectURL(file);
+        if (backgroundPreview) backgroundPreview.src = backgroundPreviewUrl;
+        backgroundDropzone?.classList.add('has-preview');
+        if (backgroundTitle) backgroundTitle.textContent = file.name;
+        if (backgroundHelp) backgroundHelp.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB · siap diunggah`;
+        return true;
+    }
+    const backgroundForm = document.getElementById('digital-background-form');
+    const backgroundStyleSelect = document.getElementById('digital-background-style');
+    const removeBackgroundButton = document.getElementById('remove-background-image');
+    const backgroundBaseRect = document.getElementById('digital-canvas-background-base');
+    const backgroundGridRect = document.getElementById('digital-canvas-background-grid');
+    const backgroundImageLayer = document.getElementById('digital-canvas-background-image');
+    const backgroundMinorPath = document.getElementById('digital-minor-grid-path');
+    const backgroundMajorPath = document.getElementById('digital-major-grid-path');
+    const backgroundThemes = {
+        'soft-grid': { base: '#f8fafc', minor: '#e7edf5', major: '#d9e2ee', grid: true },
+        'plain': { base: '#ffffff', minor: '#e7edf5', major: '#d9e2ee', grid: false },
+        'blueprint': { base: '#edf4ff', minor: '#d9e6f8', major: '#c6d8f0', grid: true },
+        'paper': { base: '#fbf7ef', minor: '#eee6d8', major: '#e4dac9', grid: true },
+        'image': { base: '#f8fafc', minor: '#e7edf5', major: '#d9e2ee', grid: false },
+    };
+    function previewBackgroundStyle(style) {
+        const theme = backgroundThemes[style] || backgroundThemes['soft-grid'];
+        if (backgroundBaseRect) backgroundBaseRect.setAttribute('fill', theme.base);
+        if (backgroundGridRect) backgroundGridRect.style.display = theme.grid ? '' : 'none';
+        if (backgroundImageLayer) backgroundImageLayer.style.display = style === 'image' ? '' : 'none';
+        if (backgroundMinorPath) backgroundMinorPath.setAttribute('stroke', theme.minor);
+        if (backgroundMajorPath) backgroundMajorPath.setAttribute('stroke', theme.major);
+        mapContainer?.setAttribute('data-background-style', style);
+    }
+    backgroundStyleSelect?.addEventListener('change', () => {
+        previewBackgroundStyle(backgroundStyleSelect.value);
+        backgroundForm?.requestSubmit();
+    });
+    previewBackgroundStyle(backgroundStyleSelect?.value || 'soft-grid');
+    backgroundInput?.addEventListener('change', () => {
+        const file = backgroundInput.files?.[0];
+        if (!acceptBackgroundFile(file)) return;
+        if (backgroundStyleSelect) backgroundStyleSelect.value = 'image';
+        backgroundForm?.requestSubmit();
+    });
+    removeBackgroundButton?.addEventListener('click', event => {
+        if (!window.confirm('Hapus gambar latar yang diunggah? Gaya latar akan kembali ke grid lembut bila gambar sedang digunakan.')) {
+            event.preventDefault();
+            return;
+        }
+        if (backgroundStyleSelect?.value === 'image') backgroundStyleSelect.value = 'soft-grid';
+    });
+    ['dragenter', 'dragover'].forEach(type => backgroundDropzone?.addEventListener(type, event => {
+        event.preventDefault(); event.stopPropagation(); backgroundDropzone.classList.add('is-dragover');
+    }));
+    ['dragleave', 'dragend'].forEach(type => backgroundDropzone?.addEventListener(type, event => {
+        event.preventDefault(); event.stopPropagation(); backgroundDropzone.classList.remove('is-dragover');
+    }));
+    backgroundDropzone?.addEventListener('drop', event => {
+        event.preventDefault(); event.stopPropagation(); backgroundDropzone.classList.remove('is-dragover');
+        const file = event.dataTransfer?.files?.[0];
+        if (!file || !acceptBackgroundFile(file)) return;
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        backgroundInput.files = transfer.files;
+        backgroundInput.dispatchEvent(new Event('change', { bubbles: true }));
     });
 
 </script>

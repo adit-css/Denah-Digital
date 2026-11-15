@@ -21,6 +21,8 @@ class Opening extends Model
         'confidence',
         'reason',
         'ai_batch_id',
+        'design',
+        'design_asset_id',
     ];
 
     protected function casts(): array

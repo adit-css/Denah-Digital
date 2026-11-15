@@ -34,7 +34,15 @@ class DigitalMapElementController extends Controller
             'z_index' => 'nullable|integer',
 
             'metadata' => 'nullable|array',
+            'metadata.design' => 'nullable|string|in:default,basketball,field,wc,padmasana,tugu,parking,garden,canteen,classroom,aula,laboratory,computer-lab,library,office,prayer-room,storage,clinic,meeting-room,music-room,badminton-court,volleyball-court,futsal-court,science-lab,language-lab,auditorium,security-post,canteen-kitchen,bicycle-parking,workshop,lobby,cooperative,reception,canteen-seating,science-storage,changing-room,playground,amphitheater,toilet-public,classroom-exam,canteen-counter,motorcycle-parking,garden-courtyard,reading-lounge,science-practical,school-gate,flag-field,staff-room,toilet-accessible,chemistry-lab,biology-lab,classroom-u-shape,canteen-kiosk,bus-parking,tropical-garden,school-entrance,flag-ceremony,multipurpose-hall,first-aid-room,library-study,art-room,drama-room,teacher-meeting,toilet-stall,garden-pond,bike-shelter,bus-stop,basketball-training,ceremony-stage,prayer-wash,library-study,art-room,drama-room,teacher-meeting,toilet-stall,garden-pond,bike-shelter,bus-stop,basketball-training,ceremony-stage,prayer-wash',
+            'metadata.design_asset_id' => 'nullable|integer|exists:digital_map_designs,id',
+            'metadata.design_rotation' => 'nullable|numeric|between:-360,360',
         ]);
+
+        $designAssetId = data_get($validated, 'metadata.design_asset_id');
+        if ($designAssetId && !$map->digitalDesigns()->whereKey($designAssetId)->exists()) {
+            return response()->json(['message' => 'Desain unggahan tidak termasuk dalam denah ini.'], 422);
+        }
 
         // Validasi Wall
         if ($validated['type'] === 'wall') {
@@ -148,7 +156,15 @@ class DigitalMapElementController extends Controller
             'z_index' => 'nullable|integer',
 
             'metadata' => 'nullable|array',
+            'metadata.design' => 'nullable|string|in:default,basketball,field,wc,padmasana,tugu,parking,garden,canteen,classroom,aula,laboratory,computer-lab,library,office,prayer-room,storage,clinic,meeting-room,music-room,badminton-court,volleyball-court,futsal-court,science-lab,language-lab,auditorium,security-post,canteen-kitchen,bicycle-parking,workshop,lobby,cooperative,reception,canteen-seating,science-storage,changing-room,playground,amphitheater,toilet-public,classroom-exam,canteen-counter,motorcycle-parking,garden-courtyard,reading-lounge,science-practical,school-gate,flag-field,staff-room,toilet-accessible,chemistry-lab,biology-lab,classroom-u-shape,canteen-kiosk,bus-parking,tropical-garden,school-entrance,flag-ceremony,multipurpose-hall,first-aid-room,library-study,art-room,drama-room,teacher-meeting,toilet-stall,garden-pond,bike-shelter,bus-stop,basketball-training,ceremony-stage,prayer-wash,library-study,art-room,drama-room,teacher-meeting,toilet-stall,garden-pond,bike-shelter,bus-stop,basketball-training,ceremony-stage,prayer-wash',
+            'metadata.design_asset_id' => 'nullable|integer|exists:digital_map_designs,id',
+            'metadata.design_rotation' => 'nullable|numeric|between:-360,360',
         ]);
+
+        $designAssetId = data_get($validated, 'metadata.design_asset_id');
+        if ($designAssetId && !$map->digitalDesigns()->whereKey($designAssetId)->exists()) {
+            return response()->json(['message' => 'Desain unggahan tidak termasuk dalam denah ini.'], 422);
+        }
 
         // Pastikan Room yang dipilih milik map ini
         $room = null;

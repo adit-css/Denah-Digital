@@ -36,6 +36,7 @@ class DigitalMapDesignController extends Controller
             'name' => trim($validated['name'] ?? '') ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
             'path' => $path,
             'mime_type' => $file->getMimeType() ?: 'image/png',
+            'settings' => ['scale' => 1, 'offset_x' => 0, 'offset_y' => 0, 'rotation' => 0, 'opacity' => 1, 'fit' => 'cover'],
         ]);
 
         return response()->json([
@@ -46,6 +47,7 @@ class DigitalMapDesignController extends Controller
                 'name' => $design->name,
                 'url' => Storage::disk('public')->url($design->path),
                 'mime_type' => $design->mime_type,
+                'settings' => $design->settings ?? ['scale' => 1, 'offset_x' => 0, 'offset_y' => 0, 'rotation' => 0, 'opacity' => 1, 'fit' => 'cover'],
             ],
         ], 201);
     }
@@ -56,8 +58,24 @@ class DigitalMapDesignController extends Controller
      */
     public function apply(Request $request, Map $map): JsonResponse
     {
+        $builtinDesignKeys = [
+            'basketball', 'field', 'wc', 'padmasana', 'tugu', 'parking', 'garden', 'canteen', 'classroom',
+            'aula', 'laboratory', 'computer-lab', 'library', 'office', 'prayer-room', 'storage', 'clinic',
+            'meeting-room', 'music-room', 'badminton-court', 'volleyball-court', 'futsal-court', 'science-lab',
+            'language-lab', 'auditorium', 'security-post', 'canteen-kitchen', 'bicycle-parking', 'workshop',
+            'lobby', 'cooperative', 'reception', 'canteen-seating', 'science-storage', 'changing-room',
+            'playground', 'amphitheater', 'toilet-public', 'classroom-exam', 'canteen-counter',
+            'motorcycle-parking', 'garden-courtyard', 'reading-lounge', 'science-practical', 'school-gate',
+            'flag-field', 'staff-room', 'toilet-accessible', 'chemistry-lab', 'biology-lab', 'classroom-u-shape',
+            'canteen-kiosk', 'bus-parking', 'tropical-garden', 'school-entrance', 'flag-ceremony',
+            'multipurpose-hall', 'first-aid-room', 'library-study', 'art-room', 'drama-room', 'teacher-meeting',
+            'toilet-stall', 'garden-pond', 'bike-shelter', 'bus-stop', 'basketball-training', 'ceremony-stage',
+            'prayer-wash',
+        ];
+
         $validated = $request->validate([
-            'targets' => ['required', 'array', 'min:1', 'max:100'],
+            'builtin_design_key' => ['sometimes', 'required', 'string', 'in:' . implode(',', $builtinDesignKeys)],
+            'targets' => ['required_without:builtin_design_key', 'array', 'min:1', 'max:100'],
             'targets.*.type' => ['required', 'in:room,map_element'],
             'targets.*.id' => ['required', 'integer', 'min:1'],
             'targets.*.x' => ['nullable', 'numeric', 'min:0', 'max:1200'],
@@ -67,11 +85,56 @@ class DigitalMapDesignController extends Controller
             'design' => ['sometimes', 'string', 'max:100'],
             'design_asset_id' => ['sometimes', 'nullable', 'integer'],
             'rotation_delta' => ['sometimes', 'numeric', 'between:-360,360'],
+            'design_transform' => ['sometimes', 'array'],
+            'design_transform.scale' => ['required_with:design_transform', 'numeric', 'between:0.5,5'],
+            'design_transform.offset_x' => ['required_with:design_transform', 'numeric', 'between:-100,100'],
+            'design_transform.offset_y' => ['required_with:design_transform', 'numeric', 'between:-100,100'],
+            'design_transform.opacity' => ['required_with:design_transform', 'numeric', 'between:0.15,1'],
+            'design_transform.fit' => ['required_with:design_transform', 'in:cover,contain,stretch'],
+            'design_transform.rotation' => ['required_with:design_transform', 'numeric', 'between:0,360'],
         ]);
+
+        // Desain bawaan adalah template bersama untuk satu denah, bukan crop
+        // milik Room tertentu. Pengaturannya disimpan pada kolom JSON Map.
+        if (array_key_exists('builtin_design_key', $validated)) {
+            if (!isset($validated['design_transform'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pengaturan tampilan desain bawaan tidak dikirim.',
+                ], 422);
+            }
+
+            $settings = $validated['design_transform'];
+            $mapSettings = is_array($map->digital_design_settings) ? $map->digital_design_settings : [];
+            $mapSettings[$validated['builtin_design_key']] = [
+                'scale' => (float) $settings['scale'],
+                'offset_x' => (float) $settings['offset_x'],
+                'offset_y' => (float) $settings['offset_y'],
+                'rotation' => (float) $settings['rotation'],
+                'opacity' => (float) $settings['opacity'],
+                'fit' => $settings['fit'],
+            ];
+
+            $map->digital_design_settings = $mapSettings;
+            $map->save();
+            $map->refresh();
+            $saved = data_get($map->digital_design_settings, $validated['builtin_design_key'], []);
+
+            return response()->json([
+                'success' => true,
+                'scope' => 'map_builtin_design',
+                'design_key' => $validated['builtin_design_key'],
+                'updated' => 1,
+                'received' => 1,
+                'settings' => $saved,
+                'message' => 'Pengaturan desain bawaan tersimpan untuk seluruh Room pada denah ini yang memakai desain tersebut.',
+            ]);
+        }
 
         if (!array_key_exists('design', $validated)
             && !array_key_exists('design_asset_id', $validated)
-            && !array_key_exists('rotation_delta', $validated)) {
+            && !array_key_exists('rotation_delta', $validated)
+            && !array_key_exists('design_transform', $validated)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak ada perubahan desain atau rotasi yang diminta.',
@@ -201,6 +264,17 @@ class DigitalMapDesignController extends Controller
                     $current = (float) ($metadata['design_rotation'] ?? 0);
                     $metadata['design_rotation'] = fmod($current + (float) $validated['rotation_delta'] + 360, 360);
                 }
+                if (array_key_exists('design_transform', $validated)) {
+                    $transform = $validated['design_transform'];
+                    $metadata['design_scale'] = (float) $transform['scale'];
+                    $metadata['design_offset_x'] = (float) $transform['offset_x'];
+                    $metadata['design_offset_y'] = (float) $transform['offset_y'];
+                    $metadata['design_opacity'] = (float) $transform['opacity'];
+                    $metadata['design_fit'] = $transform['fit'];
+                    if (array_key_exists('rotation', $transform)) {
+                        $metadata['design_rotation'] = (float) $transform['rotation'];
+                    }
+                }
 
                 $element->metadata = $metadata;
                 $element->save();
@@ -227,6 +301,13 @@ class DigitalMapDesignController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'design_file' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:8192'],
+            'settings' => ['sometimes', 'array'],
+            'settings.scale' => ['required_with:settings', 'numeric', 'between:0.5,5'],
+            'settings.offset_x' => ['required_with:settings', 'numeric', 'between:-100,100'],
+            'settings.offset_y' => ['required_with:settings', 'numeric', 'between:-100,100'],
+            'settings.rotation' => ['required_with:settings', 'numeric', 'between:0,360'],
+            'settings.opacity' => ['required_with:settings', 'numeric', 'between:0.15,1'],
+            'settings.fit' => ['required_with:settings', 'in:cover,contain,stretch'],
         ]);
 
         $oldPath = $design->path;
@@ -240,7 +321,12 @@ class DigitalMapDesignController extends Controller
         }
 
         $design->name = trim($validated['name']);
+        if (array_key_exists('settings', $validated)) {
+            $design->settings = $validated['settings'];
+        }
         $design->save();
+        $design->refresh();
+        $savedSettings = is_array($design->settings) ? $design->settings : [];
 
         if ($request->hasFile('design_file') && $oldPath && $oldPath !== $design->path) {
             Storage::disk('public')->delete($oldPath);
@@ -255,6 +341,7 @@ class DigitalMapDesignController extends Controller
                 'url' => Storage::disk('public')->url($design->path),
                 'mime_type' => $design->mime_type,
                 'category' => $design->category ?? 'room',
+                'settings' => array_replace(['scale' => 1, 'offset_x' => 0, 'offset_y' => 0, 'rotation' => 0, 'opacity' => 1, 'fit' => 'cover'], $savedSettings),
             ],
         ]);
     }

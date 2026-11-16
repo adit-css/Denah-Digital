@@ -254,18 +254,42 @@
         .digital-design-option .digital-room-design-art { display:block; width:74px; height:56px; flex:0 0 74px; opacity:1; border:1px solid rgba(15,23,42,.12); border-radius:8px; background:#f8fafc; }
         .digital-design-default-preview { display:grid; place-items:center; color:#2563eb; font-weight:900; font-size:15px; background:linear-gradient(135deg,#eff6ff,#dbeafe); }
         .digital-design-option:focus-visible { outline:3px solid rgba(59,130,246,.25); outline-offset:2px; }
-        .digital-design-card { position:relative; min-width:0; }
+        .digital-design-card, .digital-design-builtin-card { position:relative; min-width:0; }
+        .digital-design-builtin-card > .digital-design-option { width:100%; min-height:74px; padding-right:36px; }
         .digital-design-card > .digital-design-option { width:100%; min-height:74px; padding-right:36px; }
         .digital-design-edit { position:absolute; right:6px; top:6px; z-index:2; display:grid; place-items:center; width:26px; height:26px; border:1px solid #dbe4ef; border-radius:8px; background:#fff; color:#52647c; font-size:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,.08); }
         .digital-design-edit:hover { color:#1d4ed8; border-color:#93c5fd; background:#eff6ff; }
         .digital-design-card .digital-design-option.is-applied { border-color:#2563eb; background:#eff6ff; }
-        .digital-design-edit-modal { position:fixed; inset:0; z-index:95; display:grid; place-items:center; padding:18px; background:rgba(15,23,42,.58); }
+        .digital-design-edit-modal { position:fixed; inset:0; z-index:95; display:grid; place-items:center; padding:18px; background:rgba(15,23,42,.66); }
         .digital-design-edit-modal.hidden { display:none !important; }
-        .digital-design-edit-dialog { width:min(480px,100%); padding:20px; border:1px solid #e2e8f0; border-radius:18px; background:#fff; box-shadow:0 24px 70px rgba(15,23,42,.28); }
-        .digital-design-edit-preview { display:grid; place-items:center; width:100%; height:160px; overflow:hidden; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
-        .digital-design-edit-preview img { max-width:100%; max-height:100%; object-fit:contain; }
-        .digital-design-edit-file { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px dashed #b9c9dc; border-radius:10px; background:#f8fbff; color:#38516f; cursor:pointer; }
+        .digital-design-edit-dialog { display:flex; flex-direction:column; width:min(1120px,100%); max-height:min(94vh,940px); overflow:hidden; border:1px solid #dbe5f1; border-radius:20px; background:#fff; box-shadow:0 28px 90px rgba(15,23,42,.36); }
+        .digital-design-editor-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:17px 22px; border-bottom:1px solid #e5edf6; background:#fff; }
+        .digital-design-edit-close { flex:0 0 38px; width:38px; height:38px; display:grid; place-items:center; border:1px solid #dbe4ef; border-radius:10px; background:#fff; color:#475569; font-size:24px; line-height:1; cursor:pointer; }
+        .digital-design-edit-close:hover { background:#f1f5f9; }
+        .digital-design-editor-body { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,.8fr); gap:18px; min-height:0; overflow:auto; padding:18px 22px; }
+        .digital-design-editor-workspace { min-width:0; }
+        .digital-design-canvas-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:9px; color:#51657f; font-size:11px; }
+        .digital-design-canvas-toolbar strong { color:#1e293b; }
+        #digital-design-edit-zoom-label { color:#1d4ed8; font-weight:800; font-variant-numeric:tabular-nums; }
+        .digital-design-edit-canvas { position:relative; width:100%; aspect-ratio: 4 / 3; max-height: min(58vh,620px); margin-inline:auto; overflow:hidden; border:1px solid #cbd8e8; border-radius:15px; background-color:#f3f6fb; background-image:linear-gradient(45deg,#e8eef6 25%,transparent 25%),linear-gradient(-45deg,#e8eef6 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e8eef6 75%),linear-gradient(-45deg,transparent 75%,#e8eef6 75%); background-size:24px 24px; background-position:0 0,0 12px,12px -12px,-12px 0; cursor:grab; touch-action:none; }
+        .digital-design-edit-canvas.is-dragging { cursor:grabbing; }
+        .digital-design-edit-preview-svg { position:absolute; inset:0; display:block; width:100%; height:100%; overflow:hidden; pointer-events:none; }
+        #digital-design-edit-preview-image { user-select:none; pointer-events:none; }
+        .digital-design-edit-canvas::after { content:"Batas tampilan Room"; position:absolute; left:9px; bottom:8px; z-index:2; padding:4px 7px; border-radius:6px; background:rgba(15,23,42,.68); color:#fff; font-size:10px; pointer-events:none; }
+        .digital-design-canvas-guide { position:absolute; inset:0; border:1px solid rgba(255,255,255,.75); background:linear-gradient(to right, transparent 33.1%, rgba(255,255,255,.42) 33.25%, transparent 33.4%, transparent 66.5%, rgba(255,255,255,.42) 66.65%, transparent 66.8%),linear-gradient(to bottom, transparent 33.1%, rgba(255,255,255,.42) 33.25%, transparent 33.4%, transparent 66.5%, rgba(255,255,255,.42) 66.65%, transparent 66.8%); box-shadow:inset 0 0 0 1px rgba(15,23,42,.08); pointer-events:none; }
+        .digital-design-edit-settings { display:grid; align-content:start; gap:13px; min-width:0; padding:14px; border:1px solid #e1e9f3; border-radius:14px; background:#f8fbff; }
+        .digital-design-edit-file { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px dashed #b9c9dc; border-radius:10px; background:#fff; color:#38516f; cursor:pointer; }
         .digital-design-edit-file:hover { border-color:#60a5fa; background:#eff6ff; }
+        .digital-design-edit-control { display:grid; gap:6px; min-width:0; color:#405773; font-size:11px; font-weight:700; }
+        .digital-design-edit-control > span { display:flex; justify-content:space-between; gap:8px; }
+        .digital-design-edit-control output { color:#1d4ed8; font-variant-numeric:tabular-nums; }
+        .digital-design-edit-control input[type=range] { width:100%; accent-color:#2563eb; }
+        .digital-design-edit-settings select { font-weight:600; }
+        .digital-design-edit-reset-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:10px; border-top:1px solid #e1e9f3; }
+        .digital-design-edit-reset { border:1px solid #cbd8e8; border-radius:8px; background:#fff; padding:7px 10px; color:#3b526f; font-size:11px; font-weight:750; cursor:pointer; }
+        .digital-design-edit-reset:hover { background:#eff6ff; border-color:#93c5fd; }
+        .digital-design-editor-footer { display:flex; justify-content:flex-end; gap:8px; padding:13px 22px; border-top:1px solid #e5edf6; background:#fff; }
+        @media(max-width:760px) { .digital-design-editor-body { grid-template-columns:1fr; padding:14px; } .digital-design-edit-canvas { max-height:42vh; } .digital-design-editor-header,.digital-design-editor-footer { padding-left:14px; padding-right:14px; } }
 
         .digital-design-option { min-height: 78px; padding: 9px; align-items: center; }
         .digital-design-option strong { font-size: 12px; }
@@ -878,7 +902,7 @@
                                     class="saved-digital-room digital-room-element digital-designable-element bulk-map-selectable"
                                     data-element-type="room"
                                     data-element-name="{{ $element->name }}"
-                                    data-metadata="{{ e(json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP)) }}"
+                                    data-metadata="{{ json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}"
                                     data-bulk-type="map_element"
                                     data-bulk-id="{{ $element->id }}"
                                     data-element-id="{{ $element->id }}"
@@ -902,7 +926,7 @@
                                     />
                                     <?php $roomDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id')); ?>
                                     <?php if ($roomDesignAsset): ?>
-                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $roomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'room-' . $element->id])
+                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $roomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'room-' . $element->id])
                                     <?php else: ?>
                                         @include('admin.digital-map.partials.design-art', [
                                             'design' => data_get($element->metadata, 'design', 'default'),
@@ -911,6 +935,11 @@
                                             'width' => $element->width ?? 100,
                                             'height' => $element->height ?? 60,
                                             'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                            'scale' => data_get($element->metadata, 'design_scale', 1),
+                                            'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
+                                            'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
+                                            'opacity' => data_get($element->metadata, 'design_opacity', 1),
+                                            'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
                                             'elementId' => $element->id,
                                         ])
                                     <?php endif; ?>
@@ -1003,7 +1032,7 @@
                                    <?php if ($element->type === 'facility'): ?>
                                        data-element-id="{{ $element->id }}" data-element-type="facility" data-bulk-type="map_element" data-bulk-id="{{ $element->id }}"
                                        data-element-name="{{ $displayName }}"
-                                       data-metadata="{{ e(json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP)) }}"
+                                       data-metadata="{{ json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}"
                                    <?php endif; ?>
                                 >
                                     <?php if ($element->type !== 'label'): ?>
@@ -1017,7 +1046,7 @@
                                     <?php if ($element->type === 'facility'): ?>
                                         <?php $facilityDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id')); ?>
                                         <?php if ($facilityDesignAsset): ?>
-                                            @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $facilityDesignAsset, 'x' => $element->x, 'y' => $element->y, 'width' => $element->width ?? 80, 'height' => $element->height ?? 40, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'facility-' . $element->id])
+                                            @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $facilityDesignAsset, 'x' => $element->x, 'y' => $element->y, 'width' => $element->width ?? 80, 'height' => $element->height ?? 40, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'facility-' . $element->id])
                                         <?php else: ?>
                                             @include('admin.digital-map.partials.design-art', [
                                                 'design' => data_get($element->metadata, 'design', 'default'),
@@ -1026,6 +1055,11 @@
                                                 'width' => $element->width ?? 80,
                                                 'height' => $element->height ?? 40,
                                                 'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                                'scale' => data_get($element->metadata, 'design_scale', 1),
+                                                'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
+                                                'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
+                                                'opacity' => data_get($element->metadata, 'design_opacity', 1),
+                                                'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
                                                 'elementId' => $element->id,
                                             ])
                                         <?php endif; ?>
@@ -1150,11 +1184,20 @@
                                                 $openingImageWidth = max(16, min(42, hypot($openingX2 - $openingX1, $openingY2 - $openingY1) * 0.9));
                                                 $openingImageHeight = 18;
                                                 $openingImageAngle = rad2deg(atan2($openingY2 - $openingY1, $openingX2 - $openingX1));
+                                $openingAssetSettings = is_array($openingDesignAsset->settings ?? null) ? $openingDesignAsset->settings : [];
+                                $openingAssetScale = max(0.5, min(3, (float) ($openingAssetSettings['scale'] ?? 1)));
+                                $openingAssetOffsetX = max(-40, min(40, (float) ($openingAssetSettings['offset_x'] ?? 0)));
+                                $openingAssetOffsetY = max(-40, min(40, (float) ($openingAssetSettings['offset_y'] ?? 0)));
+                                $openingAssetRotation = (float) ($openingAssetSettings['rotation'] ?? 0);
+                                $openingAssetOpacity = max(0.15, min(1, (float) ($openingAssetSettings['opacity'] ?? 1)));
+                                $openingAssetFit = in_array(($openingAssetSettings['fit'] ?? 'cover'), ['cover', 'contain', 'stretch'], true) ? ($openingAssetSettings['fit'] ?? 'cover') : 'cover';
+                                $openingAssetPreserve = $openingAssetFit === 'contain' ? 'xMidYMid meet' : ($openingAssetFit === 'stretch' ? 'none' : 'xMidYMid slice');
+                                $openingAssetTransform = 'translate(' . (($openingImageWidth * $openingAssetOffsetX) / 100) . ' ' . (($openingImageHeight * $openingAssetOffsetY) / 100) . ') translate(' . $openingMidX . ' ' . $openingMidY . ') rotate(' . ($openingImageAngle + $openingAssetRotation) . ') scale(' . $openingAssetScale . ') translate(-' . $openingMidX . ' -' . $openingMidY . ')';
                                             ?>
                                             <image class="map-door-custom-art" href="{{ asset('storage/' . $openingDesignAsset->path) }}"
                                                 x="{{ $openingMidX - ($openingImageWidth / 2) }}" y="{{ $openingMidY - ($openingImageHeight / 2) }}"
-                                                width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="xMidYMid meet"
-                                                transform="rotate({{ $openingImageAngle }} {{ $openingMidX }} {{ $openingMidY }})" />
+                                                width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="{{ $openingAssetPreserve }}"
+                                                opacity="{{ $openingAssetOpacity }}" transform="{{ $openingAssetTransform }}" />
                                         <?php endif; ?>
                                         <line class="map-door-gap" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
                                         <path class="map-door-arc" d="{{ $doorArc }}" />
@@ -1243,6 +1286,15 @@
                                 $doorCustomImageWidth = max(16, min(42, $doorLength * 0.9));
                                 $doorCustomImageHeight = 18;
                                 $doorCustomImageAngle = rad2deg(atan2($doorDy, $doorDx));
+                                $doorAssetSettings = is_array($doorDesignAsset->settings ?? null) ? $doorDesignAsset->settings : [];
+                                $doorAssetScale = max(0.5, min(5, (float) ($doorAssetSettings['scale'] ?? 1)));
+                                $doorAssetOffsetX = max(-100, min(100, (float) ($doorAssetSettings['offset_x'] ?? 0)));
+                                $doorAssetOffsetY = max(-100, min(100, (float) ($doorAssetSettings['offset_y'] ?? 0)));
+                                $doorAssetRotation = (float) ($doorAssetSettings['rotation'] ?? 0);
+                                $doorAssetOpacity = max(0.15, min(1, (float) ($doorAssetSettings['opacity'] ?? 1)));
+                                $doorAssetFit = in_array(($doorAssetSettings['fit'] ?? 'cover'), ['cover', 'contain', 'stretch'], true) ? ($doorAssetSettings['fit'] ?? 'cover') : 'cover';
+                                $doorAssetPreserve = $doorAssetFit === 'contain' ? 'xMidYMid meet' : ($doorAssetFit === 'stretch' ? 'none' : 'xMidYMid slice');
+                                $doorAssetTransform = 'translate(' . (($doorCustomImageWidth * $doorAssetOffsetX) / 100) . ' ' . (($doorCustomImageHeight * $doorAssetOffsetY) / 100) . ') translate(' . $doorMidX . ' ' . $doorMidY . ') rotate(' . ($doorCustomImageAngle + $doorAssetRotation) . ') scale(' . $doorAssetScale . ') translate(-' . $doorMidX . ' -' . $doorMidY . ')';
                             ?>
                             <g class="map-door-symbol bulk-map-selectable {{ $doorDesignAsset ? 'has-custom-door-art' : '' }}"
                                data-layer="door" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}"
@@ -1264,8 +1316,9 @@
                                         y="{{ $doorMidY - ($doorCustomImageHeight / 2) }}"
                                         width="{{ $doorCustomImageWidth }}"
                                         height="{{ $doorCustomImageHeight }}"
-                                        preserveAspectRatio="xMidYMid meet"
-                                        transform="rotate({{ $doorCustomImageAngle }} {{ $doorMidX }} {{ $doorMidY }})" />
+                                        preserveAspectRatio="{{ $doorAssetPreserve }}"
+                                        opacity="{{ $doorAssetOpacity }}"
+                                        transform="{{ $doorAssetTransform }}" />
                                 <?php endif; ?>
                                 <line class="map-door-gap" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorX2 }}" y2="{{ $doorY2 }}" />
                                 <path class="map-door-arc" d="{{ $doorArc }}" />
@@ -1320,7 +1373,7 @@
                 </div>
             </div>
 
-            <div id="digital-design-modal" class="digital-design-modal hidden" role="dialog" aria-modal="true" aria-labelledby="digital-design-title">
+            <div id="digital-design-modal" class="digital-design-modal hidden" role="dialog" aria-modal="true" aria-labelledby="digital-design-title" data-builtin-settings="{{ json_encode($map->digital_design_settings ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}">
                 <div class="digital-design-dialog">
                     <header class="digital-design-header">
                         <div class="min-w-0">
@@ -1347,7 +1400,7 @@
                                         <img class="preview object-cover" src="{{ asset('storage/' . $uploadedDesign->path) }}" alt="" loading="lazy">
                                         <span class="min-w-0"><strong class="block truncate text-xs" data-design-name>{{ $uploadedDesign->name }}</strong><small class="block text-[10px] text-slate-500">Desain unggahan</small></span>
                                     </button>
-                                    <button type="button" class="digital-design-edit" data-edit-design-id="{{ $uploadedDesign->id }}" data-edit-design-category="room" data-edit-design-name="{{ $uploadedDesign->name }}" title="Edit nama atau gambar desain" aria-label="Edit desain {{ $uploadedDesign->name }}">✎</button>
+                                    <button type="button" class="digital-design-edit" data-edit-design-id="{{ $uploadedDesign->id }}" data-edit-design-category="room" data-edit-design-name="{{ $uploadedDesign->name }}" data-edit-design-settings="{{ json_encode($uploadedDesign->settings ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}" title="Edit gambar, crop, posisi, dan nama desain" aria-label="Edit desain {{ $uploadedDesign->name }}">✎</button>
                                 </div>
                             <?php endforeach; ?>
                             <?php if (collect($digitalDesigns ?? [])->filter(fn ($asset) => ($asset->category ?? 'room') === 'room')->isEmpty()): ?>
@@ -1378,7 +1431,7 @@
                                         <img class="preview object-contain bg-white" src="{{ asset('storage/' . $uploadedDoorDesign->path) }}" alt="" loading="lazy">
                                         <span class="min-w-0"><strong class="block truncate text-xs" data-design-name>{{ $uploadedDoorDesign->name }}</strong><small class="block text-[10px] text-slate-500">Model pintu unggahan</small></span>
                                     </button>
-                                    <button type="button" class="digital-design-edit" data-edit-design-id="{{ $uploadedDoorDesign->id }}" data-edit-design-category="door" data-edit-design-name="{{ $uploadedDoorDesign->name }}" title="Edit nama atau gambar model pintu" aria-label="Edit model {{ $uploadedDoorDesign->name }}">✎</button>
+                                    <button type="button" class="digital-design-edit" data-edit-design-id="{{ $uploadedDoorDesign->id }}" data-edit-design-category="door" data-edit-design-name="{{ $uploadedDoorDesign->name }}" data-edit-design-settings="{{ json_encode($uploadedDoorDesign->settings ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}" title="Edit gambar, crop, posisi, dan nama model pintu" aria-label="Edit model {{ $uploadedDoorDesign->name }}">✎</button>
                                 </div>
                             <?php endforeach; ?>
                             <?php if (collect($digitalDesigns ?? [])->filter(fn ($asset) => ($asset->category ?? 'room') === 'door')->isEmpty()): ?>
@@ -1482,18 +1535,23 @@
                             ];
                         ?>
                         <?php foreach ($digitalDesignOptions as [$designValue, $designLabel, $designColor, $designHint]): ?>
-                            <button type="button" class="digital-design-option" data-design-value="{{ $designValue }}" data-search-text="{{ strtolower($designLabel . ' ' . $designHint) }}">
-                                <?php if ($designValue === 'default'): ?>
-                                    <span class="preview digital-design-default-preview">Aa</span>
-                                <?php else: ?>
-                                    @include('admin.digital-map.partials.design-art', [
-                                        'design' => $designValue,
-                                        'x' => 0, 'y' => 0, 'width' => 74, 'height' => 56,
-                                        'elementId' => 'palette-' . $designValue,
-                                    ])
+                            <div class="digital-design-builtin-card" data-builtin-design-card="{{ $designValue }}">
+                                <button type="button" class="digital-design-option" data-design-value="{{ $designValue }}" data-search-text="{{ strtolower($designLabel . ' ' . $designHint) }}">
+                                    <?php if ($designValue === 'default'): ?>
+                                        <span class="preview digital-design-default-preview">Aa</span>
+                                    <?php else: ?>
+                                        @include('admin.digital-map.partials.design-art', [
+                                            'design' => $designValue,
+                                            'x' => 0, 'y' => 0, 'width' => 74, 'height' => 56,
+                                            'elementId' => 'palette-' . $designValue,
+                                        ])
+                                    <?php endif; ?>
+                                    <span class="min-w-0"><strong class="block text-xs">{{ $designLabel }}</strong><small class="block text-[10px] text-slate-500">{{ $designHint }}</small></span>
+                                </button>
+                                <?php if ($designValue !== 'default'): ?>
+                                    <button type="button" class="digital-design-edit" data-edit-builtin-design="{{ $designValue }}" data-edit-design-name="{{ $designLabel }}" title="Edit tampilan desain bawaan {{ $designLabel }}" aria-label="Edit tampilan {{ $designLabel }}">✎</button>
                                 <?php endif; ?>
-                                <span class="min-w-0"><strong class="block text-xs">{{ $designLabel }}</strong><small class="block text-[10px] text-slate-500">{{ $designHint }}</small></span>
-                            </button>
+                            </div>
                         <?php endforeach; ?>
                     </div>
 
@@ -1529,31 +1587,88 @@
 
             <div id="digital-design-edit-modal" class="digital-design-edit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="digital-design-edit-title">
                 <form id="digital-design-edit-form" class="digital-design-edit-dialog" novalidate>
-                    <div class="mb-4 flex items-start justify-between gap-3">
-                        <div>
-                            <h3 id="digital-design-edit-title" class="text-lg font-extrabold text-slate-800">Edit desain unggahan</h3>
-                            <p class="mt-1 text-xs text-slate-500">Ubah nama atau ganti gambar tanpa pop-up browser.</p>
+                    <header class="digital-design-editor-header">
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-extrabold uppercase tracking-[.12em] text-blue-600">Editor gambar desain</span>
+                            <h3 id="digital-design-edit-title" class="mt-1 text-lg font-extrabold text-slate-800">Edit desain unggahan</h3>
+                            <p class="mt-1 text-xs text-slate-500">Geser gambar langsung pada kanvas, atur crop, lalu simpan. Pengaturan berlaku untuk semua Room yang memakai desain ini.</p>
                         </div>
-                        <button type="button" id="digital-design-edit-close" class="grid h-9 w-9 flex-none place-items-center rounded-lg border border-slate-200 text-xl text-slate-500 hover:bg-slate-50" aria-label="Tutup">×</button>
+                        <button type="button" id="digital-design-edit-close" class="digital-design-edit-close" aria-label="Tutup editor" title="Tutup">×</button>
+                    </header>
+
+                    <div class="digital-design-editor-body">
+                        <div class="digital-design-editor-workspace">
+                            <div class="digital-design-canvas-toolbar">
+                                <span><strong>Area pratinjau</strong> · Tarik gambar untuk menggeser posisi</span>
+                                <span id="digital-design-edit-zoom-label">100%</span>
+                            </div>
+                            <div id="digital-design-edit-canvas" class="digital-design-edit-canvas" aria-label="Area crop gambar">
+                                <svg id="digital-design-edit-preview-svg" class="digital-design-edit-preview-svg" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Pratinjau crop desain">
+                                    <defs><clipPath id="digital-design-edit-preview-clip"><rect x="0" y="0" width="100" height="100" /></clipPath></defs>
+                                    <g clip-path="url(#digital-design-edit-preview-clip)">
+                                        <g id="digital-design-edit-preview-transform">
+                                            <image id="digital-design-edit-preview-image" href="" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice" />
+                                        </g>
+                                    </g>
+                                </svg>
+                                <div class="digital-design-canvas-guide" aria-hidden="true"></div>
+                            </div>
+                            <p id="digital-design-edit-ratio-hint" class="mt-2 text-[11px] text-slate-500">Pratinjau mengikuti rasio Room pertama yang dipilih. Batas geometri ruangan tidak akan berubah.</p>
+                        </div>
+
+                        <aside class="digital-design-edit-settings">
+                            <label class="grid gap-1.5 text-xs font-semibold text-slate-600" for="digital-design-edit-name">
+                                Nama desain
+                                <input id="digital-design-edit-name" type="text" maxlength="120" required class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="Contoh: Lapangan upacara">
+                            </label>
+
+                            <label class="digital-design-edit-file" for="digital-design-edit-file">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                                <span class="min-w-0 flex-1"><strong class="block text-xs">Ganti gambar (opsional)</strong><small id="digital-design-edit-file-name" class="block truncate text-[10px] font-normal text-slate-500">Gunakan gambar yang sekarang</small></span>
+                                <input id="digital-design-edit-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+                            </label>
+
+                            <div class="digital-design-edit-control">
+                                <span>Zoom / crop <output id="digital-design-edit-scale-value">100%</output></span>
+                                <input id="digital-design-edit-scale" type="range" min="50" max="500" step="5" value="100">
+                            </div>
+                            <div class="digital-design-edit-control">
+                                <span>Geser horizontal <output id="digital-design-edit-x-value">0</output></span>
+                                <input id="digital-design-edit-x" type="range" min="-100" max="100" step="1" value="0">
+                            </div>
+                            <div class="digital-design-edit-control">
+                                <span>Geser vertikal <output id="digital-design-edit-y-value">0</output></span>
+                                <input id="digital-design-edit-y" type="range" min="-100" max="100" step="1" value="0">
+                            </div>
+                            <div class="digital-design-edit-control">
+                                <span>Rotasi <output id="digital-design-edit-rotation-value">0°</output></span>
+                                <input id="digital-design-edit-rotation" type="range" min="0" max="360" step="5" value="0">
+                            </div>
+                            <div class="digital-design-edit-control">
+                                <span>Transparansi <output id="digital-design-edit-opacity-value">100%</output></span>
+                                <input id="digital-design-edit-opacity" type="range" min="15" max="100" step="5" value="100">
+                            </div>
+                            <label class="grid gap-1.5 text-xs font-semibold text-slate-600" for="digital-design-edit-fit">
+                                Mode gambar
+                                <select id="digital-design-edit-fit" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700">
+                                    <option value="cover">Penuhi area (crop)</option>
+                                    <option value="contain">Tampilkan seluruh gambar</option>
+                                    <option value="stretch">Rentangkan gambar</option>
+                                </select>
+                            </label>
+
+                            <div class="digital-design-edit-reset-row">
+                                <button type="button" id="digital-design-edit-reset" class="digital-design-edit-reset">↺ Reset ke asli</button>
+                                <span class="text-[10px] text-slate-500">Reset diterapkan setelah disimpan.</span>
+                            </div>
+                            <p id="digital-design-edit-status" class="min-h-8 text-[11px] text-slate-500" aria-live="polite">Perubahan belum disimpan.</p>
+                        </aside>
                     </div>
-                    <div class="grid gap-3">
-                        <div class="digital-design-edit-preview"><img id="digital-design-edit-preview-image" src="" alt="Pratinjau desain"></div>
-                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600" for="digital-design-edit-name">
-                            Nama desain
-                            <input id="digital-design-edit-name" type="text" maxlength="120" required class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="Contoh: Gerbang utama Bali">
-                        </label>
-                        <label class="digital-design-edit-file" for="digital-design-edit-file">
-                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-                            <span class="min-w-0 flex-1"><strong class="block text-xs">Ganti gambar desain (opsional)</strong><small id="digital-design-edit-file-name" class="block truncate text-[10px] font-normal text-slate-500">Tidak ada gambar baru dipilih</small></span>
-                            <input id="digital-design-edit-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
-                        </label>
-                        <p class="text-[10px] text-slate-500">PNG, JPG, WEBP · maksimal 8 MB. Kosongkan gambar jika hanya ingin mengganti nama.</p>
-                        <p id="digital-design-edit-status" class="min-h-4 text-xs text-slate-500" aria-live="polite"></p>
-                    </div>
-                    <div class="mt-4 flex justify-end gap-2">
+
+                    <footer class="digital-design-editor-footer">
                         <button type="button" id="digital-design-edit-cancel" class="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
-                        <button type="submit" id="digital-design-edit-save" class="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Simpan perubahan</button>
-                    </div>
+                        <button type="submit" id="digital-design-edit-save" class="rounded-lg bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Simpan hasil edit</button>
+                    </footer>
                 </form>
             </div>
 
@@ -3263,6 +3378,7 @@
     const designStatus = document.getElementById('digital-design-status');
     const designSubtitle = document.getElementById('digital-design-subtitle');
     const designSearch = document.getElementById('digital-design-search');
+
     const designUploadInput = document.getElementById('digital-design-upload');
     const designUploadStatus = document.getElementById('digital-design-upload-status');
     const doorDesignUploadInput = document.getElementById('digital-door-design-upload');
@@ -3854,6 +3970,25 @@
         return { appliedDegrees, payload };
     }
 
+    function readRoomDesignTransform(group) {
+        let metadata = {};
+        try { metadata = JSON.parse(group?.dataset.metadata || '{}') || {}; } catch (_) {}
+        return {
+            scale: Math.max(0.5, Math.min(3, Number(metadata.design_scale ?? 1))),
+            offset_x: Math.max(-40, Math.min(40, Number(metadata.design_offset_x ?? 0))),
+            offset_y: Math.max(-40, Math.min(40, Number(metadata.design_offset_y ?? 0))),
+        };
+    }
+
+    function designArtTransformString(transform, rotation = 0) {
+        const safe = {
+            scale: Math.max(0.5, Math.min(3, Number(transform.scale ?? 1))),
+            offset_x: Math.max(-40, Math.min(40, Number(transform.offset_x ?? 0))),
+            offset_y: Math.max(-40, Math.min(40, Number(transform.offset_y ?? 0))),
+        };
+        return `translate(${safe.offset_x} ${safe.offset_y}) rotate(${Number(rotation) || 0} 50 50) translate(50 50) scale(${safe.scale}) translate(-50 -50)`;
+    }
+
     function applyRoomRotationPreview(group, delta) {
         if (!group?.isConnected) return;
         let metadata = {};
@@ -3864,9 +3999,10 @@
         group.dataset.metadata = JSON.stringify(metadata);
 
         // Rotasi hanya isi ilustrasi di dalam clipping area; kotak/geometri Room tidak berubah.
+        const transform = readRoomDesignTransform(group);
         const art = group.querySelector(':scope > .digital-room-design-art');
-        const artworkGroup = art?.querySelector('g[clip-path] > g[transform]');
-        if (artworkGroup) artworkGroup.setAttribute('transform', `rotate(${nextRotation} 50 50)`);
+        const artworkGroup = art?.querySelector(':scope > g[clip-path] > .digital-room-design-transform');
+        if (artworkGroup) artworkGroup.setAttribute('transform', designArtTransformString(transform, nextRotation));
     }
 
     async function rotateSelectedDesigns(degrees) {
@@ -3968,11 +4104,11 @@
         let visible = 0;
         designModal?.querySelectorAll('.digital-design-option').forEach(button => {
             const uploadedCard = button.closest('.digital-design-card');
-            // Jangan ikut memeriksa class `hidden` milik kartu upload itu sendiri.
-            // Kartu tersebut kita toggle di bawah; jika diperiksa di sini, sekali
-            // tersembunyi karena pencarian tidak cocok, kartu akan terus dianggap
-            // sebagai parent tersembunyi dan tidak pernah muncul saat query dikosongkan.
-            let ancestor = uploadedCard ? uploadedCard.parentElement : button.parentElement;
+            const builtinCard = button.closest('.digital-design-builtin-card');
+            const builtinDoorList = button.closest('#digital-door-design-options');
+            const card = uploadedCard || builtinCard;
+            // Periksa parent kategori, bukan wrapper kartu yang akan difilter sendiri.
+            let ancestor = card ? card.parentElement : button.parentElement;
             let hiddenByParent = false;
             while (ancestor && ancestor !== designModal) {
                 if (ancestor.classList?.contains('hidden')) { hiddenByParent = true; break; }
@@ -3981,13 +4117,11 @@
             const categoryVisible = !hiddenByParent;
             const sourceMatches = activeDesignSourceFilter === 'all'
                 || (activeDesignSourceFilter === 'uploaded' && Boolean(uploadedCard))
-                || (activeDesignSourceFilter === 'builtin' && !uploadedCard);
+                || (activeDesignSourceFilter === 'builtin' && Boolean(builtinCard || builtinDoorList));
             const haystack = `${button.dataset.searchText || ''} ${button.textContent || ''}`.toLocaleLowerCase('id');
             const matches = !normalized || haystack.includes(normalized);
             const shouldShow = matches && categoryVisible && sourceMatches;
-            // Kartu desain unggahan memiliki tombol edit. Sembunyikan seluruh
-            // kartu saat tidak cocok agar ikon edit tidak tertinggal di hasil search.
-            if (uploadedCard) uploadedCard.classList.toggle('hidden', !shouldShow);
+            if (card) card.classList.toggle('hidden', !shouldShow);
             button.classList.toggle('hidden', !shouldShow);
             if (shouldShow) visible++;
         });
@@ -4033,39 +4167,303 @@
     const designEditName = document.getElementById('digital-design-edit-name');
     const designEditFile = document.getElementById('digital-design-edit-file');
     const designEditPreview = document.getElementById('digital-design-edit-preview-image');
-    const designEditFileName = document.getElementById('digital-design-edit-file-name');
+    const designEditCanvas = document.getElementById('digital-design-edit-canvas');
     const designEditStatus = document.getElementById('digital-design-edit-status');
     const designEditSave = document.getElementById('digital-design-edit-save');
+    const designEditControls = {
+        scale: document.getElementById('digital-design-edit-scale'),
+        offset_x: document.getElementById('digital-design-edit-x'),
+        offset_y: document.getElementById('digital-design-edit-y'),
+        rotation: document.getElementById('digital-design-edit-rotation'),
+        opacity: document.getElementById('digital-design-edit-opacity'),
+        fit: document.getElementById('digital-design-edit-fit'),
+    };
+    const DEFAULT_ASSET_SETTINGS = { scale: 1, offset_x: 0, offset_y: 0, rotation: 0, opacity: 1, fit: 'cover' };
+    const DEFAULT_BUILTIN_SETTINGS = { scale: 1, offset_x: 0, offset_y: 0, rotation: 0, opacity: 1, fit: 'stretch' };
     let activeDesignEdit = null;
     let designEditObjectUrl = null;
+    let designEditDrag = null;
+
+    function normalizeAssetSettings(settings = {}) {
+        const fit = ['cover', 'contain', 'stretch'].includes(settings.fit) ? settings.fit : 'cover';
+        return {
+            scale: Math.max(0.5, Math.min(5, Number(settings.scale ?? 1))),
+            offset_x: Math.max(-100, Math.min(100, Number(settings.offset_x ?? 0))),
+            offset_y: Math.max(-100, Math.min(100, Number(settings.offset_y ?? 0))),
+            rotation: ((Number(settings.rotation ?? 0) % 360) + 360) % 360,
+            opacity: Math.max(0.15, Math.min(1, Number(settings.opacity ?? 1))),
+            fit,
+        };
+    }
+
+    function readDesignEditSettings() {
+        return normalizeAssetSettings({
+            scale: Number(designEditControls.scale?.value || 100) / 100,
+            offset_x: Number(designEditControls.offset_x?.value || 0),
+            offset_y: Number(designEditControls.offset_y?.value || 0),
+            rotation: Number(designEditControls.rotation?.value || 0),
+            opacity: Number(designEditControls.opacity?.value || 100) / 100,
+            fit: designEditControls.fit?.value || 'cover',
+        });
+    }
+
+    function setDesignEditSettings(settings) {
+        const safe = normalizeAssetSettings(settings);
+        if (designEditControls.scale) designEditControls.scale.value = String(Math.round(safe.scale * 100));
+        if (designEditControls.offset_x) designEditControls.offset_x.value = String(Math.round(safe.offset_x));
+        if (designEditControls.offset_y) designEditControls.offset_y.value = String(Math.round(safe.offset_y));
+        if (designEditControls.rotation) designEditControls.rotation.value = String(Math.round(safe.rotation));
+        if (designEditControls.opacity) designEditControls.opacity.value = String(Math.round(safe.opacity * 100));
+        if (designEditControls.fit) designEditControls.fit.value = safe.fit;
+        previewDesignEditSettings();
+    }
+
+    function previewDesignEditSettings() {
+        if (!designEditPreview) return;
+        const settings = readDesignEditSettings();
+        const preserve = settings.fit === 'contain' ? 'xMidYMid meet' : (settings.fit === 'stretch' ? 'none' : 'xMidYMid slice');
+        const builtin = activeDesignEdit?.kind === 'builtin';
+        const previewSvg = document.getElementById('digital-design-edit-preview-svg');
+        const previewTransform = document.getElementById('digital-design-edit-preview-transform');
+        const viewHeight = builtin ? 100 : Math.max(12.5, Math.min(400, Number(activeDesignEdit?.viewHeight || 100)));
+        // Preview memakai geometri viewBox dan transform yang sama dengan partial di peta.
+        if (previewSvg) {
+            previewSvg.setAttribute('viewBox', `0 0 100 ${viewHeight}`);
+            previewSvg.setAttribute('preserveAspectRatio', builtin ? preserve : 'none');
+        }
+        designEditPreview.setAttribute('x', '0');
+        designEditPreview.setAttribute('y', '0');
+        designEditPreview.setAttribute('width', '100');
+        designEditPreview.setAttribute('height', String(viewHeight));
+        designEditPreview.setAttribute('preserveAspectRatio', builtin ? 'none' : preserve);
+        if (previewTransform) {
+            const centerY = viewHeight / 2;
+            const offsetY = (settings.offset_y * viewHeight) / 100;
+            const transform = `translate(${settings.offset_x} ${offsetY}) rotate(${settings.rotation} 50 ${centerY}) translate(50 ${centerY}) scale(${settings.scale}) translate(-50 -${centerY})`;
+            previewTransform.setAttribute('transform', transform);
+            previewTransform.setAttribute('opacity', String(settings.opacity));
+        }
+        const labels = {
+            scale: document.getElementById('digital-design-edit-scale-value'),
+            offset_x: document.getElementById('digital-design-edit-x-value'),
+            offset_y: document.getElementById('digital-design-edit-y-value'),
+            rotation: document.getElementById('digital-design-edit-rotation-value'),
+            opacity: document.getElementById('digital-design-edit-opacity-value'),
+        };
+        if (labels.scale) labels.scale.textContent = `${Math.round(settings.scale * 100)}%`;
+        if (labels.offset_x) labels.offset_x.textContent = String(Math.round(settings.offset_x));
+        if (labels.offset_y) labels.offset_y.textContent = String(Math.round(settings.offset_y));
+        if (labels.rotation) labels.rotation.textContent = `${Math.round(settings.rotation)}°`;
+        if (labels.opacity) labels.opacity.textContent = `${Math.round(settings.opacity * 100)}%`;
+        const zoomLabel = document.getElementById('digital-design-edit-zoom-label');
+        if (zoomLabel) zoomLabel.textContent = `${Math.round(settings.scale * 100)}%`;
+        if (designEditStatus) designEditStatus.textContent = 'Pratinjau belum disimpan. Tekan Simpan hasil edit untuk menerapkan perubahan.';
+    }
 
     function closeDesignEditModal() {
         designEditModal?.classList.add('hidden');
         activeDesignEdit = null;
+        designEditDrag = null;
+        designEditCanvas?.classList.remove('is-dragging');
         if (designEditObjectUrl) URL.revokeObjectURL(designEditObjectUrl);
         designEditObjectUrl = null;
         if (designEditFile) designEditFile.value = '';
+        if (designEditName) designEditName.disabled = false;
+        designEditFile?.closest('.digital-design-edit-file')?.classList.remove('hidden');
+    }
+
+    function readBuiltinSettingsFromMap(designKey) {
+        let allSettings = {};
+        try { allSettings = JSON.parse(designModal?.dataset.builtinSettings || '{}') || {}; } catch (_) {}
+        return normalizeAssetSettings(allSettings[String(designKey)] || DEFAULT_BUILTIN_SETTINGS);
+    }
+
+    function writeBuiltinSettingsCache(designKey, settings) {
+        let allSettings = {};
+        try { allSettings = JSON.parse(designModal?.dataset.builtinSettings || '{}') || {}; } catch (_) {}
+        allSettings[String(designKey)] = normalizeAssetSettings(settings);
+        if (designModal) designModal.dataset.builtinSettings = JSON.stringify(allSettings);
+    }
+
+    function applyBuiltinSettingsToElement(group, settings) {
+        if (!group) return;
+        const art = group.querySelector(':scope > .digital-room-design-art');
+        const artGroup = art?.querySelector('.digital-room-design-transform');
+        if (!art || !artGroup) return;
+        const safe = normalizeAssetSettings(settings);
+        const viewBoxParts = String(art.getAttribute('viewBox') || '0 0 100 100').trim().split(/\s+/).map(Number);
+        const viewHeight = Number(viewBoxParts[3]) > 0 ? Number(viewBoxParts[3]) : 100;
+        const centerY = viewHeight / 2;
+        const offsetY = (safe.offset_y * viewHeight) / 100;
+        const transform = `translate(${safe.offset_x} ${offsetY}) rotate(${safe.rotation} 50 ${centerY}) translate(50 ${centerY}) scale(${safe.scale}) translate(-50 -${centerY})`;
+        const preserve = safe.fit === 'contain' ? 'xMidYMid meet' : (safe.fit === 'stretch' ? 'none' : 'xMidYMid slice');
+        artGroup.setAttribute('transform', transform);
+        artGroup.setAttribute('opacity', String(safe.opacity));
+        art.setAttribute('preserveAspectRatio', preserve);
+    }
+
+    function applyBuiltinSettingsToMap(designKey, settings) {
+        const safeKey = String(designKey || '');
+        const safeSettings = normalizeAssetSettings(settings);
+        document.querySelectorAll('.saved-digital-room, .saved-digital-facility').forEach(group => {
+            let metadata = {};
+            try { metadata = JSON.parse(group.dataset.metadata || '{}') || {}; } catch (_) {}
+            if (Number(metadata.design_asset_id || 0) > 0) return;
+            if (String(metadata.design || 'default') !== safeKey) return;
+            applyBuiltinSettingsToElement(group, safeSettings);
+        });
+        document.querySelectorAll('.digital-design-builtin-card').forEach(card => {
+            if (String(card.dataset.builtinDesignCard || '') !== safeKey) return;
+            const art = card.querySelector('.digital-room-design-art');
+            if (!art) return;
+            const wrapper = art.closest('.digital-design-option') || art.parentElement;
+            if (wrapper) applyBuiltinSettingsToElement(wrapper, safeSettings);
+        });
+    }
+
+    function createBuiltinDesignPreviewUrl(svgNode) {
+        if (!svgNode) return null;
+        const clone = svgNode.cloneNode(true);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', '1000');
+        clone.setAttribute('height', '1000');
+        clone.setAttribute('viewBox', '0 0 100 100');
+        clone.setAttribute('preserveAspectRatio', 'none');
+        clone.removeAttribute('x');
+        clone.removeAttribute('y');
+        clone.style.width = '1000px';
+        clone.style.height = '1000px';
+        clone.style.border = '0';
+        clone.style.borderRadius = '0';
+        clone.style.display = 'block';
+        const sourceTransform = clone.querySelector('.digital-room-design-transform');
+        if (sourceTransform) {
+            sourceTransform.setAttribute('transform', 'translate(0 0) rotate(0 50 50) translate(50 50) scale(1) translate(-50 -50)');
+            sourceTransform.setAttribute('opacity', '1');
+        }
+        const markup = new XMLSerializer().serializeToString(clone);
+        return URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml;charset=utf-8' }));
+    }
+
+    function getSelectedDoorDesignRatio() {
+        const first = getDesignTargetEntries('door')[0]?.element;
+        if (!first) return 2.4;
+        const x1 = Number(first.dataset.x1), y1 = Number(first.dataset.y1);
+        const x2 = Number(first.dataset.x2), y2 = Number(first.dataset.y2);
+        if (![x1, y1, x2, y2].every(Number.isFinite)) return 2.4;
+        const length = Math.hypot((x2 - x1) * 12, (y2 - y1) * 7);
+        const imageWidth = Math.max(16, Math.min(42, length * 0.9));
+        return imageWidth / 18;
+    }
+
+    function setDesignEditCanvasAspectRatio(targetEntries = [], preferredRatio = null) {
+        if (!designEditCanvas) return;
+        const first = targetEntries?.[0]?.element;
+        const rect = first?.querySelector(':scope > rect.digital-room-base-rect') || first?.querySelector(':scope > rect');
+        let width = Number(rect?.getAttribute('width') || 0);
+        let height = Number(rect?.getAttribute('height') || 0);
+        if (!(width > 0 && height > 0) && first?.getBBox) {
+            try {
+                const bounds = first.getBBox();
+                width = Number(bounds.width || 0);
+                height = Number(bounds.height || 0);
+            } catch (_) {}
+        }
+        const detectedRatio = width > 0 && height > 0 ? width / height : (1200 / 700);
+        const ratio = Math.max(0.25, Math.min(8, Number(preferredRatio) > 0 ? Number(preferredRatio) : detectedRatio));
+        const workspace = designEditCanvas.parentElement;
+        const availableWidth = Math.max(260, workspace?.clientWidth || 640);
+        const maxHeight = Math.min(window.innerHeight * 0.62, 680);
+        const canvasWidth = Math.min(availableWidth, maxHeight * ratio);
+        designEditCanvas.style.width = `${Math.round(canvasWidth)}px`;
+        designEditCanvas.style.maxWidth = '100%';
+        designEditCanvas.style.aspectRatio = `${ratio}`;
+        designEditCanvas.style.marginInline = 'auto';
+        const hint = document.getElementById('digital-design-edit-ratio-hint');
+        if (hint) {
+            const shape = ratio < 0.82 ? 'tinggi/vertikal' : (ratio > 1.25 ? 'lebar/horizontal' : 'mendekati persegi');
+            hint.textContent = `Pratinjau mengikuti rasio Room pertama yang dipilih (${shape}). Batas geometri ruangan tidak berubah.`;
+        }
+        return ratio;
     }
 
     function openDesignEditModal(editButton) {
-        const id = Number(editButton.dataset.editDesignId);
-        const category = editButton.dataset.editDesignCategory || 'room';
-        const card = editButton.closest('.digital-design-card');
+        const builtinKey = editButton.dataset.editBuiltinDesign || '';
+        const isBuiltin = Boolean(builtinKey);
+        const id = isBuiltin ? null : Number(editButton.dataset.editDesignId);
+        const category = isBuiltin ? 'builtin' : (editButton.dataset.editDesignCategory || 'room');
+        const card = editButton.closest(isBuiltin ? '.digital-design-builtin-card' : '.digital-design-card');
         const currentName = editButton.dataset.editDesignName || card?.querySelector('[data-design-name]')?.textContent?.trim() || '';
-        const imageNode = card?.querySelector('img.preview');
-        if (!Number.isInteger(id) || id < 1 || !card) return;
+        // Desain bawaan adalah template global per denah. Cukup pastikan ada
+        // Room yang sedang dipilih untuk membuka editor; tidak harus sudah
+        // memakai key desain yang sedang diedit.
+        const targetEntries = isBuiltin
+            ? getDesignTargetEntries('room').filter(({ element }) => element?.isConnected)
+            : [];
+        if (!card || (!isBuiltin && (!Number.isInteger(id) || id < 1))) return;
+        if (isBuiltin && !targetEntries.length) {
+            if (designStatus) designStatus.textContent = `Pilih minimal satu Room untuk membuka editor desain ${currentName}.`;
+            status.textContent = `Pilih minimal satu Room untuk membuka editor desain ${currentName}.`;
+            return;
+        }
 
-        activeDesignEdit = { id, category, card, editButton, currentName };
-        if (designEditName) designEditName.value = currentName;
-        if (designEditPreview) designEditPreview.src = imageNode?.src || '';
-        if (designEditFileName) designEditFileName.textContent = 'Tidak ada gambar baru dipilih';
-        if (designEditStatus) designEditStatus.textContent = 'Gambar lama tetap digunakan jika kamu tidak memilih file pengganti.';
+        let previewUrl = null;
+        let savedSettings = {};
+        if (isBuiltin) {
+            const svg = card.querySelector('.digital-room-design-art');
+            previewUrl = createBuiltinDesignPreviewUrl(svg);
+            savedSettings = readBuiltinSettingsFromMap(builtinKey);
+        } else {
+            const imageNode = card.querySelector('img.preview');
+            if (!imageNode?.src) return;
+            previewUrl = imageNode.src;
+            try { savedSettings = JSON.parse(editButton.dataset.editDesignSettings || '{}') || {}; } catch (_) {}
+            savedSettings = normalizeAssetSettings(savedSettings);
+        }
+
+        if (!previewUrl) return;
+        if (designEditObjectUrl) URL.revokeObjectURL(designEditObjectUrl);
+        designEditObjectUrl = isBuiltin ? previewUrl : null;
+        activeDesignEdit = {
+            kind: isBuiltin ? 'builtin' : 'uploaded',
+            id,
+            designKey: builtinKey,
+            category,
+            card,
+            editButton,
+            currentName,
+            targetEntries,
+            settings: normalizeAssetSettings(savedSettings),
+        };
+        if (designEditName) {
+            designEditName.value = currentName;
+            designEditName.disabled = isBuiltin;
+            designEditName.title = isBuiltin ? 'Nama desain bawaan mengikuti nama katalog.' : '';
+        }
+        const fileControl = designEditFile?.closest('.digital-design-edit-file');
+        fileControl?.classList.toggle('hidden', isBuiltin);
+        if (designEditPreview) {
+            designEditPreview.setAttribute('href', previewUrl);
+        }
+        if (designEditFile) designEditFile.value = '';
+        const fileName = document.getElementById('digital-design-edit-file-name');
+        if (fileName) fileName.textContent = isBuiltin ? 'Ilustrasi vektor bawaan' : 'Gunakan gambar yang sekarang';
+        const title = document.getElementById('digital-design-edit-title');
+        if (title) title.textContent = isBuiltin ? `Edit desain bawaan: ${currentName}` : 'Edit desain unggahan';
+        const help = designEditModal?.querySelector('.digital-design-editor-header p');
+        if (help) help.textContent = isBuiltin
+            ? 'Atur template ilustrasi vektor. Pengaturan disimpan untuk seluruh Room pada denah ini yang menggunakan desain tersebut.'
+            : 'Geser gambar langsung pada kanvas, atur crop, lalu simpan. Pengaturan berlaku untuk semua Room yang memakai desain ini.';
+        const editorRatio = setDesignEditCanvasAspectRatio(isBuiltin ? targetEntries : (category === 'door' ? [] : getDesignTargetEntries('room')), category === 'door' ? getSelectedDoorDesignRatio() : null);
+        activeDesignEdit.roomRatio = editorRatio || (1200 / 700);
+        activeDesignEdit.viewHeight = isBuiltin ? 100 : (100 / activeDesignEdit.roomRatio);
+        setDesignEditSettings(activeDesignEdit.settings);
         if (designEditSave) designEditSave.disabled = false;
         if (designEditModal) designEditModal.classList.remove('hidden');
         requestAnimationFrame(() => designEditName?.focus());
     }
 
-    designModal?.querySelectorAll('[data-edit-design-id]').forEach(button => {
+    designModal?.querySelectorAll('[data-edit-design-id], [data-edit-builtin-design]').forEach(button => {
         button.addEventListener('click', event => {
             event.preventDefault();
             event.stopPropagation();
@@ -4078,6 +4476,42 @@
     designEditModal?.addEventListener('click', event => {
         if (event.target === designEditModal) closeDesignEditModal();
     });
+
+    Object.values(designEditControls).forEach(control => {
+        control?.addEventListener('input', previewDesignEditSettings);
+        control?.addEventListener('change', previewDesignEditSettings);
+    });
+
+    document.getElementById('digital-design-edit-reset')?.addEventListener('click', () => {
+        setDesignEditSettings(activeDesignEdit?.kind === 'builtin' ? DEFAULT_BUILTIN_SETTINGS : DEFAULT_ASSET_SETTINGS);
+        if (designEditStatus) designEditStatus.textContent = 'Pengaturan crop dikembalikan ke asli. Tekan Simpan hasil edit untuk menyimpan reset ini.';
+    });
+
+    designEditCanvas?.addEventListener('pointerdown', event => {
+        if (!activeDesignEdit || !designEditCanvas) return;
+        if (event.button !== 0) return;
+        const settings = readDesignEditSettings();
+        designEditDrag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, offsetX: settings.offset_x, offsetY: settings.offset_y };
+        designEditCanvas.setPointerCapture?.(event.pointerId);
+        designEditCanvas.classList.add('is-dragging');
+        event.preventDefault();
+    });
+    designEditCanvas?.addEventListener('pointermove', event => {
+        if (!designEditDrag || designEditDrag.pointerId !== event.pointerId || !designEditCanvas) return;
+        const rect = designEditCanvas.getBoundingClientRect();
+        const nextX = Math.max(-100, Math.min(100, designEditDrag.offsetX + ((event.clientX - designEditDrag.startX) / Math.max(1, rect.width)) * 200));
+        const nextY = Math.max(-100, Math.min(100, designEditDrag.offsetY + ((event.clientY - designEditDrag.startY) / Math.max(1, rect.height)) * 200));
+        if (designEditControls.offset_x) designEditControls.offset_x.value = String(Math.round(nextX));
+        if (designEditControls.offset_y) designEditControls.offset_y.value = String(Math.round(nextY));
+        previewDesignEditSettings();
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(eventName => {
+        designEditCanvas?.addEventListener(eventName, () => {
+            designEditDrag = null;
+            designEditCanvas.classList.remove('is-dragging');
+        });
+    });
+
     designEditFile?.addEventListener('change', () => {
         const file = designEditFile.files?.[0];
         if (!file) return;
@@ -4093,10 +4527,51 @@
         }
         if (designEditObjectUrl) URL.revokeObjectURL(designEditObjectUrl);
         designEditObjectUrl = URL.createObjectURL(file);
-        if (designEditPreview) designEditPreview.src = designEditObjectUrl;
-        if (designEditFileName) designEditFileName.textContent = file.name;
-        if (designEditStatus) designEditStatus.textContent = 'Gambar pengganti siap disimpan.';
+        if (designEditPreview) designEditPreview.setAttribute('href', designEditObjectUrl);
+        const fileName = document.getElementById('digital-design-edit-file-name');
+        if (fileName) fileName.textContent = file.name;
+        previewDesignEditSettings();
     });
+
+    function applyDesignAssetSettingsToMap(assetId, settings, imageUrl = null) {
+        const safe = normalizeAssetSettings(settings);
+        document.querySelectorAll('.saved-digital-room, .saved-digital-facility').forEach(group => {
+            let metadata = {};
+            try { metadata = JSON.parse(group.dataset.metadata || '{}') || {}; } catch (_) {}
+            if (Number(metadata.design_asset_id || 0) !== Number(assetId)) return;
+            const art = group.querySelector(':scope > .digital-room-design-art');
+            const artGroup = art?.querySelector(':scope > g[clip-path] > .digital-room-design-transform');
+            if (!artGroup) return;
+            const rotation = (Number(metadata.design_rotation || 0) + safe.rotation) % 360;
+            const viewBoxParts = String(art.getAttribute('viewBox') || '0 0 100 100').trim().split(/\s+/).map(Number);
+            const viewHeight = Number(viewBoxParts[3]) > 0 ? Number(viewBoxParts[3]) : 100;
+            const centerY = viewHeight / 2;
+            const offsetY = (safe.offset_y * viewHeight) / 100;
+            const transform = `translate(${safe.offset_x} ${offsetY}) rotate(${rotation} 50 ${centerY}) translate(50 ${centerY}) scale(${safe.scale}) translate(-50 -${centerY})`;
+            artGroup.setAttribute('transform', transform);
+            artGroup.setAttribute('opacity', String(safe.opacity));
+            const image = artGroup.querySelector('image');
+            if (image) {
+                const preserve = safe.fit === 'contain' ? 'xMidYMid meet' : (safe.fit === 'stretch' ? 'none' : 'xMidYMid slice');
+                image.setAttribute('preserveAspectRatio', preserve);
+                if (imageUrl) {
+                    const cacheBustedUrl = imageUrl + (imageUrl.includes('?') ? '&' : '?') + 'v=' + Date.now();
+                    image.setAttribute('href', cacheBustedUrl);
+                    image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', cacheBustedUrl);
+                }
+            }
+        });
+    }
+
+    function updateDesignCardPreview(card, settings, url = null) {
+        const image = card?.querySelector('img.preview');
+        if (!image) return;
+        if (url) image.src = url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+        const safe = normalizeAssetSettings(settings);
+        image.style.objectFit = safe.fit === 'stretch' ? 'fill' : safe.fit;
+        image.style.transform = `translate(${safe.offset_x / 2}px, ${safe.offset_y / 2}px) scale(${Math.min(1.4, safe.scale)}) rotate(${safe.rotation}deg)`;
+        image.style.opacity = String(safe.opacity);
+    }
 
     designEditForm?.addEventListener('submit', async event => {
         event.preventDefault();
@@ -4108,12 +4583,49 @@
             return;
         }
         const { id, category, card, editButton } = activeDesignEdit;
+        const settings = readDesignEditSettings();
+        if (activeDesignEdit.kind === 'builtin') {
+            if (designEditSave) designEditSave.disabled = true;
+            if (designEditStatus) designEditStatus.textContent = 'Menyimpan pengaturan template desain untuk denah ini...';
+            try {
+                const result = await sendJson(designBatchUrl, 'PUT', {
+                    builtin_design_key: activeDesignEdit.designKey,
+                    design_transform: settings,
+                });
+                const saved = normalizeAssetSettings(result.settings || {});
+                if (!result.success || result.design_key !== activeDesignEdit.designKey
+                    || Math.abs(saved.scale - settings.scale) > 0.001
+                    || Math.abs(saved.offset_x - settings.offset_x) > 0.5
+                    || Math.abs(saved.offset_y - settings.offset_y) > 0.5
+                    || Math.abs(saved.rotation - settings.rotation) > 0.5
+                    || Math.abs(saved.opacity - settings.opacity) > 0.01
+                    || saved.fit !== settings.fit) {
+                    throw new Error('Server belum mengonfirmasi seluruh pengaturan desain bawaan. Tidak ada perubahan yang diterapkan ke tampilan.');
+                }
+                writeBuiltinSettingsCache(activeDesignEdit.designKey, saved);
+                applyBuiltinSettingsToMap(activeDesignEdit.designKey, saved);
+                if (designStatus) designStatus.textContent = `Template ${activeDesignEdit.currentName || activeDesignEdit.designKey} tersimpan. Katalog, pencarian, dan posisi scroll tetap dipertahankan.`;
+                if (status) status.textContent = `Pengaturan desain ${activeDesignEdit.currentName || activeDesignEdit.designKey} berhasil disimpan.`;
+                closeDesignEditModal();
+                return;
+            } catch (error) {
+                if (designEditStatus) designEditStatus.textContent = error.message || 'Gagal menyimpan pengaturan desain bawaan.';
+                if (designEditSave) designEditSave.disabled = false;
+                return;
+            }
+        }
         const formData = new FormData();
         formData.append('name', nextName);
+        formData.append('settings[scale]', String(settings.scale));
+        formData.append('settings[offset_x]', String(settings.offset_x));
+        formData.append('settings[offset_y]', String(settings.offset_y));
+        formData.append('settings[rotation]', String(settings.rotation));
+        formData.append('settings[opacity]', String(settings.opacity));
+        formData.append('settings[fit]', settings.fit);
         if (designEditFile?.files?.[0]) formData.append('design_file', designEditFile.files[0]);
         formData.append('_method', 'PUT');
         if (designEditSave) designEditSave.disabled = true;
-        if (designEditStatus) designEditStatus.textContent = 'Menyimpan perubahan desain...';
+        if (designEditStatus) designEditStatus.textContent = 'Menyimpan nama, crop, dan pengaturan gambar...';
         try {
             const response = await fetch(`${designManagementUrl}/${id}`, {
                 method: 'POST',
@@ -4122,25 +4634,34 @@
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok || !result.success || !result.design) {
-                throw new Error(result.message || result.errors && Object.values(result.errors).flat().join(' ') || `Gagal memperbarui desain (${response.status}).`);
+                throw new Error(result.message || result.errors && Object.values(result.errors).flat().join(' ') || `Gagal menyimpan hasil edit (${response.status}).`);
+            }
+            const savedSettings = normalizeAssetSettings(result.design.settings || settings);
+            if (Math.abs(savedSettings.scale - settings.scale) > 0.001
+                || Math.abs(savedSettings.offset_x - settings.offset_x) > 0.5
+                || Math.abs(savedSettings.offset_y - settings.offset_y) > 0.5
+                || Math.abs(savedSettings.rotation - settings.rotation) > 0.5
+                || Math.abs(savedSettings.opacity - settings.opacity) > 0.01
+                || savedSettings.fit !== settings.fit) {
+                throw new Error('Server belum menyimpan seluruh pengaturan crop. Pengaturan yang diterima berbeda dari preview; periksa migration settings dan coba lagi.');
             }
             const nameNode = card?.querySelector('[data-design-name]');
             if (nameNode) nameNode.textContent = result.design.name;
-            const imageNode = card?.querySelector('img.preview');
-            if (imageNode && result.design.url) {
-                imageNode.src = result.design.url + (result.design.url.includes('?') ? '&' : '?') + 'v=' + Date.now();
-            }
             const applyButton = card?.querySelector('[data-custom-design-value], [data-door-custom-design-value]');
             if (applyButton) applyButton.dataset.searchText = `${result.design.name} ${category === 'door' ? 'pintu gerbang' : 'ruangan fasilitas'}`.toLocaleLowerCase('id');
             if (editButton) {
                 editButton.dataset.editDesignName = result.design.name;
+                editButton.dataset.editDesignSettings = JSON.stringify(savedSettings);
                 editButton.setAttribute('aria-label', `Edit desain ${result.design.name}`);
             }
-            if (designStatus) designStatus.textContent = `Desain "${result.design.name}" berhasil diperbarui.`;
-            designSearch?.dispatchEvent(new Event('input'));
+            updateDesignCardPreview(card, savedSettings, result.design.url || null);
+            applyDesignAssetSettingsToMap(id, savedSettings, result.design.url || null);
+            if (designStatus) designStatus.textContent = `Desain "${result.design.name}" berhasil disimpan beserta pengaturan crop.`;
+            if (designSearch) refreshDesignSearchResults();
+            if (status) status.textContent = `Desain ${result.design.name} berhasil diperbarui tanpa menutup katalog.`;
             closeDesignEditModal();
         } catch (error) {
-            if (designEditStatus) designEditStatus.textContent = error.message || 'Gagal memperbarui desain.';
+            if (designEditStatus) designEditStatus.textContent = error.message || 'Gagal menyimpan hasil edit.';
             if (designEditSave) designEditSave.disabled = false;
         }
     });
@@ -4177,6 +4698,7 @@
         edit.type = 'button'; edit.className = 'digital-design-edit'; edit.textContent = '✎';
         edit.title = 'Edit nama atau gambar desain'; edit.dataset.editDesignId = String(design.id);
         edit.dataset.editDesignCategory = category; edit.dataset.editDesignName = design.name || filename;
+        edit.dataset.editDesignSettings = JSON.stringify(design.settings || DEFAULT_ASSET_SETTINGS);
         edit.addEventListener('click', () => openDesignEditModal(edit));
         card.append(apply, edit); gallery.prepend(card);
     }

@@ -13,6 +13,11 @@ class DigitalMapDesign extends Model
         'path',
         'mime_type',
         'category',
+        'settings',
+    ];
+
+    protected $casts = [
+        'settings' => 'array',
     ];
 
     public function map(): BelongsTo

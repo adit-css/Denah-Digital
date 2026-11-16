@@ -343,10 +343,10 @@
                 <span id="visitor-room-count" class="room-count">{{ $rooms->count() }} lokasi</span>
             </div>
             <div id="visitor-room-list" class="visitor-room-list">
-                @if ($rooms->isEmpty())
+                <?php if ($rooms->isEmpty()): ?>
                     <div class="visitor-empty">Belum ada data ruangan.</div>
-                @else
-                    @foreach ($rooms as $room)
+                <?php else: ?>
+                    <?php foreach ($rooms as $room): ?>
                     @php
                         $roomSearchText = mb_strtolower(($room->name ?? '') . ' ' . ($room->function ?? '') . ' ' . ($room->code ?? ''), 'UTF-8');
                         $roomCategory = preg_match('/laboratorium|\blab\b/i', $roomSearchText) ? 'lab'
@@ -375,8 +375,8 @@
                         </span>
                         <span class="room-item-arrow" aria-hidden="true">›</span>
                     </button>
-                    @endforeach
-                @endif
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </div>
 
             <p class="visitor-panel-tip">Pilih lokasi dari daftar atau denah. Gunakan tombol + / − untuk memperbesar dan memperkecil.</p>
@@ -501,7 +501,7 @@
                                     $visitorRoomDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id'));
                                 @endphp
                                 @if ($visitorRoomDesignAsset)
-                                    @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorRoomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'visitor-room-' . $element->id])
+                                    @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorRoomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'visitor-room-' . $element->id])
                                 @else
                                     @include('admin.digital-map.partials.design-art', [
                                         'design' => data_get($element->metadata, 'design', 'default'),
@@ -510,6 +510,11 @@
                                         'width' => $element->width ?? 100,
                                         'height' => $element->height ?? 60,
                                         'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                        'scale' => data_get($element->metadata, 'design_scale', 1),
+                                        'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
+                                        'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
+                                        'opacity' => data_get($element->metadata, 'design_opacity', 1),
+                                        'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
                                         'elementId' => 'visitor-room-' . $element->id,
                                     ])
                                 @endif
@@ -545,7 +550,7 @@
                                         $visitorFacilityDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id'));
                                     @endphp
                                     @if ($visitorFacilityDesignAsset)
-                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorFacilityDesignAsset, 'x' => $element->x, 'y' => $element->y, 'width' => $element->width ?? 80, 'height' => $element->height ?? 40, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'elementId' => 'visitor-facility-' . $element->id])
+                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorFacilityDesignAsset, 'x' => $element->x, 'y' => $element->y, 'width' => $element->width ?? 80, 'height' => $element->height ?? 40, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'visitor-facility-' . $element->id])
                                     @else
                                         @include('admin.digital-map.partials.design-art', [
                                             'design' => data_get($element->metadata, 'design', 'default'),
@@ -554,6 +559,11 @@
                                             'width' => $element->width ?? 80,
                                             'height' => $element->height ?? 40,
                                             'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                            'scale' => data_get($element->metadata, 'design_scale', 1),
+                                            'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
+                                            'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
+                                            'opacity' => data_get($element->metadata, 'design_opacity', 1),
+                                            'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
                                             'elementId' => 'visitor-facility-' . $element->id,
                                         ])
                                     @endif
@@ -651,6 +661,15 @@
                                 $openingImageWidth = max(16, min(42, $doorLength * .9));
                                 $openingImageHeight = 18;
                                 $openingImageAngle = rad2deg(atan2($doorDy, $doorDx));
+                                $openingAssetSettings = is_array($openingDesignAsset->settings ?? null) ? $openingDesignAsset->settings : [];
+                                $openingAssetScale = max(0.5, min(3, (float) ($openingAssetSettings['scale'] ?? 1)));
+                                $openingAssetOffsetX = max(-40, min(40, (float) ($openingAssetSettings['offset_x'] ?? 0)));
+                                $openingAssetOffsetY = max(-40, min(40, (float) ($openingAssetSettings['offset_y'] ?? 0)));
+                                $openingAssetRotation = (float) ($openingAssetSettings['rotation'] ?? 0);
+                                $openingAssetOpacity = max(0.15, min(1, (float) ($openingAssetSettings['opacity'] ?? 1)));
+                                $openingAssetFit = in_array(($openingAssetSettings['fit'] ?? 'cover'), ['cover', 'contain', 'stretch'], true) ? ($openingAssetSettings['fit'] ?? 'cover') : 'cover';
+                                $openingAssetPreserve = $openingAssetFit === 'contain' ? 'xMidYMid meet' : ($openingAssetFit === 'stretch' ? 'none' : 'xMidYMid slice');
+                                $openingAssetTransform = 'translate(' . (($openingImageWidth * $openingAssetOffsetX) / 100) . ' ' . (($openingImageHeight * $openingAssetOffsetY) / 100) . ') translate(' . $openingMidX . ' ' . $openingMidY . ') rotate(' . ($openingImageAngle + $openingAssetRotation) . ') scale(' . $openingAssetScale . ') translate(-' . $openingMidX . ' -' . $openingMidY . ')';
                             }
                         @endphp
                         @if ($openingX1 !== null)
@@ -658,7 +677,7 @@
                                 <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} {{ $openingDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ $opening->design ?? 'standard' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
                                     <title>{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }}{{ $opening->room?->name ? ' — ' . $opening->room->name : '' }}</title>
                                     @if ($openingDesignAsset)
-                                        <image class="map-door-custom-art" href="{{ asset('storage/' . $openingDesignAsset->path) }}" x="{{ $openingMidX - ($openingImageWidth / 2) }}" y="{{ $openingMidY - ($openingImageHeight / 2) }}" width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="xMidYMid meet" transform="rotate({{ $openingImageAngle }} {{ $openingMidX }} {{ $openingMidY }})" />
+                                        <image class="map-door-custom-art" href="{{ asset('storage/' . $openingDesignAsset->path) }}" x="{{ $openingMidX - ($openingImageWidth / 2) }}" y="{{ $openingMidY - ($openingImageHeight / 2) }}" width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="{{ $openingAssetPreserve }}" opacity="{{ $openingAssetOpacity }}" transform="{{ $openingAssetTransform }}" />
                                     @endif
                                     <line class="map-door-gap" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
                                     <path class="map-door-arc" d="{{ $doorArc }}" />
@@ -727,11 +746,20 @@
                             $doorImageWidth = max(16, min(42, $doorLength * .9));
                             $doorImageHeight = 18;
                             $doorImageAngle = rad2deg(atan2($doorDy, $doorDx));
+                            $doorAssetSettings = is_array($doorDesignAsset->settings ?? null) ? $doorDesignAsset->settings : [];
+                            $doorAssetScale = max(0.5, min(3, (float) ($doorAssetSettings['scale'] ?? 1)));
+                            $doorAssetOffsetX = max(-40, min(40, (float) ($doorAssetSettings['offset_x'] ?? 0)));
+                            $doorAssetOffsetY = max(-40, min(40, (float) ($doorAssetSettings['offset_y'] ?? 0)));
+                            $doorAssetRotation = (float) ($doorAssetSettings['rotation'] ?? 0);
+                            $doorAssetOpacity = max(0.15, min(1, (float) ($doorAssetSettings['opacity'] ?? 1)));
+                            $doorAssetFit = in_array(($doorAssetSettings['fit'] ?? 'cover'), ['cover', 'contain', 'stretch'], true) ? ($doorAssetSettings['fit'] ?? 'cover') : 'cover';
+                            $doorAssetPreserve = $doorAssetFit === 'contain' ? 'xMidYMid meet' : ($doorAssetFit === 'stretch' ? 'none' : 'xMidYMid slice');
+                            $doorAssetTransform = 'translate(' . (($doorImageWidth * $doorAssetOffsetX) / 100) . ' ' . (($doorImageHeight * $doorAssetOffsetY) / 100) . ') translate(' . $doorMidX . ' ' . $doorMidY . ') rotate(' . ($doorImageAngle + $doorAssetRotation) . ') scale(' . $doorAssetScale . ') translate(-' . $doorMidX . ' -' . $doorMidY . ')';
                         @endphp
                         <g class="map-door-symbol {{ $doorDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ $door->design ?? 'standard' }}" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}" aria-label="Pintu {{ $door->room?->name ?? '' }}">
                             <title>Pintu{{ $door->room?->name ? ' — ' . $door->room->name : '' }}</title>
                             @if ($doorDesignAsset)
-                                <image class="map-door-custom-art" href="{{ asset('storage/' . $doorDesignAsset->path) }}" x="{{ $doorMidX - ($doorImageWidth / 2) }}" y="{{ $doorMidY - ($doorImageHeight / 2) }}" width="{{ $doorImageWidth }}" height="{{ $doorImageHeight }}" preserveAspectRatio="xMidYMid meet" transform="rotate({{ $doorImageAngle }} {{ $doorMidX }} {{ $doorMidY }})" />
+                                <image class="map-door-custom-art" href="{{ asset('storage/' . $doorDesignAsset->path) }}" x="{{ $doorMidX - ($doorImageWidth / 2) }}" y="{{ $doorMidY - ($doorImageHeight / 2) }}" width="{{ $doorImageWidth }}" height="{{ $doorImageHeight }}" preserveAspectRatio="{{ $doorAssetPreserve }}" opacity="{{ $doorAssetOpacity }}" transform="{{ $doorAssetTransform }}" />
                             @endif
                             <line class="map-door-gap" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorX2 }}" y2="{{ $doorY2 }}" />
                             <path class="map-door-arc" d="{{ $doorArc }}" />

@@ -6,6 +6,30 @@
     $width = max(1, (float) ($width ?? 100));
     $height = max(1, (float) ($height ?? 60));
     $rotation = (float) ($rotation ?? 0);
+    $scale = min(5.0, max(0.5, (float) ($scale ?? 1)));
+    $offsetX = max(-100, min(100, (float) ($offsetX ?? 0)));
+    $offsetY = max(-100, min(100, (float) ($offsetY ?? 0)));
+    $opacity = max(0.15, min(1, (float) ($opacity ?? 1)));
+    $fit = in_array(($fit ?? 'stretch'), ['cover', 'contain', 'stretch'], true) ? ($fit ?? 'stretch') : 'stretch';
+
+    // Pengaturan desain bawaan disimpan sekali per Map dan dipakai bersama
+    // oleh semua Room yang menggunakan key desain yang sama. Nilai metadata
+    // per-Room lama hanya menjadi fallback sebelum pengaturan global tersedia.
+    $globalDesignSettings = data_get($map->digital_design_settings ?? [], $design, []);
+    if (is_array($globalDesignSettings) && $globalDesignSettings !== []) {
+        $scale = min(5.0, max(0.5, (float) ($globalDesignSettings['scale'] ?? $scale)));
+        $offsetX = max(-100, min(100, (float) ($globalDesignSettings['offset_x'] ?? $offsetX)));
+        $offsetY = max(-100, min(100, (float) ($globalDesignSettings['offset_y'] ?? $offsetY)));
+        $rotation = (float) ($globalDesignSettings['rotation'] ?? $rotation);
+        $opacity = max(0.15, min(1, (float) ($globalDesignSettings['opacity'] ?? $opacity)));
+        $fit = in_array(($globalDesignSettings['fit'] ?? $fit), ['cover', 'contain', 'stretch'], true)
+            ? ($globalDesignSettings['fit'] ?? $fit)
+            : $fit;
+    }
+    $preserveAspectRatio = $fit === 'contain' ? 'xMidYMid meet' : ($fit === 'stretch' ? 'none' : 'xMidYMid slice');
+    $artTransform = 'translate(' . $offsetX . ' ' . $offsetY . ') rotate(' . $rotation . ' 50 50) translate(50 50) scale(' . $scale . ') translate(-50 -50)';
+    $centerX = $x + ($width / 2);
+    $centerY = $y + ($height / 2);
     $clipId = 'digital-design-clip-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($elementId ?? uniqid()));
 @endphp
 @if ($design !== 'default')
@@ -13,8 +37,7 @@
         class="digital-room-design-art"
         x="{{ $x }}" y="{{ $y }}"
         width="{{ $width }}" height="{{ $height }}"
-        viewBox="0 0 100 100" preserveAspectRatio="none"
-       
+        viewBox="0 0 100 100" preserveAspectRatio="{{ $preserveAspectRatio }}"
         aria-hidden="true" focusable="false"
         style="pointer-events:none;overflow:hidden"
     >
@@ -22,7 +45,7 @@
             <clipPath id="{{ $clipId }}"><rect x="0" y="0" width="100" height="100" rx="3" /></clipPath>
         </defs>
         <g clip-path="url(#{{ $clipId }})">
-        <g transform="rotate({{ $rotation }} 50 50)">
+            <g class="digital-room-design-transform" transform="{{ $artTransform }}" opacity="{{ $opacity }}">
             @if ($design === 'basketball')
                 <rect width="100" height="100" fill="#3f9876" />
                 <path d="M0 18H100M0 82H100" stroke="#ffffff" stroke-opacity=".12" stroke-width="12" />
@@ -570,7 +593,7 @@
                 @endforeach
                 <path d="M12 80H88" stroke="#a4cbd4" stroke-width="3" />
             @endif
-        </g>
+            </g>
         </g>
     </svg>
 @endif

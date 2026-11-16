@@ -17,10 +17,12 @@ class Map extends Model
         'description',
         'digital_background_style',
         'digital_background_image',
+        'digital_design_settings',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'digital_design_settings' => 'array',
     ];
 
     public function rooms(): HasMany

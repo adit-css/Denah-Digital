@@ -223,6 +223,30 @@
         }
         .digital-design-close:hover { background: #f1f5f9; color: #1e293b; }
         .digital-design-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 20px; }
+        .digital-design-clear-selection {
+            border: 1px solid #bfdbfe; border-radius: 999px; padding: 4px 9px;
+            background: #fff; color: #1d4ed8; font-size: 10px; font-weight: 700;
+        }
+        .digital-design-clear-selection:hover { background: #dbeafe; }
+        .digital-design-selected-chip {
+            display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+            border: 1px solid #c7d2fe; border-radius: 999px; padding: 4px 6px 4px 9px;
+            background: #fff; color: #1e3a8a; font-size: 11px; font-weight: 650;
+        }
+        .digital-design-selected-remove {
+            display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px;
+            border: 0; border-radius: 50%; background: #eff6ff; color: #1d4ed8;
+            font-size: 14px; line-height: 1; cursor: pointer;
+        }
+        .digital-design-selected-remove:hover { background: #fee2e2; color: #b91c1c; }
+        .digital-design-source-filters { display:flex; flex-wrap:wrap; gap:6px; }
+        .digital-design-source-filter {
+            border:1px solid #dbe4ef; border-radius:999px; padding:6px 10px;
+            background:#fff; color:#52647c; font-size:11px; font-weight:650;
+        }
+        .digital-design-source-filter:hover { border-color:#93c5fd; background:#eff6ff; }
+        .digital-design-source-filter.is-active { border-color:#93c5fd; background:#eff6ff; color:#1d4ed8; }
+
         .digital-design-options { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
         .digital-design-option { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 12px; text-align: left; background: #fff; color: #334155; }
         .digital-design-option:hover { border-color: #93c5fd; background: #f8fbff; }
@@ -235,6 +259,13 @@
         .digital-design-edit { position:absolute; right:6px; top:6px; z-index:2; display:grid; place-items:center; width:26px; height:26px; border:1px solid #dbe4ef; border-radius:8px; background:#fff; color:#52647c; font-size:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,.08); }
         .digital-design-edit:hover { color:#1d4ed8; border-color:#93c5fd; background:#eff6ff; }
         .digital-design-card .digital-design-option.is-applied { border-color:#2563eb; background:#eff6ff; }
+        .digital-design-edit-modal { position:fixed; inset:0; z-index:95; display:grid; place-items:center; padding:18px; background:rgba(15,23,42,.58); }
+        .digital-design-edit-modal.hidden { display:none !important; }
+        .digital-design-edit-dialog { width:min(480px,100%); padding:20px; border:1px solid #e2e8f0; border-radius:18px; background:#fff; box-shadow:0 24px 70px rgba(15,23,42,.28); }
+        .digital-design-edit-preview { display:grid; place-items:center; width:100%; height:160px; overflow:hidden; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+        .digital-design-edit-preview img { max-width:100%; max-height:100%; object-fit:contain; }
+        .digital-design-edit-file { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px dashed #b9c9dc; border-radius:10px; background:#f8fbff; color:#38516f; cursor:pointer; }
+        .digital-design-edit-file:hover { border-color:#60a5fa; background:#eff6ff; }
 
         .digital-design-option { min-height: 78px; padding: 9px; align-items: center; }
         .digital-design-option strong { font-size: 12px; }
@@ -1296,7 +1327,7 @@
                             <h3 id="digital-design-title" class="text-lg font-extrabold text-slate-800">Pilih desain ruangan</h3>
                             <p id="digital-design-subtitle" class="mt-1 text-xs text-slate-500">Pilih ilustrasi yang sesuai dengan fungsi lokasi.</p>
                         </div>
-                        <button type="button" id="digital-design-close" class="digital-design-close" aria-label="Tutup" title="Tutup katalog desain">×</button>
+                        <button type="button" id="digital-design-close" class="digital-design-close" aria-label="Tutup" title="Tutup katalog desain" onclick="document.getElementById('digital-design-modal')?.classList.add('hidden'); document.getElementById('digital-design-actions')?.classList.remove('hidden')">×</button>
                     </header>
                     <div class="digital-design-content">
                     <section id="digital-custom-design-section" class="mt-5 rounded-xl border border-dashed border-blue-200 bg-blue-50/50 p-3">
@@ -1360,13 +1391,24 @@
                         <div class="rounded-xl border border-blue-100 bg-blue-50 px-3 py-3 text-xs text-blue-900">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <strong id="digital-design-selection-count">1 objek dipilih</strong>
-                                <span id="digital-design-selection-hint">Ctrl + klik (Windows) / ⌘ + klik (Mac) untuk memilih beberapa objek.</span>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="digital-design-selection-hint">Ctrl + klik (Windows) / ⌘ + klik (Mac) untuk memilih beberapa objek.</span>
+                                    <button type="button" id="digital-design-clear-selection" class="digital-design-clear-selection">Batal pilih semua</button>
+                                </div>
                             </div>
                             <div id="digital-design-selected-list" class="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto" aria-live="polite">
                                 <span class="digital-design-selected-chip">Belum ada rincian pilihan.</span>
                             </div>
                         </div>
                         <input id="digital-design-search" type="search" placeholder="Cari desain: WC, lapangan, kelas, taman..." class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" autocomplete="off">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div id="digital-design-source-filters" class="digital-design-source-filters" role="group" aria-label="Filter sumber desain">
+                                <button type="button" class="digital-design-source-filter is-active" data-design-source-filter="all">Semua</button>
+                                <button type="button" class="digital-design-source-filter" data-design-source-filter="builtin">Desain bawaan</button>
+                                <button type="button" class="digital-design-source-filter" data-design-source-filter="uploaded">Unggahan saya</button>
+                            </div>
+                            <span id="digital-design-result-count" class="text-[11px] text-slate-500" aria-live="polite"></span>
+                        </div>
                         <p id="digital-design-search-empty" class="hidden text-xs text-slate-500">Desain tidak ditemukan. Coba kata kunci lain atau unggah desain sendiri.</p>
                     </div>
                     <div id="digital-room-design-options" class="digital-design-options">
@@ -1485,6 +1527,36 @@
                 </div>
             </div>
 
+            <div id="digital-design-edit-modal" class="digital-design-edit-modal hidden" role="dialog" aria-modal="true" aria-labelledby="digital-design-edit-title">
+                <form id="digital-design-edit-form" class="digital-design-edit-dialog" novalidate>
+                    <div class="mb-4 flex items-start justify-between gap-3">
+                        <div>
+                            <h3 id="digital-design-edit-title" class="text-lg font-extrabold text-slate-800">Edit desain unggahan</h3>
+                            <p class="mt-1 text-xs text-slate-500">Ubah nama atau ganti gambar tanpa pop-up browser.</p>
+                        </div>
+                        <button type="button" id="digital-design-edit-close" class="grid h-9 w-9 flex-none place-items-center rounded-lg border border-slate-200 text-xl text-slate-500 hover:bg-slate-50" aria-label="Tutup">×</button>
+                    </div>
+                    <div class="grid gap-3">
+                        <div class="digital-design-edit-preview"><img id="digital-design-edit-preview-image" src="" alt="Pratinjau desain"></div>
+                        <label class="grid gap-1.5 text-xs font-semibold text-slate-600" for="digital-design-edit-name">
+                            Nama desain
+                            <input id="digital-design-edit-name" type="text" maxlength="120" required class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="Contoh: Gerbang utama Bali">
+                        </label>
+                        <label class="digital-design-edit-file" for="digital-design-edit-file">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                            <span class="min-w-0 flex-1"><strong class="block text-xs">Ganti gambar desain (opsional)</strong><small id="digital-design-edit-file-name" class="block truncate text-[10px] font-normal text-slate-500">Tidak ada gambar baru dipilih</small></span>
+                            <input id="digital-design-edit-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden">
+                        </label>
+                        <p class="text-[10px] text-slate-500">PNG, JPG, WEBP · maksimal 8 MB. Kosongkan gambar jika hanya ingin mengganti nama.</p>
+                        <p id="digital-design-edit-status" class="min-h-4 text-xs text-slate-500" aria-live="polite"></p>
+                    </div>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <button type="button" id="digital-design-edit-cancel" class="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
+                        <button type="submit" id="digital-design-edit-save" class="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700">Simpan perubahan</button>
+                    </div>
+                </form>
+            </div>
+
             {{-- Legend --}}
             <div class="mt-3 flex flex-wrap gap-4 text-sm text-gray-600">
                 <div class="flex items-center gap-2"><span class="h-4 w-4 rounded border-2 border-blue-600 bg-blue-200"></span> Room digital</div>
@@ -1566,7 +1638,7 @@
 
         const width = bulkMapToolbar.offsetWidth || 84;
         const height = bulkMapToolbar.offsetHeight || 44;
-        const multiOffset = bulkMapSelection.size > 1 ? 22 : 0;
+        const multiOffset = bulkMapSelection.size > 1 ? 28 : 0;
         const margin = 16;
         const visibleLeft = mapContainer.scrollLeft + margin;
         const visibleRight = mapContainer.scrollLeft + mapContainer.clientWidth - margin;
@@ -1577,13 +1649,16 @@
         const minLeft = visibleLeft + width / 2;
         const maxLeft = Math.max(minLeft, visibleRight - width / 2);
         const left = Math.max(minLeft, Math.min(maxLeft, pointerX));
-        let top = pointerY - (bulkMapSelection.size > 1 ? 18 : 8);
+        // Beri jarak yang lebih lega dari objek terpilih agar ikon hapus/batal
+        // tidak menutupi label atau titik kontrol Room.
+        const toolbarGap = 22;
+        let top = pointerY - height - toolbarGap;
 
-        if (top < visibleTop + height + margin) {
-            top = Math.min(visibleBottom - height, pointerY + 14);
+        if (top < visibleTop) {
+            top = Math.min(visibleBottom - height, pointerY + toolbarGap);
             bulkMapToolbar.style.transform = 'translate(-50%, 0)';
         } else {
-            bulkMapToolbar.style.transform = 'translate(-50%, -115%)';
+            bulkMapToolbar.style.transform = 'translate(-50%, -100%)';
         }
         // Hindari kontrol zoom yang menetap di sudut kanan bawah kanvas.
         if (left > visibleRight - 190 && top > visibleBottom - height - 82) {
@@ -1623,8 +1698,10 @@
             bulkMapSelection.clear();
             bulkMapSelection.set(key, { type, id, elementType: element.dataset.elementType || '' });
         }
-        setDesignTargetSelection(element, additive);
+        // Posisikan toolbar Hapus/Batal terlebih dahulu agar toolbar desain
+        // dapat menghindari lokasinya dan tidak menumpuk di sekitar objek.
         refreshBulkMapSelection(event, element);
+        setDesignTargetSelection(element, additive);
         const designCount = getDesignTargetEntries().length;
         if (designCount > 0) updateDesignSelectionStatus();
         if (element.dataset.rotatable === '1' && designCount === 1) {
@@ -3336,26 +3413,111 @@
 
         const containerRect = mapContainer.getBoundingClientRect();
         const targetRect = group.getBoundingClientRect();
-        const toolbarWidth = designActions.offsetWidth || 126;
+        const toolbarWidth = designActions.offsetWidth || 166;
         const toolbarHeight = designActions.offsetHeight || 46;
-        const margin = 10;
-        const minLeft = mapContainer.scrollLeft + margin;
-        const maxLeft = mapContainer.scrollLeft + mapContainer.clientWidth - toolbarWidth - margin;
-        const minTop = mapContainer.scrollTop + margin;
-        const maxTop = mapContainer.scrollTop + mapContainer.clientHeight - toolbarHeight - margin;
+        const margin = 12;
+        const gap = 22;
+        const scrollLeft = mapContainer.scrollLeft;
+        const scrollTop = mapContainer.scrollTop;
+        const minLeft = scrollLeft + margin;
+        const maxLeft = scrollLeft + mapContainer.clientWidth - toolbarWidth - margin;
+        const minTop = scrollTop + margin;
+        const maxTop = scrollTop + mapContainer.clientHeight - toolbarHeight - margin;
+        const targetLeft = targetRect.left - containerRect.left + scrollLeft;
+        const targetRight = targetRect.right - containerRect.left + scrollLeft;
+        const targetTop = targetRect.top - containerRect.top + scrollTop;
+        const targetBottom = targetRect.bottom - containerRect.top + scrollTop;
 
-        let left = targetRect.right - containerRect.left + mapContainer.scrollLeft + 8;
-        let top = targetRect.top - containerRect.top + mapContainer.scrollTop - toolbarHeight - 8;
-        if (left > maxLeft) left = targetRect.left - containerRect.left + mapContainer.scrollLeft - toolbarWidth - 8;
-        if (top < minTop) top = targetRect.bottom - containerRect.top + mapContainer.scrollTop + 8;
+        const candidates = [
+            { left: targetRight + gap, top: targetTop - toolbarHeight - gap },
+            { left: targetLeft - toolbarWidth - gap, top: targetTop - toolbarHeight - gap },
+            { left: targetRight + gap, top: targetBottom + gap },
+            { left: targetLeft - toolbarWidth - gap, top: targetBottom + gap },
+            { left: targetRight + gap, top: targetTop + (targetRect.height - toolbarHeight) / 2 },
+            { left: targetLeft - toolbarWidth - gap, top: targetTop + (targetRect.height - toolbarHeight) / 2 },
+        ];
 
-        designActions.style.left = `${Math.max(minLeft, Math.min(maxLeft, left))}px`;
-        designActions.style.top = `${Math.max(minTop, Math.min(maxTop, top))}px`;
+        const bulkVisible = bulkMapToolbar && !bulkMapToolbar.classList.contains('hidden');
+        let bulkBounds = null;
+        if (bulkVisible) {
+            const rect = bulkMapToolbar.getBoundingClientRect();
+            bulkBounds = {
+                left: rect.left - containerRect.left + scrollLeft,
+                right: rect.right - containerRect.left + scrollLeft,
+                top: rect.top - containerRect.top + scrollTop,
+                bottom: rect.bottom - containerRect.top + scrollTop,
+            };
+        }
+
+        const fits = candidate => candidate.left >= minLeft && candidate.left <= maxLeft
+            && candidate.top >= minTop && candidate.top <= maxTop;
+        const overlapsBulk = candidate => {
+            if (!bulkBounds) return false;
+            const separation = 16;
+            return candidate.left < bulkBounds.right + separation
+                && candidate.left + toolbarWidth > bulkBounds.left - separation
+                && candidate.top < bulkBounds.bottom + separation
+                && candidate.top + toolbarHeight > bulkBounds.top - separation;
+        };
+
+        // Pilih posisi yang tidak menempel pada objek dan tidak bertabrakan
+        // dengan toolbar Hapus/Batal. Urutan kandidat menjaga ikon tetap dekat,
+        // tetapi memberi ruang kosong yang cukup untuk kanvas.
+        let position = candidates.find(candidate => fits(candidate) && !overlapsBulk(candidate));
+        if (!position) position = candidates.find(fits);
+        if (!position) {
+            const preferred = candidates[0];
+            position = {
+                left: Math.max(minLeft, Math.min(maxLeft, preferred.left)),
+                top: Math.max(minTop, Math.min(maxTop, preferred.top)),
+            };
+        }
+
+        designActions.style.left = `${position.left}px`;
+        designActions.style.top = `${position.top}px`;
         designActions.classList.remove('hidden');
     }
 
     function hideDesignTrigger() {
         designActions?.classList.add('hidden');
+    }
+
+    function updateDesignModalSelectionSummary() {
+        const entries = getDesignTargetEntries();
+        const roomCount = entries.filter(item => item.kind === 'room').length;
+        const doorCount = entries.filter(item => item.kind === 'door').length;
+        const count = document.getElementById('digital-design-selection-count');
+        if (count) count.textContent = `${entries.length} objek dipilih · ${roomCount} ruangan/fasilitas · ${doorCount} pintu/gerbang`;
+        const clearButton = document.getElementById('digital-design-clear-selection');
+        if (clearButton) clearButton.disabled = entries.length === 0;
+        renderDesignSelectedList();
+    }
+
+    function removeDesignTargetFromSelection(key) {
+        const item = designTargetSelection.get(key);
+        if (!item) return;
+        const { element } = item;
+        designTargetSelection.delete(key);
+        if (element?.dataset.bulkType && element?.dataset.bulkId) {
+            bulkMapSelection.delete(bulkMapKey(element.dataset.bulkType, element.dataset.bulkId));
+        }
+        element?.classList.remove('selected');
+        element?.querySelector('.resize-handle')?.remove();
+        if (selectedDigitalRoom === element) selectedDigitalRoom = null;
+        if (selectedDigitalDoor === element) selectedDigitalDoor = null;
+
+        const remaining = Array.from(designTargetSelection.values()).filter(entry => entry.element?.isConnected);
+        designLastAnchor = remaining.length ? remaining[remaining.length - 1].element : null;
+        refreshDesignTargetClasses();
+        refreshBulkMapSelection(null, designLastAnchor);
+        updateDesignSelectionStatus();
+        updateDesignModalSelectionSummary();
+        if (!remaining.length) {
+            hideDesignTrigger();
+            if (designStatus) designStatus.textContent = 'Semua pilihan desain sudah dibatalkan.';
+        } else if (activeTool === null) {
+            positionDesignTrigger(designLastAnchor);
+        }
     }
 
     function renderDesignSelectedList() {
@@ -3371,16 +3533,32 @@
             return;
         }
         selected.forEach(({ element, kind }, index) => {
-            const label = getDesignTargetName(element, kind, index);
+            const key = designTargetKey(element);
             const chip = document.createElement('span');
             chip.className = 'digital-design-selected-chip';
-            chip.textContent = `${index + 1}. ${kind === 'door' ? 'Pintu' : 'Room'} · ${label}`;
+            const label = document.createElement('span');
+            label.textContent = `${index + 1}. ${kind === 'door' ? 'Pintu' : 'Room'} · ${getDesignTargetName(element, kind, index)}`;
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'digital-design-selected-remove';
+            remove.textContent = '×';
+            remove.title = 'Batalkan pilihan objek ini';
+            remove.setAttribute('aria-label', `Batalkan pilihan ${getDesignTargetName(element, kind, index)}`);
+            remove.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                removeDesignTargetFromSelection(key);
+            });
+            chip.append(label, remove);
             list.appendChild(chip);
         });
     }
 
     function openDesignModal() {
         if (!designModal) return;
+        // Toolbar objek berada di kanvas; sembunyikan saat katalog terbuka
+        // agar ikon aksi tidak tampak seperti tombol edit pada hasil pencarian.
+        designActions?.classList.add('hidden');
         const roomTargets = getDesignTargets('room');
         const doorTargets = getDesignTargets('door');
         if (!roomTargets.length && !doorTargets.length) return;
@@ -3406,19 +3584,31 @@
         if (title) title.textContent = roomTargets.length && doorTargets.length ? 'Pilih desain objek' : (roomTargets.length ? 'Pilih desain ruangan / fasilitas' : 'Pilih desain pintu / gerbang');
         if (designSubtitle) designSubtitle.textContent = total > 1 ? `Terapkan satu desain ke ${total} objek terpilih.` : 'Pilih ilustrasi yang sesuai dengan fungsi lokasi.';
         if (designStatus) designStatus.textContent = 'Perubahan desain akan disimpan pada denah ini.';
-        renderDesignSelectedList();
+        updateDesignModalSelectionSummary();
+        activeDesignSourceFilter = 'all';
+        designModal?.querySelectorAll('[data-design-source-filter]').forEach(button => {
+            const active = button.dataset.designSourceFilter === 'all';
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
         if (designSearch) { designSearch.value = ''; filterDesignOptions(''); }
         designModal.classList.remove('hidden');
     }
 
-    function closeDesignModal() { designModal?.classList.add('hidden'); }
+    function closeDesignModal() {
+        designModal?.classList.add('hidden');
+        // Pilihan tetap aktif; kembalikan toolbar ke dekat objek terakhir.
+        if (designLastAnchor && getDesignTargetEntries().length && activeTool === null) {
+            requestAnimationFrame(() => positionDesignTrigger(designLastAnchor));
+        }
+    }
     designTrigger?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); openDesignModal(); });
     quickRotateLeft?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); rotateSelectedDesigns(-90); });
     quickRotateRight?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); rotateSelectedDesigns(90); });
     designLabelToggle?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); toggleSelectedRoomLabels(); });
-    designClose?.addEventListener('click', closeDesignModal);
+    designClose?.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); closeDesignModal(); }, true);
     designModal?.addEventListener('click', event => { if (event.target === designModal) closeDesignModal(); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeDesignModal(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') { if (designEditModal && !designEditModal.classList.contains('hidden')) closeDesignEditModal(); else closeDesignModal(); } });
 
     function getRoomDesignPayload(group, { design = null, assetId = null, rotateBy = null } = {}) {
         const rect = group.querySelector(':scope > rect.digital-room-base-rect') || group.querySelector(':scope > rect');
@@ -3600,27 +3790,40 @@
         const nx2 = Number(group.dataset.x2), ny2 = Number(group.dataset.y2);
         if (![nx1, ny1, nx2, ny2].every(Number.isFinite)) throw new Error('Koordinat pintu tidak valid.');
 
-        // Geometri map menggunakan viewBox 1200 x 700. Rotasi harus dilakukan
-        // pada koordinat visual, bukan pada ruang 0..100 yang berbentuk persegi.
+        // Pintu berputar pada engsel (titik pertama), bukan pusat garis.
+        // Ini membuat pintu yang menempel di tepi denah tetap bisa diputar ke arah dalam.
         const scaleX = 12, scaleY = 7;
-        const x1 = nx1 * scaleX, y1 = ny1 * scaleY;
-        const x2 = nx2 * scaleX, y2 = ny2 * scaleY;
-        const centerX = (x1 + x2) / 2;
-        const centerY = (y1 + y2) / 2;
-        const radians = Number(degrees) * Math.PI / 180;
-        const dx = x2 - x1, dy = y2 - y1;
-        const rotatedX = dx * Math.cos(radians) - dy * Math.sin(radians);
-        const rotatedY = dx * Math.sin(radians) + dy * Math.cos(radians);
-        const next = {
-            x1: (centerX - rotatedX / 2) / scaleX,
-            y1: (centerY - rotatedY / 2) / scaleY,
-            x2: (centerX + rotatedX / 2) / scaleX,
-            y2: (centerY + rotatedY / 2) / scaleY,
+        const hingeX = nx1 * scaleX;
+        const hingeY = ny1 * scaleY;
+        const vectorX = (nx2 - nx1) * scaleX;
+        const vectorY = (ny2 - ny1) * scaleY;
+        const requestedDegrees = Number(degrees);
+        const rotateVector = angle => {
+            const radians = angle * Math.PI / 180;
+            return {
+                x: vectorX * Math.cos(radians) - vectorY * Math.sin(radians),
+                y: vectorX * Math.sin(radians) + vectorY * Math.cos(radians),
+            };
         };
-        if (Object.values(next).some(value => value < 0 || value > 100)) {
-            throw new Error('Rotasi membuat pintu keluar dari batas denah. Geser pintu sedikit ke dalam lalu coba lagi.');
+        const isInside = point => point.x >= 0 && point.x <= 1200 && point.y >= 0 && point.y <= 700;
+        let appliedDegrees = requestedDegrees;
+        let rotated = rotateVector(appliedDegrees);
+        let endpoint = { x: hingeX + rotated.x, y: hingeY + rotated.y };
+        if (!isInside(endpoint)) {
+            appliedDegrees = -requestedDegrees;
+            rotated = rotateVector(appliedDegrees);
+            endpoint = { x: hingeX + rotated.x, y: hingeY + rotated.y };
+        }
+        if (!isInside(endpoint)) {
+            throw new Error('Pintu tidak punya ruang untuk berputar di sisi ini. Geser titik engsel sedikit ke dalam denah lalu coba lagi.');
         }
 
+        const next = {
+            x1: nx1,
+            y1: ny1,
+            x2: endpoint.x / scaleX,
+            y2: endpoint.y / scaleY,
+        };
         const mapId = Number(group.dataset.mapId || digitalMapId);
         const recordId = Number(group.dataset.recordId || group.dataset.bulkId);
         const sourceType = String(group.dataset.bulkType || '').toLowerCase();
@@ -3632,7 +3835,7 @@
         if (!Number.isInteger(mapId) || mapId < 1 || !Number.isInteger(recordId) || recordId < 1 || !updateUrl || updateUrl.includes('/undefined')) {
             throw new Error('URL penyimpanan koordinat pintu tidak valid. ID Door/Opening tidak ditemukan.');
         }
-        const nextSide = rotateCardinalSide(group.dataset.side, degrees);
+        const nextSide = rotateCardinalSide(group.dataset.side, appliedDegrees);
         const payload = {
             x1: Number(next.x1.toFixed(4)), y1: Number(next.y1.toFixed(4)),
             x2: Number(next.x2.toFixed(4)), y2: Number(next.y2.toFixed(4)),
@@ -3642,10 +3845,28 @@
         if (sourceType === 'opening') payload.swing = group.dataset.swing || 'in';
         await sendJson(updateUrl, 'PUT', payload);
 
-        group.dataset.x1 = payload.x1; group.dataset.y1 = payload.y1;
-        group.dataset.x2 = payload.x2; group.dataset.y2 = payload.y2;
+        group.dataset.x1 = payload.x1;
+        group.dataset.y1 = payload.y1;
+        group.dataset.x2 = payload.x2;
+        group.dataset.y2 = payload.y2;
         group.dataset.side = nextSide;
         paintDoorSymbol(group, payload.x1 * scaleX, payload.y1 * scaleY, payload.x2 * scaleX, payload.y2 * scaleY, nextSide, group.dataset.swing || 'in');
+        return { appliedDegrees, payload };
+    }
+
+    function applyRoomRotationPreview(group, delta) {
+        if (!group?.isConnected) return;
+        let metadata = {};
+        try { metadata = JSON.parse(group.dataset.metadata || '{}') || {}; } catch (_) {}
+        const currentRotation = Number(metadata.design_rotation || 0);
+        const nextRotation = ((currentRotation + Number(delta)) % 360 + 360) % 360;
+        metadata.design_rotation = nextRotation;
+        group.dataset.metadata = JSON.stringify(metadata);
+
+        // Rotasi hanya isi ilustrasi di dalam clipping area; kotak/geometri Room tidak berubah.
+        const art = group.querySelector(':scope > .digital-room-design-art');
+        const artworkGroup = art?.querySelector('g[clip-path] > g[transform]');
+        if (artworkGroup) artworkGroup.setAttribute('transform', `rotate(${nextRotation} 50 50)`);
     }
 
     async function rotateSelectedDesigns(degrees) {
@@ -3655,45 +3876,62 @@
         const total = roomEntries.length + uniqueDoors.length;
         if (!total) { status.textContent = 'Pilih ruangan atau pintu terlebih dahulu.'; return; }
 
+        const selectedRoomEntries = [...roomEntries];
+        const selectedDoors = [...uniqueDoors];
         const rotateButtons = [quickRotateLeft, quickRotateRight].filter(Boolean);
         rotateButtons.forEach(button => { button.disabled = true; });
         const failures = [];
+        const adjustedDoorDirections = [];
         let succeeded = 0;
         const direction = Number(degrees) < 0 ? 'ke kiri' : 'ke kanan';
         status.textContent = `Memutar ${total} objek 90° ${direction}...`;
         if (designStatus) designStatus.textContent = status.textContent;
 
         try {
-            if (roomEntries.length) {
+            if (selectedRoomEntries.length) {
                 try {
-                    const targets = buildRoomDesignBatchTargets(roomEntries);
+                    const targets = buildRoomDesignBatchTargets(selectedRoomEntries);
                     const result = await sendJson(designBatchUrl, 'PUT', { targets, rotation_delta: Number(degrees) });
-                    succeeded += Number(result.updated || 0);
-                    if (Number(result.updated) !== targets.length || Number(result.received) !== targets.length) {
-                        failures.push(`Room: server mengonfirmasi ${result.updated || 0} dari ${targets.length} objek.`);
+                    const updatedCount = Number(result.updated || 0);
+                    succeeded += updatedCount;
+                    if (updatedCount !== targets.length || Number(result.received) !== targets.length) {
+                        failures.push(`Room: server mengonfirmasi ${updatedCount} dari ${targets.length} objek.`);
+                    } else {
+                        selectedRoomEntries.forEach(({ element }) => applyRoomRotationPreview(element, degrees));
                     }
                 } catch (error) {
                     failures.push(`Room: ${error.message || 'gagal diputar'}`);
                 }
             }
-            for (let index = 0; index < uniqueDoors.length; index++) {
-                const group = uniqueDoors[index];
+
+            for (let index = 0; index < selectedDoors.length; index++) {
+                const group = selectedDoors[index];
                 const label = getDesignTargetName(group, 'door', index);
                 try {
-                    await rotateDoorGeometry(group, degrees);
+                    const rotationResult = await rotateDoorGeometry(group, degrees);
                     succeeded++;
+                    if (rotationResult?.appliedDegrees !== Number(degrees)) {
+                        adjustedDoorDirections.push(`${label}: arah disesuaikan agar tetap di dalam denah`);
+                    }
                 } catch (error) {
                     failures.push(`${label}: ${error.message || 'gagal diputar'}`);
                 }
             }
 
             const summary = `${succeeded}/${total} objek berhasil diputar 90° ${direction}.`;
-            status.textContent = failures.length ? `${summary} ${failures.join(' | ')}` : summary;
+            const directionNote = adjustedDoorDirections.length ? ` ${adjustedDoorDirections.join(' | ')}.` : '';
+            status.textContent = failures.length
+                ? `${summary} ${failures.join(' | ')}${directionNote}`
+                : `${summary} Pilihan tetap aktif.${directionNote}`;
             if (designStatus) designStatus.textContent = status.textContent;
-            if (succeeded > 0 && failures.length === 0) window.location.reload();
-            else if (succeeded > 0 && failures.length > 0) {
-                window.alert(`${summary}\n\n${failures.join('\n')}`);
-                window.location.reload();
+
+            // Pertahankan seleksi, nomor urutan, dan toolbar supaya pengguna bisa
+            // langsung memutar lagi atau mengganti desain dari pilihan yang sama.
+            refreshDesignTargetClasses();
+            renderDesignSelectedList();
+            updateDesignSelectionStatus();
+            if (designLastAnchor?.isConnected && getDesignTargetEntries().length) {
+                positionDesignTrigger(designLastAnchor);
             }
         } finally {
             rotateButtons.forEach(button => { button.disabled = false; });
@@ -3723,26 +3961,63 @@
         }
     }
 
+    let activeDesignSourceFilter = 'all';
+
     function filterDesignOptions(query) {
         const normalized = String(query || '').trim().toLocaleLowerCase('id');
         let visible = 0;
         designModal?.querySelectorAll('.digital-design-option').forEach(button => {
-            let ancestor = button.parentElement;
+            const uploadedCard = button.closest('.digital-design-card');
+            // Jangan ikut memeriksa class `hidden` milik kartu upload itu sendiri.
+            // Kartu tersebut kita toggle di bawah; jika diperiksa di sini, sekali
+            // tersembunyi karena pencarian tidak cocok, kartu akan terus dianggap
+            // sebagai parent tersembunyi dan tidak pernah muncul saat query dikosongkan.
+            let ancestor = uploadedCard ? uploadedCard.parentElement : button.parentElement;
             let hiddenByParent = false;
             while (ancestor && ancestor !== designModal) {
                 if (ancestor.classList?.contains('hidden')) { hiddenByParent = true; break; }
                 ancestor = ancestor.parentElement;
             }
             const categoryVisible = !hiddenByParent;
+            const sourceMatches = activeDesignSourceFilter === 'all'
+                || (activeDesignSourceFilter === 'uploaded' && Boolean(uploadedCard))
+                || (activeDesignSourceFilter === 'builtin' && !uploadedCard);
             const haystack = `${button.dataset.searchText || ''} ${button.textContent || ''}`.toLocaleLowerCase('id');
             const matches = !normalized || haystack.includes(normalized);
-            button.classList.toggle('hidden', !matches || !categoryVisible);
-            if (matches && categoryVisible) visible++;
+            const shouldShow = matches && categoryVisible && sourceMatches;
+            // Kartu desain unggahan memiliki tombol edit. Sembunyikan seluruh
+            // kartu saat tidak cocok agar ikon edit tidak tertinggal di hasil search.
+            if (uploadedCard) uploadedCard.classList.toggle('hidden', !shouldShow);
+            button.classList.toggle('hidden', !shouldShow);
+            if (shouldShow) visible++;
         });
         const empty = document.getElementById('digital-design-search-empty');
         if (empty) empty.classList.toggle('hidden', visible > 0);
+        const resultCount = document.getElementById('digital-design-result-count');
+        if (resultCount) resultCount.textContent = `${visible} desain ditampilkan`;
     }
-    designSearch?.addEventListener('input', () => filterDesignOptions(designSearch.value));
+    const refreshDesignSearchResults = () => filterDesignOptions(designSearch?.value || '');
+    designSearch?.addEventListener('input', refreshDesignSearchResults);
+    // Tombol X bawaan input type=search memicu event `search` pada browser;
+    // pasang keduanya agar unggahan selalu dipulihkan saat kolom dikosongkan.
+    designSearch?.addEventListener('search', refreshDesignSearchResults);
+    designSearch?.addEventListener('change', refreshDesignSearchResults);
+    designModal?.querySelectorAll('[data-design-source-filter]').forEach(button => {
+        button.addEventListener('click', () => {
+            activeDesignSourceFilter = button.dataset.designSourceFilter || 'all';
+            designModal.querySelectorAll('[data-design-source-filter]').forEach(filterButton => {
+                filterButton.classList.toggle('is-active', filterButton === button);
+                filterButton.setAttribute('aria-pressed', filterButton === button ? 'true' : 'false');
+            });
+            filterDesignOptions(designSearch?.value || '');
+        });
+    });
+    document.getElementById('digital-design-clear-selection')?.addEventListener('click', () => {
+        clearAllDigitalSelections();
+        updateDesignModalSelectionSummary();
+        if (designStatus) designStatus.textContent = 'Semua pilihan dibatalkan. Katalog tetap terbuka.';
+        status.textContent = 'Pilihan dibatalkan.';
+    });
 
     designModal?.querySelectorAll('[data-design-value]').forEach(button => {
         button.addEventListener('click', () => saveSelectedDesign(button.dataset.designValue));
@@ -3753,58 +4028,122 @@
     designModal?.querySelectorAll('[data-door-custom-design-value]').forEach(button => {
         button.addEventListener('click', () => saveSelectedDoorDesign('standard', Number(button.dataset.doorCustomDesignValue)));
     });
-    designModal?.querySelectorAll('[data-edit-design-id]').forEach(button => {
-        button.addEventListener('click', () => editUploadedDesign(button));
-    });
+    const designEditModal = document.getElementById('digital-design-edit-modal');
+    const designEditForm = document.getElementById('digital-design-edit-form');
+    const designEditName = document.getElementById('digital-design-edit-name');
+    const designEditFile = document.getElementById('digital-design-edit-file');
+    const designEditPreview = document.getElementById('digital-design-edit-preview-image');
+    const designEditFileName = document.getElementById('digital-design-edit-file-name');
+    const designEditStatus = document.getElementById('digital-design-edit-status');
+    const designEditSave = document.getElementById('digital-design-edit-save');
+    let activeDesignEdit = null;
+    let designEditObjectUrl = null;
 
-    async function editUploadedDesign(editButton) {
+    function closeDesignEditModal() {
+        designEditModal?.classList.add('hidden');
+        activeDesignEdit = null;
+        if (designEditObjectUrl) URL.revokeObjectURL(designEditObjectUrl);
+        designEditObjectUrl = null;
+        if (designEditFile) designEditFile.value = '';
+    }
+
+    function openDesignEditModal(editButton) {
         const id = Number(editButton.dataset.editDesignId);
         const category = editButton.dataset.editDesignCategory || 'room';
         const card = editButton.closest('.digital-design-card');
-        const currentName = editButton.dataset.editDesignName || card?.querySelector('[data-design-name]')?.textContent || '';
-        if (!Number.isInteger(id) || id < 1) return;
-        const nextName = window.prompt('Nama desain:', currentName);
-        if (nextName === null) return;
-        const formData = new FormData();
-        formData.append('name', nextName.trim() || currentName);
-        const replaceImage = window.confirm('Ganti gambar desain juga?\n\nOK = pilih gambar baru\nCancel = hanya ubah nama');
-        if (replaceImage) {
-            const picker = document.createElement('input');
-            picker.type = 'file'; picker.accept = 'image/png,image/jpeg,image/webp';
-            const file = await new Promise(resolve => {
-                picker.addEventListener('change', () => resolve(picker.files?.[0] || null), { once: true });
-                picker.click();
-            });
-            if (!file) return;
-            if (file.size > 8 * 1024 * 1024) { window.alert('Ukuran gambar maksimal 8 MB.'); return; }
-            formData.append('design_file', file);
+        const currentName = editButton.dataset.editDesignName || card?.querySelector('[data-design-name]')?.textContent?.trim() || '';
+        const imageNode = card?.querySelector('img.preview');
+        if (!Number.isInteger(id) || id < 1 || !card) return;
+
+        activeDesignEdit = { id, category, card, editButton, currentName };
+        if (designEditName) designEditName.value = currentName;
+        if (designEditPreview) designEditPreview.src = imageNode?.src || '';
+        if (designEditFileName) designEditFileName.textContent = 'Tidak ada gambar baru dipilih';
+        if (designEditStatus) designEditStatus.textContent = 'Gambar lama tetap digunakan jika kamu tidak memilih file pengganti.';
+        if (designEditSave) designEditSave.disabled = false;
+        if (designEditModal) designEditModal.classList.remove('hidden');
+        requestAnimationFrame(() => designEditName?.focus());
+    }
+
+    designModal?.querySelectorAll('[data-edit-design-id]').forEach(button => {
+        button.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            openDesignEditModal(button);
+        });
+    });
+
+    document.getElementById('digital-design-edit-close')?.addEventListener('click', closeDesignEditModal);
+    document.getElementById('digital-design-edit-cancel')?.addEventListener('click', closeDesignEditModal);
+    designEditModal?.addEventListener('click', event => {
+        if (event.target === designEditModal) closeDesignEditModal();
+    });
+    designEditFile?.addEventListener('change', () => {
+        const file = designEditFile.files?.[0];
+        if (!file) return;
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+            if (designEditStatus) designEditStatus.textContent = 'Format gambar harus PNG, JPG, atau WEBP.';
+            designEditFile.value = '';
+            return;
         }
-        editButton.disabled = true;
+        if (file.size > 8 * 1024 * 1024) {
+            if (designEditStatus) designEditStatus.textContent = 'Ukuran gambar maksimal 8 MB.';
+            designEditFile.value = '';
+            return;
+        }
+        if (designEditObjectUrl) URL.revokeObjectURL(designEditObjectUrl);
+        designEditObjectUrl = URL.createObjectURL(file);
+        if (designEditPreview) designEditPreview.src = designEditObjectUrl;
+        if (designEditFileName) designEditFileName.textContent = file.name;
+        if (designEditStatus) designEditStatus.textContent = 'Gambar pengganti siap disimpan.';
+    });
+
+    designEditForm?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!activeDesignEdit) return;
+        const nextName = String(designEditName?.value || '').trim();
+        if (!nextName) {
+            if (designEditStatus) designEditStatus.textContent = 'Nama desain tidak boleh kosong.';
+            designEditName?.focus();
+            return;
+        }
+        const { id, category, card, editButton } = activeDesignEdit;
+        const formData = new FormData();
+        formData.append('name', nextName);
+        if (designEditFile?.files?.[0]) formData.append('design_file', designEditFile.files[0]);
+        formData.append('_method', 'PUT');
+        if (designEditSave) designEditSave.disabled = true;
+        if (designEditStatus) designEditStatus.textContent = 'Menyimpan perubahan desain...';
         try {
             const response = await fetch(`${designManagementUrl}/${id}`, {
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
-                body: (() => { formData.append('_method', 'PUT'); return formData; })(),
+                body: formData,
             });
             const result = await response.json().catch(() => ({}));
-            if (!response.ok || !result.success || !result.design) throw new Error(result.message || 'Gagal memperbarui desain.');
-            if (card) {
-                const nameNode = card.querySelector('[data-design-name]');
-                if (nameNode) nameNode.textContent = result.design.name;
-                const imageNode = card.querySelector('img.preview');
-                if (imageNode && result.design.url) imageNode.src = result.design.url + (result.design.url.includes('?') ? '&' : '?') + 'v=' + Date.now();
-                const applyButton = card.querySelector('[data-custom-design-value], [data-door-custom-design-value]');
-                if (applyButton) applyButton.dataset.searchText = `${result.design.name} ${category === 'door' ? 'pintu gerbang' : ''}`.toLocaleLowerCase('id');
+            if (!response.ok || !result.success || !result.design) {
+                throw new Error(result.message || result.errors && Object.values(result.errors).flat().join(' ') || `Gagal memperbarui desain (${response.status}).`);
             }
-            editButton.dataset.editDesignName = result.design.name;
-            designSearch?.dispatchEvent(new Event('input'));
+            const nameNode = card?.querySelector('[data-design-name]');
+            if (nameNode) nameNode.textContent = result.design.name;
+            const imageNode = card?.querySelector('img.preview');
+            if (imageNode && result.design.url) {
+                imageNode.src = result.design.url + (result.design.url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+            }
+            const applyButton = card?.querySelector('[data-custom-design-value], [data-door-custom-design-value]');
+            if (applyButton) applyButton.dataset.searchText = `${result.design.name} ${category === 'door' ? 'pintu gerbang' : 'ruangan fasilitas'}`.toLocaleLowerCase('id');
+            if (editButton) {
+                editButton.dataset.editDesignName = result.design.name;
+                editButton.setAttribute('aria-label', `Edit desain ${result.design.name}`);
+            }
             if (designStatus) designStatus.textContent = `Desain "${result.design.name}" berhasil diperbarui.`;
+            designSearch?.dispatchEvent(new Event('input'));
+            closeDesignEditModal();
         } catch (error) {
-            if (designStatus) designStatus.textContent = error.message || 'Gagal memperbarui desain.';
-        } finally {
-            editButton.disabled = false;
+            if (designEditStatus) designEditStatus.textContent = error.message || 'Gagal memperbarui desain.';
+            if (designEditSave) designEditSave.disabled = false;
         }
-    }
+    });
 
     designModal?.querySelectorAll('[data-custom-design-value]').forEach(button => {
         button.addEventListener('click', () => saveSelectedDesign('default', Number(button.dataset.customDesignValue)));
@@ -3838,7 +4177,7 @@
         edit.type = 'button'; edit.className = 'digital-design-edit'; edit.textContent = '✎';
         edit.title = 'Edit nama atau gambar desain'; edit.dataset.editDesignId = String(design.id);
         edit.dataset.editDesignCategory = category; edit.dataset.editDesignName = design.name || filename;
-        edit.addEventListener('click', () => editUploadedDesign(edit));
+        edit.addEventListener('click', () => openDesignEditModal(edit));
         card.append(apply, edit); gallery.prepend(card);
     }
 

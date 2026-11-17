@@ -250,31 +250,9 @@
         stroke-width: 4 !important;
     }
 
-    .opening-door-symbol { cursor: pointer; pointer-events: visiblePainted; }
-    .opening-door-gap { stroke: #fff; stroke-width: 5.2; stroke-linecap: butt; fill: none; pointer-events: stroke; }
-    .opening-door-leaf { stroke: #1f456c; stroke-width: 1.7; stroke-linecap: round; fill: none; pointer-events: stroke; }
-    .opening-door-symbol.is-opening .opening-door-leaf,
-    .opening-door-symbol.is-opening .opening-door-arc { stroke: #159957; }
-    .opening-door-symbol.is-opening .opening-door-handle { fill: #159957; }
-    .opening-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.25; stroke-dasharray: 1.8 1.8; pointer-events: stroke; }
-    .opening-door-handle { fill: #1682c4; stroke: #fff; stroke-width: .55; pointer-events: none; }
-    .opening-door-hitarea { stroke: transparent; stroke-width: 7; stroke-linecap: round; fill: none; pointer-events: stroke; }
-    /* Jangan memberi kotak oranye pada grup pintu/gerbang; sorot daun dan busurnya saja. */
-    .opening-door-symbol.selected .opening-door-gap,
-    .opening-door-symbol.bulk-selected .opening-door-gap { stroke: #fff !important; stroke-width: 5.2 !important; }
-    .opening-door-symbol.selected .opening-door-leaf,
-    .opening-door-symbol.selected .opening-door-arc,
-    .opening-door-symbol.bulk-selected .opening-door-leaf,
-    .opening-door-symbol.bulk-selected .opening-door-arc { stroke: #f59e0b !important; }
-    .opening-rotate-handle { fill: #fff; stroke: #2563eb; stroke-width: 1.3; cursor: grab; pointer-events: all; }
-    .opening-rotate-handle:active { cursor: grabbing; }
-    .opening-door-symbol .opening-rotate-handle { opacity: 0; }
-    .opening-door-symbol[data-rotatable="1"]:hover .opening-rotate-handle,
-    #opening-layer.editor-mode .opening-door-symbol.selected .opening-rotate-handle { opacity: 1; }
-
     /* Multi-select hanya berlaku untuk data yang benar-benar tersimpan. */
     /* Seleksi Room memakai outline tipis; Wall/Opening/Door hanya mewarnai garisnya. */
-    .bulk-selected:not(.ai-wall-line):not(.opening-line):not(.door-line):not(.opening-door-symbol) {
+    .bulk-selected:not(.ai-wall-line):not(.opening-line):not(.door-line) {
         outline: 2px solid #f59e0b !important;
         outline-offset: 1px;
         filter: none !important;
@@ -394,54 +372,6 @@
 
     .opening-handle:active {
         cursor: grabbing;
-    }
-
-    /* Di Kelola Ruangan, bukaan/pintu tetap berupa garis hijau sederhana.
-       Simbol daun pintu hanya digunakan pada Editor Digital dan Mode Pengunjung. */
-    #opening-layer .opening-door-symbol .opening-door-gap,
-    #door-layer .opening-door-symbol .opening-door-gap {
-        stroke: #159957 !important;
-        stroke-width: 2.8 !important;
-    }
-    #opening-layer .opening-door-symbol .opening-door-leaf,
-    #door-layer .opening-door-symbol .opening-door-leaf,
-    #opening-layer .opening-door-symbol .opening-door-arc,
-    #door-layer .opening-door-symbol .opening-door-arc,
-    #opening-layer .opening-door-symbol .opening-door-handle,
-    #door-layer .opening-door-symbol .opening-door-handle,
-    #opening-layer .opening-door-symbol .digital-door-secondary-leaf,
-    #door-layer .opening-door-symbol .digital-door-secondary-leaf,
-    #opening-layer .opening-door-symbol .digital-door-secondary-arc,
-    #door-layer .opening-door-symbol .digital-door-secondary-arc,
-    #opening-layer .opening-door-symbol .digital-door-extra,
-    #door-layer .opening-door-symbol .digital-door-extra,
-    #opening-layer .opening-door-symbol .digital-door-sliding-a,
-    #door-layer .opening-door-symbol .digital-door-sliding-a,
-    #opening-layer .opening-door-symbol .digital-door-sliding-b,
-    #door-layer .opening-door-symbol .digital-door-sliding-b {
-        display: none !important;
-    }
-    #opening-layer .opening-line,
-    #opening-layer .door-line,
-    #door-layer .opening-line,
-    #door-layer .door-line { stroke: #159957 !important; stroke-width: 2.8 !important; }
-    #door-layer .door-line { fill:none !important; }
-
-    /* /rooms: pintu dan bukaan tetap berupa satu garis hijau sederhana. */
-    #opening-layer g.rooms-simple-door-line > .opening-door-gap,
-    #door-layer g.rooms-simple-door-line > .opening-door-gap {
-        display: inline !important; stroke: #16a34a !important; stroke-width: 3.2 !important;
-        stroke-linecap: round !important; opacity: 1 !important;
-    }
-    #opening-layer g.rooms-simple-door-line > .opening-door-leaf,
-    #door-layer g.rooms-simple-door-line > .opening-door-leaf,
-    #opening-layer g.rooms-simple-door-line > .opening-door-arc,
-    #door-layer g.rooms-simple-door-line > .opening-door-arc,
-    #opening-layer g.rooms-simple-door-line > .opening-door-handle,
-    #door-layer g.rooms-simple-door-line > .opening-door-handle { display: none !important; }
-    #opening-layer g.rooms-simple-door-line > .opening-door-hitarea,
-    #door-layer g.rooms-simple-door-line > .opening-door-hitarea {
-        stroke: transparent !important; stroke-width: 10 !important; pointer-events: stroke !important;
     }
 </style>
 
@@ -761,6 +691,7 @@
 
             <form
                 method="POST"
+                enctype="multipart/form-data"
                 action="{{ route('admin.maps.rooms.store', $map) }}"
             >
                 @csrf
@@ -901,6 +832,23 @@
 
             </div>
 
+
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="md:col-span-2">
+                    <label for="facilities_text" class="block text-sm font-medium text-gray-700 mb-1">Fasilitas Ruangan</label>
+                    <textarea id="facilities_text" name="facilities_text" rows="2" placeholder="Contoh: Proyektor, AC, Wi-Fi (pisahkan dengan koma atau baris baru)" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500">{{ old('facilities_text') }}</textarea>
+                    <p class="mt-1 text-xs text-gray-500">Isi fasilitas yang tersedia. Pisahkan dengan koma atau baris baru.</p>
+                </div>
+                <div class="md:col-span-2">
+                    <label for="room-photo-create" class="block text-sm font-medium text-gray-700 mb-1">Foto Ruangan / Fasilitas</label>
+                    <input id="room-photo-create" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WEBP. Maksimal 5 MB.</p>
+                    <div id="room-photo-create-preview-wrap" class="mt-2 hidden">
+                        <img id="room-photo-create-preview" class="h-28 w-44 rounded-lg border border-gray-200 object-cover" alt="Pratinjau foto ruangan">
+                    </div>
+                    @error('photo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
 
             {{-- INFO POSISI --}}
             <div class="mt-5 rounded-lg bg-blue-50 border border-blue-100 p-4">
@@ -1297,9 +1245,8 @@
                         disabled
                         class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
                     >
-                        <option value="door">Pintu</option>
-                        <option value="opening">Bukaan</option>
-                        <option value="gate">Gerbang</option>
+                        <option value="door">Door</option>
+                        <option value="opening">Opening</option>
                     </select>
                 </div>
 
@@ -1320,7 +1267,7 @@
                 id="opening-editor-help"
                 class="hidden mt-3 rounded-lg bg-green-50 border border-green-100 px-3 py-2 text-xs text-green-700"
             >
-                <strong>Tips:</strong> aktifkan editor, klik <strong>Tambah Door</strong>, lalu klik 2 titik di ujung bukaan. Pilih tipe Pintu, Bukaan, atau Gerbang. Untuk memutar Gerbang, tarik titik biru pada simbolnya lalu klik <strong>Simpan Door</strong>.
+                <strong>Tips:</strong> aktifkan editor, klik <strong>Tambah Door</strong>, lalu klik 2 titik di ujung bukaan. Setelah dipilih, endpoint dapat digeser.
             </div>
         </div>
 
@@ -1352,6 +1299,21 @@
          JAVASCRIPT MAP EDITOR
     ========================= --}}
     <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('room-photo-create');
+            const wrap = document.getElementById('room-photo-create-preview-wrap');
+            const image = document.getElementById('room-photo-create-preview');
+            input?.addEventListener('change', function () {
+                const file = input.files?.[0];
+                if (!file || !image || !wrap || !file.type.startsWith('image/')) return;
+                if (image.dataset.previewUrl) URL.revokeObjectURL(image.dataset.previewUrl);
+                const previewUrl = URL.createObjectURL(file);
+                image.dataset.previewUrl = previewUrl;
+                image.src = previewUrl;
+                wrap.classList.remove('hidden');
+            });
+        });
+
         document.addEventListener('DOMContentLoaded', function () {
 
             /*
@@ -1420,9 +1382,7 @@
 
             const persistedOpenings = @json($map->openings->values());
             const persistedDoors = @json(\App\Models\Door::query()->where('map_id', $map->id)->orderBy('id')->get()->values());
-            const doorUpdateUrlTemplate = @json(route('admin.maps.doors.update', [$map, 'DOOR_ID']));
             const doorLayer = document.getElementById('door-layer');
-            let doorDraggingRotation = null;
 
             let aiWalls = Array.isArray(persistedWalls) ? persistedWalls : [];
             let aiRawWalls = [];
@@ -1450,8 +1410,6 @@
 
             // Selection hanya menerima record tersimpan dari empat tabel ini.
             const bulkSelection = new Map();
-            let wallEditorEnabled = false;
-            let openingEditorEnabled = false;
             const bulkToolbar = document.getElementById('bulk-selection-toolbar');
             const editorBulkToolbar = document.getElementById('bulk-selection-toolbar-editor');
             const bulkToolbars = [bulkToolbar, editorBulkToolbar].filter(Boolean);
@@ -1510,8 +1468,7 @@
                     selectAllCheckbox.indeterminate = selectedRoomCount > 0 && selectedRoomCount < roomCheckboxes.length;
                 }
 
-                const showBulkActions = count > 0 && !wallEditorEnabled && !openingEditorEnabled;
-                bulkToolbars.forEach(toolbar => toolbar.classList.toggle('hidden', !showBulkActions));
+                bulkToolbars.forEach(toolbar => toolbar.classList.toggle('hidden', count === 0));
                 document.querySelectorAll('[data-bulk-action=delete], [data-bulk-action=clear]').forEach(button => {
                     button.disabled = count === 0;
                 });
@@ -1519,7 +1476,6 @@
             }
 
             function setBulkSelection(type, id, additive = false, event = null, fallbackElement = null) {
-                if (wallEditorEnabled || openingEditorEnabled) return;
                 if (!id || !['room', 'wall', 'opening', 'door'].includes(type)) return;
                 const key = bulkKey(type, id);
                 if (additive) {
@@ -1579,135 +1535,24 @@
                 }
             });
 
-            function getDoorSymbolGeometry(record) {
-                const x1 = Number(record.x1), y1 = Number(record.y1);
-                const x2 = Number(record.x2), y2 = Number(record.y2);
-                const dx = x2 - x1, dy = y2 - y1;
-                const length = Math.max(0.001, Math.hypot(dx, dy));
-                const isGate = String(record.type || '').toLowerCase() === 'gate';
-                // Bukaan bisa panjang (terutama gerbang), tetapi simbol ayunannya
-                // sengaja dibuat ringkas agar tidak menutupi area denah.
-                const symbolLength = Math.min(length, Math.min(isGate ? 4.2 : 3.2, length * 0.62));
-                const tangentX = dx / length, tangentY = dy / length;
-                const arcStartX = x1 + tangentX * symbolLength;
-                const arcStartY = y1 + tangentY * symbolLength;
-                let nx = -dy / length, ny = dx / length;
-                const side = String(record.side || 'top').toLowerCase();
-                if (Math.abs(dx) >= Math.abs(dy)) {
-                    const wantPositive = side === 'bottom';
-                    if ((ny >= 0) !== wantPositive) { nx *= -1; ny *= -1; }
-                } else {
-                    const wantPositive = side === 'right';
-                    if ((nx >= 0) !== wantPositive) { nx *= -1; ny *= -1; }
-                }
-                if (String(record.swing || 'in').toLowerCase() === 'out') { nx *= -1; ny *= -1; }
-                const leafX = x1 + nx * symbolLength, leafY = y1 + ny * symbolLength;
-                const arcCross = tangentX * (leafY - y1) - tangentY * (leafX - x1);
-                return {
-                    x1, y1, x2, y2, length, symbolLength, arcStartX, arcStartY, leafX, leafY,
-                    arc: `M ${arcStartX} ${arcStartY} A ${symbolLength} ${symbolLength} 0 0 ${arcCross >= 0 ? 1 : 0} ${leafX} ${leafY}`,
-                    normalX: nx, normalY: ny,
-                };
-            }
-
-            function createDoorSymbolGroup(record, bulkType, index, isRotatable = false) {
-                const geometry = getDoorSymbolGeometry(record);
-                const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                group.classList.add('opening-door-symbol', 'rooms-simple-door-line');
-                if (String(record.type || '').toLowerCase() === 'opening') group.classList.add('is-opening');
-                group.dataset.bulkType = bulkType;
-                group.dataset.bulkId = record.id;
-                group.dataset.openingIndex = index;
-                group.dataset.type = record.type || 'door';
-                group.dataset.side = record.side || 'top';
-                group.dataset.swing = record.swing || 'in';
-                group.dataset.x1 = record.x1;
-                group.dataset.y1 = record.y1;
-                group.dataset.x2 = record.x2;
-                group.dataset.y2 = record.y2;
-                if (bulkType === 'door' && record.id) {
-                    group.dataset.updateUrl = doorUpdateUrlTemplate.replace('DOOR_ID', String(record.id));
-                }
-                group.setAttribute('aria-label', `${record.type === 'gate' ? 'Gerbang' : 'Pintu'} #${record.id}`);
-
-                const make = (name, attrs, className) => {
-                    const node = document.createElementNS('http://www.w3.org/2000/svg', name);
-                    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
-                    node.classList.add(className);
-                    group.appendChild(node);
-                    return node;
-                };
-                make('line', { x1: geometry.x1, y1: geometry.y1, x2: geometry.x2, y2: geometry.y2 }, 'opening-door-gap');
-                make('path', { d: geometry.arc }, 'opening-door-arc');
-                make('line', { x1: geometry.x1, y1: geometry.y1, x2: geometry.leafX, y2: geometry.leafY }, 'opening-door-leaf');
-                make('circle', { cx: geometry.leafX, cy: geometry.leafY, r: 0.55 }, 'opening-door-handle');
-                make('line', { x1: geometry.x1, y1: geometry.y1, x2: geometry.x2, y2: geometry.y2 }, 'opening-door-hitarea');
-                if (isRotatable) {
-                    const midX = (geometry.x1 + geometry.x2) / 2;
-                    const midY = (geometry.y1 + geometry.y2) / 2;
-                    const rotate = make('circle', {
-                        cx: midX + geometry.normalX * (geometry.symbolLength + 2.4),
-                        cy: midY + geometry.normalY * (geometry.symbolLength + 2.4),
-                        r: 0.9,
-                    }, 'opening-rotate-handle');
-                    rotate.dataset.openingIndex = index;
-                    rotate.addEventListener('pointerdown', event => {
-                        if (!openingEditorEnabled) {
-                            setOpeningStatus('Aktifkan Editor Door terlebih dahulu untuk memutar gerbang.', false);
-                            return;
-                        }
-                        event.preventDefault();
-                        event.stopPropagation();
-                        openingDraggingHandle = null;
-                        openingDraggingLine = null;
-                        const point = svgPointFromEvent(event);
-                        if (!point) return;
-                        const rotationState = {
-                            index, record, group,
-                            centerX: midX,
-                            centerY: midY,
-                            length: geometry.length,
-                            swing: String(record.swing || 'in').toLowerCase(),
-                            start: { x1: Number(record.x1), y1: Number(record.y1), x2: Number(record.x2), y2: Number(record.y2), side: record.side || 'top' },
-                            moved: false,
-                        };
-                        if (bulkType === 'door') doorDraggingRotation = rotationState;
-                        else {
-                            selectedOpeningIndex = index;
-                            openingDraggingRotation = rotationState;
-                        }
-                        if (openingLayer.setPointerCapture) {
-                            try { openingLayer.setPointerCapture(event.pointerId); } catch (_) {}
-                        }
-                    });
-                }
-                return group;
-            }
-
             function renderDoors(items) {
                 if (!doorLayer) return;
                 doorLayer.innerHTML = '';
                 (Array.isArray(items) ? items : []).forEach((door, index) => {
                     const values = [door.x1, door.y1, door.x2, door.y2].map(Number);
                     if (!values.every(Number.isFinite) || !door.id) return;
-                    const isSymbol = ['door', 'gate'].includes(String(door.type || 'door').toLowerCase());
-                    let target;
-                    if (isSymbol) {
-                        target = createDoorSymbolGroup(door, 'door', index, String(door.type || '').toLowerCase() === 'gate');
-                    } else {
-                        target = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                        target.setAttribute('x1', values[0]); target.setAttribute('y1', values[1]);
-                        target.setAttribute('x2', values[2]); target.setAttribute('y2', values[3]);
-                        target.classList.add('door-line');
-                        target.dataset.bulkType = 'door';
-                        target.dataset.bulkId = door.id;
-                    }
-                    target.setAttribute('aria-label', `Door #${door.id}`);
-                    target.addEventListener('click', event => {
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', values[0]); line.setAttribute('y1', values[1]);
+                    line.setAttribute('x2', values[2]); line.setAttribute('y2', values[3]);
+                    line.classList.add('door-line');
+                    line.dataset.bulkType = 'door';
+                    line.dataset.bulkId = door.id;
+                    line.setAttribute('aria-label', `Door #${door.id}`);
+                    line.addEventListener('click', event => {
                         event.preventDefault(); event.stopPropagation();
-                        setBulkSelection('door', door.id, event.ctrlKey || event.metaKey, event, target);
+                        setBulkSelection('door', door.id, event.ctrlKey || event.metaKey, event, line);
                     });
-                    doorLayer.appendChild(target);
+                    doorLayer.appendChild(line);
                 });
                 updateBulkSelectionUI();
             }
@@ -2337,6 +2182,7 @@
             const wallTypeSelect =
                 document.getElementById('ai-wall-type-select');
 
+            let wallEditorEnabled = false;
             let selectedWallIndex = null;
             let wallAddMode = false;
             let wallAddPoints = [];
@@ -2705,8 +2551,6 @@
 
             function setWallEditorEnabled(enabled) {
                 wallEditorEnabled = enabled;
-                if (enabled) clearBulkSelection();
-                else updateBulkSelectionUI();
 
                 if (aiWallLayer) {
                     aiWallLayer.classList.toggle(
@@ -2931,12 +2775,12 @@
             const openingSelectedLabel = document.getElementById('opening-selected-label');
             const openingTypeSelect = document.getElementById('opening-type-select');
 
+            let openingEditorEnabled = false;
             let selectedOpeningIndex = null;
             let openingAddMode = false;
             let openingAddPoints = [];
             let openingDraggingHandle = null;
             let openingDraggingLine = null;
-            let openingDraggingRotation = null;
 
             function setOpeningStatus(message, active = false) {
                 if (!openingEditorStatus) return;
@@ -3005,93 +2849,144 @@
 
             function renderOpenings(items) {
                 if (!openingLayer) return;
+
                 openingLayer.innerHTML = '';
 
                 (Array.isArray(items) ? items : []).forEach((opening, index) => {
-                    const x1 = Number(opening.x1), y1 = Number(opening.y1);
-                    const x2 = Number(opening.x2), y2 = Number(opening.y2);
+                    const x1 = Number(opening.x1);
+                    const y1 = Number(opening.y1);
+                    const x2 = Number(opening.x2);
+                    const y2 = Number(opening.y2);
+
                     if (![x1, y1, x2, y2].every(Number.isFinite)) return;
 
-                    const isDoorSymbol = true; // Opening juga ditampilkan dengan simbol bukaan/pintu agar konsisten.
-                    let target;
-                    if (isDoorSymbol) {
-                        target = createDoorSymbolGroup(opening, 'opening', index, openingEditorEnabled && selectedOpeningIndex === index);
-                        target.dataset.openingIndex = index;
-                        if (openingEditorEnabled && selectedOpeningIndex === index) target.classList.add('selected');
-                    } else {
-                        target = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                        target.setAttribute('x1', x1); target.setAttribute('y1', y1);
-                        target.setAttribute('x2', x2); target.setAttribute('y2', y2);
-                        target.classList.add('opening-line');
-                        target.dataset.openingIndex = index;
-                        if (opening.id) {
-                            target.dataset.bulkType = 'opening';
-                            target.dataset.bulkId = opening.id;
-                        }
-                        if (openingEditorEnabled && selectedOpeningIndex === index) target.classList.add('selected');
+                    const line = document.createElementNS(
+                        'http://www.w3.org/2000/svg',
+                        'line'
+                    );
+
+                    line.setAttribute('x1', x1);
+                    line.setAttribute('y1', y1);
+                    line.setAttribute('x2', x2);
+                    line.setAttribute('y2', y2);
+                    line.classList.add('opening-line');
+                    line.dataset.openingIndex = index;
+                    if (opening.id) {
+                        line.dataset.bulkType = 'opening';
+                        line.dataset.bulkId = opening.id;
                     }
 
-                    target.addEventListener('click', function(event) {
+                    if (openingEditorEnabled && selectedOpeningIndex === index) {
+                        line.classList.add('selected');
+                    }
+
+                    // Pilih garis tanpa memulai drag. Ctrl/Command ditangani
+                    // pada pointerdown agar tidak terjadi toggle dua kali.
+                    line.addEventListener('click', function(event) {
                         if (opening.id && !event.ctrlKey && !event.metaKey) {
-                            setBulkSelection('opening', opening.id, false, event, target);
+                            setBulkSelection('opening', opening.id, false, event, line);
                         }
                         if (!openingEditorEnabled || event.ctrlKey || event.metaKey) return;
+
                         event.preventDefault();
                         event.stopPropagation();
+
                         selectedOpeningIndex = index;
                         renderOpenings(openings);
                         updateOpeningControls();
-                        setOpeningStatus(`${opening.type === 'gate' ? 'Gerbang' : (opening.type === 'opening' ? 'Bukaan' : 'Pintu')} #${index + 1} dipilih.${opening.type === 'gate' ? ' Tarik titik biru untuk memutar, lalu Simpan Door.' : ''}`, true);
+
+                        setOpeningStatus(`Opening #${index + 1} dipilih.`, true);
                     });
 
-                    target.addEventListener('pointerdown', function(event) {
-                        if (event.target.closest('.opening-rotate-handle')) return;
+                    // Ctrl/Command+klik hanya menambah/mengurangi selection;
+                    // jangan sampai sekaligus memulai drag.
+                    line.addEventListener('pointerdown', function(event) {
                         if (opening.id && (event.ctrlKey || event.metaKey)) {
-                            event.preventDefault(); event.stopPropagation();
-                            setBulkSelection('opening', opening.id, true, event, target);
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setBulkSelection('opening', opening.id, true, event, line);
                             return;
                         }
-                        if (opening.id) setBulkSelection('opening', opening.id, false, event, target);
+
+                        if (opening.id) setBulkSelection('opening', opening.id, false, event, line);
                         if (!openingEditorEnabled || openingAddMode) return;
 
-                        event.preventDefault(); event.stopPropagation();
+                        event.preventDefault();
+                        event.stopPropagation();
+
                         selectedOpeningIndex = index;
                         openingDraggingHandle = null;
-                        openingDraggingRotation = null;
+
                         const point = svgPointFromEvent(event);
                         if (!point) return;
-                        openingDraggingLine = { index, startX: point.x, startY: point.y, x1, y1, x2, y2, moved: false };
+
+                        openingDraggingLine = {
+                            index,
+                            startX: point.x,
+                            startY: point.y,
+                            x1,
+                            y1,
+                            x2,
+                            y2,
+                            moved: false
+                        };
+
                         renderOpenings(openings);
                         updateOpeningControls();
-                        setOpeningStatus(`Menggeser seluruh garis ${opening.type === 'gate' ? 'Gerbang' : 'Opening'} #${index + 1}...`, true);
+
+                        setOpeningStatus(
+                            `Menggeser seluruh garis Opening #${index + 1}...`,
+                            true
+                        );
+
                         if (openingLayer.setPointerCapture) {
-                            try { openingLayer.setPointerCapture(event.pointerId); } catch (_) {}
+                            try {
+                                openingLayer.setPointerCapture(event.pointerId);
+                            } catch (_) {}
                         }
                     });
 
-                    openingLayer.appendChild(target);
+                    openingLayer.appendChild(line);
                     updateBulkSelectionUI();
 
+                    // Titik ujung tetap dapat digeser secara terpisah.
                     if (openingEditorEnabled && selectedOpeningIndex === index) {
                         ['start', 'end'].forEach(endpoint => {
-                            const handle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                            handle.setAttribute('cx', endpoint === 'start' ? x1 : x2);
-                            handle.setAttribute('cy', endpoint === 'start' ? y1 : y2);
+                            const handle = document.createElementNS(
+                                'http://www.w3.org/2000/svg',
+                                'circle'
+                            );
+
+                            handle.setAttribute(
+                                'cx',
+                                endpoint === 'start' ? x1 : x2
+                            );
+                            handle.setAttribute(
+                                'cy',
+                                endpoint === 'start' ? y1 : y2
+                            );
                             handle.setAttribute('r', '1.35');
                             handle.classList.add('opening-handle');
                             handle.dataset.openingIndex = index;
                             handle.dataset.endpoint = endpoint;
+
                             handle.addEventListener('pointerdown', function(event) {
                                 if (!openingEditorEnabled) return;
-                                event.preventDefault(); event.stopPropagation();
+
+                                event.preventDefault();
+                                event.stopPropagation();
+
                                 selectedOpeningIndex = index;
                                 openingDraggingLine = null;
-                                openingDraggingRotation = null;
                                 openingDraggingHandle = { index, endpoint };
+
                                 if (openingLayer.setPointerCapture) {
-                                    try { openingLayer.setPointerCapture(event.pointerId); } catch (_) {}
+                                    try {
+                                        openingLayer.setPointerCapture(event.pointerId);
+                                    } catch (_) {}
                                 }
                             });
+
                             openingLayer.appendChild(handle);
                         });
                     }
@@ -3139,8 +3034,6 @@
             if (openingEditorToggle) {
                 openingEditorToggle.addEventListener('click', function() {
                     openingEditorEnabled = !openingEditorEnabled;
-                    if (openingEditorEnabled) clearBulkSelection();
-                    else updateBulkSelectionUI();
                     openingLayer?.classList.toggle('editor-mode', openingEditorEnabled);
                     openingEditorToggle.textContent = openingEditorEnabled
                         ? '✓ Editor Aktif'
@@ -3226,58 +3119,6 @@
                     const point = svgPointFromEvent(event);
                     if (!point) return;
 
-                    // Putar Gerbang dari tabel doors; koordinat disimpan otomatis saat pointer dilepas.
-                    if (doorDraggingRotation) {
-                        const drag = doorDraggingRotation;
-                        const door = drag.record;
-                        if (!door) return;
-                        const vx = point.x - drag.centerX;
-                        const vy = point.y - drag.centerY;
-                        const distance = Math.hypot(vx, vy);
-                        if (distance < 0.5) return;
-                        let nx = vx / distance, ny = vy / distance;
-                        if (drag.swing === 'out') { nx *= -1; ny *= -1; }
-                        const tangentX = ny, tangentY = -nx;
-                        const half = drag.length / 2;
-                        door.x1 = Number((drag.centerX - tangentX * half).toFixed(4));
-                        door.y1 = Number((drag.centerY - tangentY * half).toFixed(4));
-                        door.x2 = Number((drag.centerX + tangentX * half).toFixed(4));
-                        door.y2 = Number((drag.centerY + tangentY * half).toFixed(4));
-                        door.side = Math.abs(door.x2 - door.x1) >= Math.abs(door.y2 - door.y1)
-                            ? (ny >= 0 ? 'bottom' : 'top')
-                            : (nx >= 0 ? 'right' : 'left');
-                        drag.moved = true;
-                        renderDoors(persistedDoors);
-                        updateBulkSelectionUI();
-                        return;
-                    }
-
-                    // Putar Gate/Opening dengan mempertahankan titik tengah dan panjang garis.
-                    if (openingDraggingRotation) {
-                        const drag = openingDraggingRotation;
-                        const opening = openings[drag.index];
-                        if (!opening) return;
-                        const vx = point.x - drag.centerX;
-                        const vy = point.y - drag.centerY;
-                        const distance = Math.hypot(vx, vy);
-                        if (distance < 0.5) return;
-                        let nx = vx / distance, ny = vy / distance;
-                        if (drag.swing === 'out') { nx *= -1; ny *= -1; }
-                        const tangentX = ny, tangentY = -nx;
-                        const half = drag.length / 2;
-                        opening.x1 = Number((drag.centerX - tangentX * half).toFixed(4));
-                        opening.y1 = Number((drag.centerY - tangentY * half).toFixed(4));
-                        opening.x2 = Number((drag.centerX + tangentX * half).toFixed(4));
-                        opening.y2 = Number((drag.centerY + tangentY * half).toFixed(4));
-                        opening.side = Math.abs(opening.x2 - opening.x1) >= Math.abs(opening.y2 - opening.y1)
-                            ? (ny >= 0 ? 'bottom' : 'top')
-                            : (nx >= 0 ? 'right' : 'left');
-                        drag.moved = true;
-                        renderOpenings(openings);
-                        updateOpeningControls();
-                        return;
-                    }
-
                     // Geser salah satu ujung garis.
                     if (openingDraggingHandle) {
                         updateOpeningEndpoint(
@@ -3318,31 +3159,7 @@
                     }
                 });
 
-                async function stopOpeningDrag() {
-                    if (doorDraggingRotation?.moved) {
-                        const drag = doorDraggingRotation;
-                        doorDraggingRotation = null;
-                        const door = drag.record;
-                        const updateUrl = drag.group?.dataset.updateUrl || doorUpdateUrlTemplate.replace('DOOR_ID', String(door.id));
-                        try {
-                            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || aiAnalyzeForm?.querySelector('input[name="_token"]')?.value || '';
-                            const response = await fetch(updateUrl, {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                                body: JSON.stringify({ x1: door.x1, y1: door.y1, x2: door.x2, y2: door.y2, side: door.side, type: door.type, room_id: door.room_id, width: door.width, reason: door.reason }),
-                            });
-                            const result = await response.json();
-                            if (!response.ok || result.success === false) throw new Error(result.message || 'Gagal menyimpan rotasi gerbang.');
-                            setOpeningStatus('Posisi gerbang berhasil diputar dan disimpan.', true);
-                        } catch (error) {
-                            Object.assign(door, drag.start);
-                            renderDoors(persistedDoors);
-                            setOpeningStatus(error.message || 'Gagal menyimpan rotasi gerbang.', false);
-                        }
-                    }
-                    if (openingDraggingRotation?.moved) {
-                        setOpeningStatus('Arah gerbang diperbarui. Klik Simpan Door untuk menyimpan.', true);
-                    }
+                function stopOpeningDrag() {
                     if (openingDraggingLine?.moved) {
                         setOpeningStatus(
                             'Posisi garis diperbarui. Klik Simpan Door untuk menyimpan.',
@@ -3352,8 +3169,6 @@
 
                     openingDraggingHandle = null;
                     openingDraggingLine = null;
-                    openingDraggingRotation = null;
-                    doorDraggingRotation = null;
                 }
 
                 openingLayer.addEventListener('pointerup', stopOpeningDrag);
@@ -3477,7 +3292,7 @@
                                 : '';
                             const normalization = coverage.normalization || {};
                             const coverageCounts = `Crop Groq: ${areas.completed || 0}/${areas.planned || 0} selesai, ${areas.failed || 0} gagal, ${areas.unattempted || 0} belum dicoba. Gemini: ${coverage.gemini?.status || 'tidak dicoba'} (request gambar penuh; bukan jaminan semua Opening ditemukan). Kandidat: ${diagnostics.raw_candidates || 0} mentah, ${diagnostics.normalized_candidates || 0} ternormalisasi, ${diagnostics.normalization_failed_candidates || 0} gagal normalisasi; room_id kosong ${normalization.room_id_missing_before || 0}→${normalization.room_id_missing_after || 0}, wall_id kosong ${normalization.wall_id_missing_before || 0}→${normalization.wall_id_missing_after || 0}; ${diagnostics.geometry_valid_candidates || 0} lolos geometri, ${diagnostics.geometry_rejected_candidates || 0} ditolak geometri, ${diagnostics.duplicate_candidates_merged || 0} duplikat digabung, ${diagnostics.unverified_candidates || 0} belum terverifikasi.`;
-                            aiOpeningResultMessage.textContent = `${aiDetectedOpenings.length} kandidat pintu/bukaan. ${coverageLabel} ${coverageCounts} Klaim bukti visual berasal dari provider, bukan verifikasi piksel otomatis. ${coverageNotes} Hasil ditampilkan dengan simbol pintu/bukaan pada denah.`;
+                            aiOpeningResultMessage.textContent = `${aiDetectedOpenings.length} kandidat pintu/bukaan. ${coverageLabel} ${coverageCounts} Klaim bukti visual berasal dari provider, bukan verifikasi piksel otomatis. ${coverageNotes} Hasil ditampilkan sebagai garis hijau pada denah.`;
                         }
                         if (aiOpeningList) {
                             aiOpeningList.innerHTML = '';
@@ -5391,7 +5206,8 @@
                                 ($room->floor ?? '') . ' ' .
                                 ($room->function ?? '') . ' ' .
                                 ($room->capacity ?? '') . ' ' .
-                                ($room->description ?? '')
+                                ($room->description ?? '') . ' ' .
+                                implode(' ', $room->facilities ?? [])
                             ) }}"
                         >
 
@@ -5406,6 +5222,10 @@
                                 <div class="min-w-0">
 
                                     <div class="flex items-center gap-2">
+
+                                        @if ($room->photo_path)
+                                            <img src="{{ asset('storage/' . $room->photo_path) }}" alt="" class="h-10 w-10 flex-none rounded-lg border border-gray-200 object-cover">
+                                        @endif
 
                                         <h3 class="font-semibold text-gray-800">
                                             {{ $room->name }}
@@ -5531,6 +5351,7 @@
 
                             <form
                                 method="POST"
+                                enctype="multipart/form-data"
                                 action="{{ route('admin.maps.rooms.update', [$map, $room]) }}"
                                 data-room-id="{{ $room->id }}"
                                 class="p-5"
@@ -5696,6 +5517,29 @@
 
                                 </div>
 
+
+                                <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Fasilitas Ruangan</label>
+                                        <textarea name="facilities_text" rows="2" placeholder="Contoh: Proyektor, AC, Wi-Fi" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500">{{ implode(', ', $room->facilities ?? []) }}</textarea>
+                                        <p class="mt-1 text-xs text-gray-500">Pisahkan fasilitas dengan koma atau baris baru.</p>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-medium text-gray-700 mb-1">Foto Ruangan / Fasilitas</label>
+                                        @if ($room->photo_path)
+                                            <div class="mb-3 flex flex-wrap items-center gap-3">
+                                                <img src="{{ asset('storage/' . $room->photo_path) }}" alt="Foto {{ $room->name }}" class="h-24 w-36 rounded-lg border border-gray-200 object-cover">
+                                                <label class="inline-flex items-center gap-2 text-xs text-red-700">
+                                                    <input type="checkbox" name="remove_photo" value="1" class="rounded border-gray-300">
+                                                    Hapus foto saat disimpan
+                                                </label>
+                                            </div>
+                                        @endif
+                                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                                        <p class="mt-1 text-xs text-gray-500">Pilih foto baru untuk mengganti foto saat ini. JPG, PNG, WEBP, maksimal 5 MB.</p>
+                                        @error('photo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                    </div>
+                                </div>
 
                                 {{-- =========================
                                      HIDDEN POSITION

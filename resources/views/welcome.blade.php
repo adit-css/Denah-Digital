@@ -106,6 +106,12 @@
         .detail-cell small { display: block; margin-bottom: 3px; color: #8090a8; font-size: 9px; }
         .detail-cell strong { display: block; overflow-wrap: anywhere; color: #293e61; font-size: 11px; font-weight: 800; }
         .detail-description { margin: 10px 1px 0; color: #62738f; font-size: 10px; line-height: 1.55; }
+        .detail-heading-content { display:flex; align-items:flex-start; gap:10px; min-width:0; }
+        .detail-photo { width:78px; height:64px; flex:0 0 auto; border-radius:10px; border:1px solid #d5e2f7; object-fit:cover; background:#fff; }
+        .room-item-photo { width:34px; height:34px; flex:0 0 auto; border-radius:10px; border:1px solid #e1e8f2; object-fit:cover; background:#fff; }
+        .detail-facilities { display:flex; flex-wrap:wrap; gap:5px; margin:8px 1px 0; }
+        .detail-facility-chip { display:inline-flex; align-items:center; padding:4px 8px; border:1px solid #d5e6dc; border-radius:999px; color:#24704a; background:#f0faf4; font-size:9px; font-weight:750; }
+        .visitor-detail-docked .detail-facilities { grid-column:1 / -1; }
         .detail-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
         .detail-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-height: 34px; padding: 8px 10px; border: 1px solid #d4e1fa; border-radius: 9px; color: #2858b3; background: #fff; font-size: 10px; font-weight: 850; cursor: pointer; }
         .detail-action.primary { border-color: #285cd2; color: #fff; background: #285cd2; }
@@ -366,9 +372,15 @@
                         data-room-function="{{ $room->function ?? '' }}"
                         data-room-capacity="{{ $room->capacity ?? '' }}"
                         data-room-description="{{ $room->description ?? '' }}"
+                        data-room-photo="{{ $room->photo_path ? asset('storage/' . $room->photo_path) : '' }}"
+                        data-room-facilities="{{ implode('||', $room->facilities ?? []) }}"
                         data-room-category="{{ $roomCategory }}"
                     >
-                        <span class="room-item-icon" aria-hidden="true">{{ $roomIcon }}</span>
+                        @if ($room->photo_path)
+                            <img class="room-item-photo" src="{{ asset('storage/' . $room->photo_path) }}" alt="" loading="lazy">
+                        @else
+                            <span class="room-item-icon" aria-hidden="true">{{ $roomIcon }}</span>
+                        @endif
                         <span class="room-item-copy">
                             <strong>{{ $room->name }}</strong>
                             <small>{{ $room->code ?: ($room->function ?: 'Lokasi sekolah') }} · {{ $room->floor ?: 'Lantai 1' }}</small>
@@ -408,9 +420,12 @@
 
             <section id="visitor-room-detail" class="visitor-detail visitor-detail-docked" hidden aria-live="polite">
                 <div class="detail-topline">
-                    <div class="min-w-0">
-                        <p class="detail-eyebrow">Lokasi yang dipilih</p>
-                        <h3 id="detail-name" class="detail-title">-</h3>
+                    <div class="detail-heading-content">
+                        <img id="detail-photo" class="detail-photo" src="" alt="" hidden>
+                        <div class="min-w-0">
+                            <p class="detail-eyebrow">Lokasi yang dipilih</p>
+                            <h3 id="detail-name" class="detail-title">-</h3>
+                        </div>
                     </div>
                     <button id="detail-close" type="button" class="detail-close" aria-label="Tutup detail">×</button>
                 </div>
@@ -421,6 +436,7 @@
                     <div class="detail-cell"><small>Kapasitas</small><strong id="detail-capacity">—</strong></div>
                 </div>
                 <p id="detail-description" class="detail-description" hidden></p>
+                <div id="detail-facilities" class="detail-facilities" hidden aria-label="Fasilitas ruangan"></div>
                 <div class="detail-actions">
                     <button id="detail-share" type="button" class="detail-action primary">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/></svg>
@@ -1051,6 +1067,24 @@
         const descriptionNode = document.getElementById('detail-description');
         descriptionNode.textContent = description;
         descriptionNode.hidden = !description;
+
+        const photo = document.getElementById('detail-photo');
+        const photoUrl = item.dataset.roomPhoto || '';
+        photo.src = photoUrl;
+        photo.alt = photoUrl ? `Foto ${item.dataset.roomName || 'ruangan'}` : '';
+        photo.hidden = !photoUrl;
+
+        const facilities = (item.dataset.roomFacilities || '').split('||').map(value => value.trim()).filter(Boolean);
+        const facilitiesNode = document.getElementById('detail-facilities');
+        facilitiesNode.replaceChildren();
+        facilities.forEach(facility => {
+            const chip = document.createElement('span');
+            chip.className = 'detail-facility-chip';
+            chip.textContent = facility;
+            facilitiesNode.append(chip);
+        });
+        facilitiesNode.hidden = facilities.length === 0;
+
         document.getElementById('detail-copy-status').textContent = '';
         detailPanel.hidden = false;
         captionText.textContent = `Lokasi terpilih: ${item.dataset.roomName || 'Ruangan'}`;
@@ -1078,7 +1112,7 @@
     }
 
     function roomHaystack(item) {
-        return normalise(`${item.dataset.roomName || ''} ${item.dataset.roomCode || ''} ${item.dataset.roomFunction || ''} ${item.dataset.roomDescription || ''}`);
+        return normalise(`${item.dataset.roomName || ''} ${item.dataset.roomCode || ''} ${item.dataset.roomFunction || ''} ${item.dataset.roomDescription || ''} ${(item.dataset.roomFacilities || '').replaceAll('||', ' ')}`);
     }
 
     function currentRoomMatches(item, query = normalise(searchInput.value.trim())) {

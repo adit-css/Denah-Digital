@@ -25,12 +25,14 @@ class Room extends Model
         'photo_path',
         'facilities',
         'label_visible',
+        'requires_door',
     ];
 
     protected function casts(): array
     {
         return [
             'label_visible' => 'boolean',
+            'requires_door' => 'boolean',
             'facilities' => 'array',
         ];
     }

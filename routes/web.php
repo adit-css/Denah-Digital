@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\DigitalMapDesignController;
 use App\Http\Controllers\Admin\BulkMapDeletionController;
 use App\Http\Controllers\Admin\BulkMapPositionController;
 use App\Http\Controllers\Admin\DigitalMapLabelVisibilityController;
+use App\Http\Controllers\Admin\RoomDoorMappingController;
 
 Route::get('/', [MapController::class, 'index']);
 
@@ -176,4 +177,25 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Visibilitas label pada denah digital dan halaman pengunjung.
     Route::put('/admin/maps/{map}/digital/labels', [DigitalMapLabelVisibilityController::class, 'update'])
         ->name('admin.maps.digital.labels.update');
+
+    // Manajemen pemetaan pintu/door dan opening ke ruangan.
+    Route::get(
+        '/admin/maps/{map}/door-mapping',
+        [RoomDoorMappingController::class, 'index']
+    )->name('admin.maps.door-mapping.index');
+
+    Route::put(
+        '/admin/maps/{map}/door-mapping/doors/{door}',
+        [RoomDoorMappingController::class, 'updateDoor']
+    )->name('admin.maps.door-mapping.doors.update');
+
+    Route::put(
+        '/admin/maps/{map}/door-mapping/openings/{opening}',
+        [RoomDoorMappingController::class, 'updateOpening']
+    )->name('admin.maps.door-mapping.openings.update');
+
+    Route::put(
+        '/admin/maps/{map}/door-mapping/rooms/{room}/requirement',
+        [RoomDoorMappingController::class, 'updateRoomRequirement']
+    )->name('admin.maps.door-mapping.rooms.requirement.update');
 });

@@ -408,6 +408,16 @@
                 </a>
 
                 <a
+                    href="{{ route('admin.maps.door-mapping.index', $map) }}"
+                    class="inline-flex items-center justify-center px-4 py-2 rounded-lg
+                           bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold
+                           transition"
+                >
+                    🚪 Pemetaan Door
+                </a>
+
+
+                <a
                     href="{{ route('admin.maps.index') }}"
                     class="inline-flex items-center justify-center px-4 py-2 rounded-lg
                            bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium

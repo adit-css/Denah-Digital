@@ -104,7 +104,9 @@ VISUAL DETECTION RULES:
 - Gate-related text such as GERBANG, PINTU, MASUK, or KELUAR identifies a nearby label, not an opening by itself. Place the candidate center on the separately visible gap or gate mark; do not transfer a label to another wall or room edge.
 - Return one candidate per distinct visible physical mark. Do not output alternate coordinate estimates for the same mark. Multiple candidates on one wall are allowed only for separately visible marks.
 - A reason must describe the mark at the reported coordinate. Do not use a gate label elsewhere in the drawing to justify a candidate.
-- For each candidate, report evidence_type, evidence_description, evidence_x, and evidence_y for the specific physical mark. evidence_x/y use the same full-image coordinates as x/y and must be within 1.5 percentage points of the opening center. Generic phrases such as “visible door leaf symbol and swing arc” are insufficient without a specific description of the mark.
+- For each candidate, report evidence_type, evidence_description, evidence_x, and evidence_y for the specific physical mark. evidence_x/y use the same full-image coordinates as x/y and must be within 1.5 percentage points of the opening center.
+- Both reason and evidence_description MUST describe the actual visible geometry, not merely the object's function or location. State concrete details only when visible: for example, a short bar crossing a wall gap, two parallel gate leaves, a rectangular frame, a visible hinge with a curved swing arc, or a break in the wall line. For a gate, do not write only “gate symbol”, “entrance gate”, or a nearby GERBANG/PINTU label; describe the actual bars, leaves, posts, frame, or gap that can be seen. Never invent shape details to satisfy this rule.
+- Generic phrases such as “visible door leaf symbol and swing arc” are insufficient without a specific description of the mark. If the physical shape cannot be described confidently, omit the candidate rather than assigning a generic evidence claim.
 - When evidence is faint but identifiable, include the candidate with lower confidence and describe the visible mark. Omit only when the image does not provide a defensible visual indication; never replace uncertainty with a guessed door.
 
 GEOMETRY RULES:
@@ -187,7 +189,26 @@ $providerUsed = null;
 $errors = [];
 $sparseCandidateData = null;
 $sparseCandidateProvider = null;
-$minimumExpected = max(3, min(8, (int) ceil(count($roomData) * 0.08)));
+$roomsRequiringDoorCount = $rooms->filter(function ($room): bool {
+    if ($room->requires_door !== null) {
+        return (bool) $room->requires_door;
+    }
+
+    $description = mb_strtolower(implode(' ', array_filter([
+        $room->name,
+        $room->function,
+    ])), 'UTF-8');
+
+    // Keep the sparse-result heuristic aligned with Room–Door Mapping:
+    // outdoor/open facilities are not expected to have room-entry doors.
+    return !preg_match(
+        '/lapangan|taman|parkir|padmasana|tugu|gerbang|bak sampah|halaman|upacara|basket|area terbuka|koridor/i',
+        $description
+    );
+})->count();
+$minimumExpected = $roomsRequiringDoorCount > 0
+    ? max(2, min(8, (int) ceil($roomsRequiringDoorCount * 0.08)))
+    : 2;
 $groqCoverage = [
     'status' => 'not_attempted',
     'planned_batches' => 0,
@@ -294,7 +315,7 @@ $fallbackWalls = array_map(static fn (array $w): string => implode('|', [
     round((float) $w[4], 2), round((float) $w[5], 2),
 ]), $promptWallData);
 
-// Inspect six overlapping tiles of the original source image. Coordinates in
+// Inspect overlapping tiles of the original source image (up to twelve for high-resolution plans). Coordinates in
 // each tile are crop-local percentages and are mapped back before validation.
 $openingAreaPlan = $this->buildOpeningAnalysisAreas($imageContents, $imageMime, $wallData, $roomData);
 $openingAreas = $openingAreaPlan['areas'];
@@ -319,7 +340,7 @@ ROOM rows: id|stored_floor|label|x|y|width|height: __ROOMS__
 The room ID determines its stored floor. Preserve that exact association; never infer a floor from vertical image position or neighboring room labels.
 WALL rows available for this batch: id|room_id|x1|y1|x2|y2: __WALLS__
 Return JSON: {"openings":[{"room_id":number,"wall_id":number,"x":number,"y":number,"width":number,"height":number,"type":"door|opening|gate","side":"top|right|bottom|left","swing":"in|out|both|none","confidence":number,"reason":string,"evidence_type":"door_leaf|swing_arc|frame|wall_gap|gate_mark|other","evidence_description":string,"evidence_x":number,"evidence_y":number}],"coverage_notes":[]}
-RULES: The center must lie on the selected supplied wall and room edge. No adjacency/shared-edge inference, including LT.1/LT.2. Ignore editor handles/labels, room outlines, sports and parking markings. GERBANG/PINTU/MASUK/KELUAR text is never evidence by itself. For every candidate, identify a specific physical mark and separately report its evidence point in crop percentages; it must be within 1.5 crop percentage points of the opening center. “Visible door symbol”, “door leaf and swing arc”, or a nearby text label without a distinct mark description is generic and does not qualify. Omit candidates without a localized visual mark. Return one candidate per physical mark; no alternate estimates. Different openings on one wall are allowed when distinct marks are visible. Confidence reflects only visual appearance, never geometry or labels. Never use confidence 1.00. coverage_notes must identify crop parts that cannot be inspected.
+RULES: The center must lie on the selected supplied wall and room edge. No adjacency/shared-edge inference, including LT.1/LT.2. Ignore editor handles/labels, room outlines, sports and parking markings. GERBANG/PINTU/MASUK/KELUAR text is never evidence by itself. For every candidate, identify a specific physical mark and separately report its evidence point in crop percentages; it must be within 1.5 crop percentage points of the opening center. Both reason and evidence_description must state concrete visible geometry (such as bars, parallel gate leaves, posts, a frame, a wall gap, a hinge, or a curved arc) only when that shape is actually visible. For a gate, a label or the phrase “gate symbol” alone is not enough. “Visible door symbol”, “door leaf and swing arc”, or a nearby text label without a distinct mark description is generic and does not qualify. Omit candidates without a localized, specifically described physical mark. Return one candidate per physical mark; no alternate estimates. Different openings on one wall are allowed when distinct marks are visible. Confidence reflects only visual appearance, never geometry or labels. Never use confidence 1.00. coverage_notes must identify crop parts that cannot be inspected.
 PROMPT;
 
 // Provider utama: Groq. Hasil Groq hanya dianggap lengkap jika setiap batch
@@ -414,7 +435,7 @@ if (!is_array($data)) {
                             ]],
                             'response_format' => ['type' => 'json_object'],
                             'temperature' => 0.1,
-                            'max_completion_tokens' => 2048,
+                            'max_completion_tokens' => 768, // Keep one crop response below Groq's common OTPM ceiling.
                         ]);
                     } catch (\Throwable $e) {
                         $groqRequestDurationMs = (int) round((microtime(true) - $groqRequestStartedAt) * 1000);
@@ -463,6 +484,9 @@ if (!is_array($data)) {
                     }
 
                     $retryAfterMs = $this->retryAfterMilliseconds($response->header('Retry-After'));
+                    if ($retryAfterMs === null) {
+                        $retryAfterMs = $this->providerResetMilliseconds($response->header('x-ratelimit-reset-tokens'));
+                    }
                     $remainingWaitMs = max(0, $maxGroqRetryWaitMs - $groqRetryWaitedMs);
                     if ($retryAfterMs === null) {
                         $backoffMs = 1000 * (2 ** ($attempt - 1));
@@ -533,9 +557,17 @@ if (!is_array($data)) {
                     $providerErrorMessage = $response
                         ? $this->providerErrorMessage($response)
                         : $this->sanitizeProviderErrorMessage($batchRequestException?->getMessage() ?? 'request failed');
-                    $msg = 'batch ' . ($batchIndex + 1) . '/' . $totalBatches . ' HTTP ' . ($response?->status() ?? 'no response') . ': ' . $providerErrorMessage;
+                    $quotaClassification = $response && $response->status() === 429
+                        ? $this->groqQuotaClassification($response)['classification']
+                        : null;
+                    $msg = 'batch ' . ($batchIndex + 1) . '/' . $totalBatches . ' HTTP ' . ($response?->status() ?? 'no response')
+                        . ($quotaClassification ? ' [' . $quotaClassification . ']' : '')
+                        . ': ' . $providerErrorMessage;
                     $batchErrors[] = $msg;
-                    $groqFailureNotes[] = 'Crop ' . $area['crop_id'] . ' gagal pada Groq (HTTP ' . ($response?->status() ?? 'no response') . ').';
+                    $groqFailureNotes[] = 'Crop ' . $area['crop_id'] . ' gagal pada Groq (HTTP '
+                        . ($response?->status() ?? 'no response')
+                        . ($quotaClassification ? ', ' . $quotaClassification : '')
+                        . '): ' . mb_substr($providerErrorMessage, 0, 180);
                     $groqCoverage['failed_batches']++;
                     Log::warning('AI OPENING GROQ BATCH FAILED', [
                         'map_id' => $map->id, 'batch_id' => $batchId,
@@ -1066,6 +1098,8 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
             $rejected = array_fill_keys($rejectionReasons, 0);
             $processedCandidates = 0;
             $geometryValidCandidates = 0;
+            $wallRecoveries = 0;
+            $rejectedGeometryDetails = [];
             $geometryValidOpenings = [];
             $wallSegments = [];
 
@@ -1119,19 +1153,44 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
 
                 $roomId = (int) $candidate['room_id'];
                 $wallId = (int) $candidate['wall_id'];
+                $originalReportedWallId = $wallId;
                 $room = $roomLookup->get($roomId);
                 if (!$room) {
                     $reject('room_not_found');
                     continue;
                 }
                 $wall = $wallLookup->get($wallId);
-                if (!$wall) {
-                    $reject('wall_not_found');
-                    continue;
-                }
-                if ($wall->room_id !== null && (int) $wall->room_id !== $roomId) {
-                    $reject('room_wall_mismatch');
-                    continue;
+                $wallAssociationMismatch = $wall && $wall->room_id !== null && (int) $wall->room_id !== $roomId;
+                if (!$wall || $wallAssociationMismatch) {
+                    $candidateX = $candidate['x'] ?? null;
+                    $candidateY = $candidate['y'] ?? null;
+                    $replacementWallData = is_numeric($candidateX) && is_numeric($candidateY)
+                        ? $this->findUniqueOpeningWallForRoom((float) $candidateX, (float) $candidateY, $roomId, $roomData, $wallData)
+                        : null;
+                    $replacementWall = $replacementWallData
+                        ? $wallLookup->get((int) $replacementWallData['id'])
+                        : null;
+
+                    if ($replacementWall) {
+                        $oldWallId = $wallId;
+                        $wall = $replacementWall;
+                        $wallId = (int) $replacementWall->id;
+                        $candidate['wall_id'] = $wallId;
+                        $wallRecoveries++;
+                        Log::warning('AI OPENING WALL ID RECOVERED FROM ROOM GEOMETRY', [
+                            'map_id' => $map->id,
+                            'candidate_index' => $candidateIndex,
+                            'room_id' => $roomId,
+                            'reported_wall_id' => $oldWallId,
+                            'recovered_wall_id' => $wallId,
+                        ]);
+                    } elseif (!$wall) {
+                        $reject('wall_not_found');
+                        continue;
+                    } else {
+                        $reject('room_wall_mismatch');
+                        continue;
+                    }
                 }
 
                 if (
@@ -1214,16 +1273,77 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 );
 
                 if ($projection['status'] !== 'valid') {
-                    $reject($projection['status']);
-                    Log::debug('AI OPENING CANDIDATE REJECTED BY WALL DISTANCE', [
-                        'map_id' => $map->id,
-                        'candidate_index' => $candidateIndex,
-                        'wall_id' => $wallId,
-                        'reason' => $projection['status'],
-                        'distance' => $projection['distance'],
-                        'tolerance' => $projection['tolerance'],
-                    ]);
-                    continue;
+                    // AI may name a neighboring/incorrect segment for the correct Room.
+                    // Reassign only when exactly one other persisted Wall belonging to
+                    // this same Room geometrically matches the candidate and Room edge.
+                    $reportedProjection = $projection;
+                    $replacementWallData = $this->findUniqueOpeningWallForRoom(
+                        $rawX,
+                        $rawY,
+                        $roomId,
+                        $roomData,
+                        $wallData,
+                        $wallId
+                    );
+                    $replacementWall = $replacementWallData
+                        ? $wallLookup->get((int) $replacementWallData['id'])
+                        : null;
+
+                    if ($replacementWall) {
+                        $wall = $replacementWall;
+                        $wallId = (int) $replacementWall->id;
+                        $candidate['wall_id'] = $wallId;
+                        $x1 = (float) $wall->x1;
+                        $y1 = (float) $wall->y1;
+                        $x2 = (float) $wall->x2;
+                        $y2 = (float) $wall->y2;
+                        $dx = $x2 - $x1;
+                        $dy = $y2 - $y1;
+                        $wallLength = hypot($dx, $dy);
+                        $projection = $this->projectOpeningCenterToWall($rawX, $rawY, $x1, $y1, $x2, $y2);
+
+                        if ($projection['status'] === 'valid') {
+                            $wallRecoveries++;
+                            Log::warning('AI OPENING WALL ID RECOVERED AFTER PROJECTION FAILURE', [
+                                'map_id' => $map->id,
+                                'candidate_index' => $candidateIndex,
+                                'room_id' => $roomId,
+                                'reported_wall_id' => $originalReportedWallId,
+                                'recovered_wall_id' => $wallId,
+                                'previous_rejection' => $reportedProjection['status'],
+                            ]);
+                        }
+                    }
+
+                    if ($projection['status'] !== 'valid') {
+                        // Report the final checked segment and its actual failure, including
+                        // an attempted same-room recovery, rather than stale values from the
+                        // originally reported Wall ID.
+                        $reject($projection['status']);
+                        if (count($rejectedGeometryDetails) < 25) {
+                            $rejectedGeometryDetails[] = [
+                                'candidate_index' => (int) $candidateIndex,
+                                'room_id' => $roomId,
+                                'wall_id' => $wallId,
+                                'reported_wall_id' => $originalReportedWallId,
+                                'x' => round($rawX, 4),
+                                'y' => round($rawY, 4),
+                                'reason' => $projection['status'],
+                                'distance' => is_finite((float) $projection['distance']) ? round((float) $projection['distance'], 4) : null,
+                                'tolerance' => round((float) $projection['tolerance'], 4),
+                            ];
+                        }
+                        Log::debug('AI OPENING CANDIDATE REJECTED BY WALL DISTANCE', [
+                            'map_id' => $map->id,
+                            'candidate_index' => $candidateIndex,
+                            'room_id' => $roomId,
+                            'wall_id' => $wallId,
+                            'reason' => $reportedProjection['status'],
+                            'distance' => $reportedProjection['distance'],
+                            'tolerance' => $reportedProjection['tolerance'],
+                        ]);
+                        continue;
+                    }
                 }
 
                 $x = $projection['x'];
@@ -1393,7 +1513,12 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                         : null,
                     'evidence_x' => is_numeric($candidate['evidence_x'] ?? null) ? round((float) $candidate['evidence_x'], 4) : null,
                     'evidence_y' => is_numeric($candidate['evidence_y'] ?? null) ? round((float) $candidate['evidence_y'], 4) : null,
-                    'visual_evidence_status' => $this->openingVisualEvidenceStatus($candidate),
+                    // Compare the provider's evidence point with the final wall-projected
+                    // marker coordinate, not the unprojected coordinate returned by AI.
+                    'visual_evidence_status' => $this->openingVisualEvidenceStatus(array_merge(
+                        $candidate,
+                        ['x' => $x, 'y' => $y, 'type' => $type]
+                    )),
                     '_source_crop_id' => $candidate['_crop_id'] ?? null,
                     'ai_batch_id' => $batchId,
                     'crop_id' => $candidate['_crop_id'] ?? 'unknown-area',
@@ -1455,7 +1580,9 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 $unique,
                 static fn (array $opening): bool => $opening['visual_evidence_status'] === 'provider_reported_localized'
             ));
-            $unverifiedCount = count($unique) - $localizedEvidenceCount;
+            // Provider-localized evidence is still not pixel verification.
+            // Until a pixel-level verifier exists, all candidates remain unverified.
+            $unverifiedCount = count($unique);
             $duplicateMergedCount = $rejected['duplicate_same_wall'] + $rejected['duplicate_cross_wall'];
             $selectedPartialGroq = in_array($groqCoverage['status'], ['partial', 'failed', 'unavailable'], true)
                 || str_contains((string) $providerUsed, ':partial');
@@ -1491,6 +1618,7 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                     : 'requires_visual_review',
                 'provider' => $providerUsed,
                 'minimum_expected_for_review' => $minimumExpected,
+                'rooms_requiring_door' => $roomsRequiringDoorCount,
                 'raw_candidates' => $rawOpeningCount,
                 'validated_candidates' => $validatedOpeningCount,
                 'provider_localized_evidence_candidates' => $localizedEvidenceCount,
@@ -1535,6 +1663,8 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 'wall_id_missing_after_normalization' => $identifierNormalization['diagnostics']['wall_id_missing_after_normalization'],
                 'room_ids_recovered' => $identifierNormalization['diagnostics']['room_ids_recovered'],
                 'wall_ids_recovered' => $identifierNormalization['diagnostics']['wall_ids_recovered'],
+                'wall_ids_recovered_after_geometry' => $wallRecoveries,
+                'rejected_geometry_details' => $rejectedGeometryDetails,
                 'processed_candidates' => $processedCandidates,
                 'geometry_valid_candidates' => $validatedOpeningCount,
                 'geometry_rejected_candidates' => array_sum(array_intersect_key($rejected, array_flip([
@@ -1656,11 +1786,26 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
 
         $sourceWidth = imagesx($source);
         $sourceHeight = imagesy($source);
-        $columns = ($sourceWidth >= 640 && $sourceHeight >= 360) ? 3 : 1;
-        $rows = ($columns === 3) ? 2 : 1;
+        // High-resolution school plans are split into smaller overlapping tiles
+        // so tiny room-door symbols receive more visual area per AI request.
+        // Medium images retain the previous six-tile coverage; small images stay whole.
+        if ($sourceWidth >= 1000 && $sourceHeight >= 650) {
+            $columns = 4;
+            $rows = 3;
+            $marginX = 0.025;
+            $marginY = 0.035;
+        } elseif ($sourceWidth >= 640 && $sourceHeight >= 360) {
+            $columns = 3;
+            $rows = 2;
+            $marginX = 0.035;
+            $marginY = 0.045;
+        } else {
+            $columns = 1;
+            $rows = 1;
+            $marginX = 0.0;
+            $marginY = 0.0;
+        }
         $plannedCount = $columns * $rows;
-        $marginX = $columns > 1 ? 0.035 : 0.0;
-        $marginY = $rows > 1 ? 0.045 : 0.0;
         $areas = [];
         $failed = [];
 
@@ -1688,8 +1833,32 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                     continue;
                 }
 
+                // Enlarge sub-600px crops before encoding so very small door
+                // leaves/swing arcs are easier for the vision model to inspect.
+                // Coordinate mapping remains based on the original crop rectangle.
+                if ($width < 600 || $height < 450) {
+                    $scale = min(2.0, max(1.0, 600 / max(1, min($width, $height))));
+                    $upscaledWidth = max($width, (int) round($width * $scale));
+                    $upscaledHeight = max($height, (int) round($height * $scale));
+                    $upscaled = imagecreatetruecolor($upscaledWidth, $upscaledHeight);
+                    imagecopyresampled(
+                        $upscaled,
+                        $crop,
+                        0,
+                        0,
+                        0,
+                        0,
+                        $upscaledWidth,
+                        $upscaledHeight,
+                        $width,
+                        $height
+                    );
+                    imagedestroy($crop);
+                    $crop = $upscaled;
+                }
+
                 ob_start();
-                $encoded = imagejpeg($crop, null, 90);
+                $encoded = imagejpeg($crop, null, 92);
                 $jpeg = ob_get_clean();
                 imagedestroy($crop);
                 if (!$encoded || !is_string($jpeg) || $jpeg === '') {
@@ -1824,8 +1993,9 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
             '/^(?:a\s+)?(?:visible\s+)?(?:door|opening|gate)(?:\s+(?:leaf|symbol|mark))?(?:\s+and\s+(?:a\s+)?swing\s+arc)?[.!]?$/i',
             $description
         ) === 1 || preg_match('/^(?:a\s+)?visible\s+door\s+leaf\s+symbol\s+and\s+swing\s+arc[.!]?$/i', $description) === 1;
-        $describesShape = preg_match('/\b(curved|arc|hinge|frame|gap|stroke|bar|leaf|rectangular|parallel|break|pair|double|slanted|vertical|horizontal|outline)\b/i', $description) === 1;
-        $reasonDescribesShape = preg_match('/\b(curved|arc|hinge|frame|gap|stroke|bar|leaf|rectangular|parallel|break|pair|double|slanted|vertical|horizontal|outline)\b/i', $reason) === 1;
+        $shapePattern = '/\b(curved|arc|hinge|frame|gap|stroke|bars?|leaf|leaves|rectangular|parallel|break|pair|double|slanted|vertical|horizontal|outline|posts?|panels?|rails?|slats?|crossbar|pivot)\b/i';
+        $describesShape = preg_match($shapePattern, $description) === 1;
+        $reasonDescribesShape = preg_match($shapePattern, $reason) === 1;
         $openingType = is_string($candidate['type'] ?? null) ? strtolower($candidate['type']) : 'door';
         $evidenceTypeMismatch = ($openingType === 'gate' && in_array($type, ['door_leaf', 'swing_arc'], true))
             || ($openingType === 'door' && $type === 'gate_mark');
@@ -1842,9 +2012,15 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
             return 'evidence_point_missing';
         }
 
+        $evidenceX = (float) $candidate['evidence_x'];
+        $evidenceY = (float) $candidate['evidence_y'];
+        if ($evidenceX < 0 || $evidenceX > 100 || $evidenceY < 0 || $evidenceY > 100) {
+            return 'evidence_point_out_of_bounds';
+        }
+
         return hypot(
-            (float) $candidate['evidence_x'] - (float) $candidate['x'],
-            (float) $candidate['evidence_y'] - (float) $candidate['y']
+            $evidenceX - (float) $candidate['x'],
+            $evidenceY - (float) $candidate['y']
         ) <= 1.5 ? 'provider_reported_localized' : 'evidence_point_not_localized';
     }
 
@@ -1969,6 +2145,107 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
         return $matches;
     }
 
+    /**
+     * Find a single persisted wall segment on this Room edge when the AI's
+     * supplied wall ID is missing, wrong, or does not cover the reported point.
+     * Room-owned segments from another Room are never considered. Unowned
+     * building/corridor segments may be used only when they lie tightly on this
+     * Room's edge and uniquely cover the candidate point. Geometry is never extended.
+     */
+    private function findUniqueOpeningWallForRoom(
+        float $x,
+        float $y,
+        int $roomId,
+        array $rooms,
+        array $walls,
+        ?int $excludeWallId = null
+    ): ?array {
+        $room = null;
+        foreach ($rooms as $item) {
+            if ((int) ($item['id'] ?? 0) === $roomId) {
+                $room = $item;
+                break;
+            }
+        }
+
+        if ($room === null || !isset($room['x'], $room['y'], $room['w'], $room['h'])) {
+            return null;
+        }
+
+        $rx = (float) $room['x'];
+        $ry = (float) $room['y'];
+        $rw = (float) $room['w'];
+        $rh = (float) $room['h'];
+        if ($rw <= 0 || $rh <= 0) {
+            return null;
+        }
+
+        $roomOwnedEdgeTolerance = max(1.5, min(4.0, min($rw, $rh) * 0.22));
+        $matches = [];
+
+        foreach ($walls as $wall) {
+            if (!isset($wall['id'])) {
+                continue;
+            }
+            $wallRoomId = isset($wall['room_id']) && is_numeric($wall['room_id'])
+                ? (int) $wall['room_id']
+                : null;
+            // A wall owned by another Room cannot be reassigned to this Room.
+            if ($wallRoomId !== null && $wallRoomId !== $roomId) {
+                continue;
+            }
+            $wallId = (int) $wall['id'];
+            if ($wallId === $excludeWallId) {
+                continue;
+            }
+
+            $x1 = (float) ($wall['x1'] ?? 0);
+            $y1 = (float) ($wall['y1'] ?? 0);
+            $x2 = (float) ($wall['x2'] ?? 0);
+            $y2 = (float) ($wall['y2'] ?? 0);
+            $projection = $this->projectOpeningCenterToWall($x, $y, $x1, $y1, $x2, $y2);
+            if ($projection['status'] !== 'valid') {
+                continue;
+            }
+
+            $px = $projection['x'];
+            $py = $projection['y'];
+            $edgeDistances = [
+                'left' => abs($px - $rx),
+                'right' => abs($px - ($rx + $rw)),
+                'top' => abs($py - $ry),
+                'bottom' => abs($py - ($ry + $rh)),
+            ];
+            asort($edgeDistances);
+            $side = (string) array_key_first($edgeDistances);
+            $edgeDistance = (float) reset($edgeDistances);
+            // Unowned building/corridor walls are accepted only when they nearly
+            // coincide with the Room boundary; this prevents nearby hallway lines
+            // from being attached to an unrelated Room.
+            $edgeTolerance = $wallRoomId === null
+                ? min(1.75, $roomOwnedEdgeTolerance)
+                : $roomOwnedEdgeTolerance;
+            if ($edgeDistance > $edgeTolerance) {
+                continue;
+            }
+
+            $horizontal = abs($y2 - $y1) <= abs($x2 - $x1);
+            if (in_array($side, ['top', 'bottom'], true) !== $horizontal) {
+                continue;
+            }
+
+            $matches[] = [
+                ...$wall,
+                '_projection' => $projection,
+                '_side' => $side,
+                '_score' => $projection['distance'] + ($edgeDistance * 0.25),
+            ];
+        }
+
+        // Ambiguous geometry stays rejected for manual review; do not guess.
+        return count($matches) === 1 ? $matches[0] : null;
+    }
+
     private function wallsMatchingOpeningPoint(float $x, float $y, int $roomId, array $rooms, array $walls): array
     {
         $room = null;
@@ -1995,7 +2272,9 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
         $message = (string) ($response->json('error.message') ?? $response->body());
         $classification = preg_match('/tokens per day|\bTPD\b/i', $message)
             ? 'daily_token_quota_exhausted'
-            : (preg_match('/input tokens per minute|\bITPM\b/i', $message) ? 'itpm_limit' : 'temporary_rate_limit');
+            : (preg_match('/output tokens per minute|\bOTPM\b/i', $message)
+                ? 'otpm_limit'
+                : (preg_match('/input tokens per minute|\bITPM\b/i', $message) ? 'itpm_limit' : 'temporary_rate_limit'));
         preg_match('/Limit\s+(\d+),\s*Used\s+(\d+),\s*Requested\s+(\d+)/i', $message, $quota);
         $quotaHeaders = [];
         foreach (['x-ratelimit-limit-requests', 'x-ratelimit-remaining-requests', 'x-ratelimit-reset-requests', 'x-ratelimit-limit-tokens', 'x-ratelimit-remaining-tokens', 'x-ratelimit-reset-tokens'] as $header) {
@@ -2048,6 +2327,30 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
     private function nullableNumeric(mixed $value): ?int
     {
         return is_numeric($value) ? max(0, (int) $value) : null;
+    }
+
+    /** Parse Groq reset header values such as 750ms, 1s, or 1m. */
+    private function providerResetMilliseconds(mixed $value): ?int
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/^(\d+(?:\.\d+)?)\s*ms$/i', $value, $match)) {
+            return max(0, (int) ceil((float) $match[1]));
+        }
+        if (preg_match('/^(\d+(?:\.\d+)?)\s*s$/i', $value, $match)) {
+            return max(0, (int) ceil((float) $match[1] * 1000));
+        }
+        if (preg_match('/^(\d+(?:\.\d+)?)\s*m$/i', $value, $match)) {
+            return max(0, (int) ceil((float) $match[1] * 60000));
+        }
+
+        return null;
     }
 
     /** Build a credential-safe context when no HTTP response was received. */
@@ -2433,6 +2736,11 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
             $flags[] = 'room_floor_unknown_review_required';
         }
 
+        // The current pipeline localizes evidence reported by the provider, but
+        // it does not independently verify pixels. Every candidate therefore
+        // needs an explicit visual check before it can be applied.
+        $flags[] = 'pixel_verification_unavailable';
+
         return array_values(array_unique($flags));
     }
 
@@ -2443,6 +2751,7 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
     {
         $validated = $request->validate([
             'batch_id' => ['required', 'uuid'],
+            'review_confirmed' => ['required', 'accepted'],
             'openings' => ['required', 'array'],
             'openings.*.room_id' => ['nullable', 'integer'],
             'openings.*.wall_id' => ['nullable', 'integer'],
@@ -2468,9 +2777,32 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
         ]);
 
         try {
+            $roomIds = collect($validated['openings'])->pluck('room_id')->filter()->map(fn ($id) => (int) $id)->unique();
+            $wallIds = collect($validated['openings'])->pluck('wall_id')->filter()->map(fn ($id) => (int) $id)->unique();
+            $roomsById = $map->rooms()->whereIn('id', $roomIds)->get()->keyBy('id');
+            $wallsById = $map->walls()->whereIn('id', $wallIds)->get()->keyBy('id');
+            if ($roomsById->count() !== $roomIds->count() || $wallsById->count() !== $wallIds->count()) {
+                return response()->json(['success' => false, 'message' => 'Sebagian kandidat Opening terhubung ke Room/Wall di luar denah ini.'], 422);
+            }
+
+            foreach ($validated['openings'] as $index => $candidate) {
+                $roomId = isset($candidate['room_id']) ? (int) $candidate['room_id'] : null;
+                $wallId = isset($candidate['wall_id']) ? (int) $candidate['wall_id'] : null;
+                if ($wallId !== null && $roomId !== null) {
+                    $wallRoomId = $wallsById[$wallId]->room_id;
+                    if ($wallRoomId !== null && (int) $wallRoomId !== $roomId) {
+                        return response()->json(['success' => false, 'message' => "Kandidat Opening #" . ($index + 1) . ' menghubungkan Room dan Wall yang berbeda.'], 422);
+                    }
+                }
+                if ($roomId === null && $wallId !== null && $wallsById[$wallId]->room_id !== null) {
+                    $validated['openings'][$index]['room_id'] = (int) $wallsById[$wallId]->room_id;
+                }
+            }
+
             $count = DB::transaction(function () use ($map, $validated) {
+                // Re-analysis replaces the previous AI set, never admin-created rows.
                 Opening::where('map_id', $map->id)
-                    ->where('ai_batch_id', $validated['batch_id'])
+                    ->whereNotNull('ai_batch_id')
                     ->delete();
 
                 $count = 0;
@@ -2524,6 +2856,10 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                         'map_id' => $map->id,
                         'room_id' => $roomId,
                         'wall_id' => $wallId,
+                        'x' => round(max(0, min(100, ($x1 + $x2) / 2)), 4),
+                        'y' => round(max(0, min(100, ($y1 + $y2) / 2)), 4),
+                        'width' => round($width, 4),
+                        'height' => round($height, 4),
                         'x1' => round(max(0, min(100, $x1)), 4),
                         'y1' => round(max(0, min(100, $y1)), 4),
                         'x2' => round(max(0, min(100, $x2)), 4),

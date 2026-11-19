@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\Room;
+use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class RoomController extends Controller
 {
@@ -14,10 +16,22 @@ class RoomController extends Controller
     {
         $rooms = $map->rooms()->latest()->get();
 
-        // Semua room tetap dikirim untuk kotak biru di map
+        // Semua room tetap dikirim untuk kotak biru di map.
         $mapRooms = $rooms;
+        $facilityOptions = [
+            'AC', 'Kipas Angin', 'Wi-Fi', 'Komputer', 'Laptop', 'Printer',
+            'Proyektor', 'Layar Proyektor', 'Papan Tulis', 'Meja', 'Kursi',
+            'Meja Siswa', 'Kursi Siswa', 'Meja Guru', 'Kursi Guru', 'Lemari',
+            'Rak Buku', 'Rak Barang', 'Etalase', 'Speaker', 'Mikrofon', 'TV/Monitor',
+            'Meja Praktikum', 'Peralatan Laboratorium', 'Mikroskop', 'Wastafel',
+            'Toilet', 'Tempat Tidur Periksa', 'Lemari Obat', 'Kotak P3K',
+            'CCTV', 'Tempat Sampah', 'Peralatan Olahraga', 'Ring Basket',
+            'Tiang Bendera', 'Pengeras Suara', 'Marka Parkir', 'Rambu Parkir',
+            'Jam Dinding', 'Stop Kontak', 'Dispenser', 'Lemari Es', 'Headset',
+            'Papan Pengumuman', 'Rak Sepatu', 'Tempat Cuci Tangan', 'Panggung',
+        ];
 
-        return view('admin.rooms.index', compact('map', 'rooms', 'mapRooms'));
+        return view('admin.rooms.index', compact('map', 'rooms', 'mapRooms', 'facilityOptions'));
     }
 
     public function store(Request $request, Map $map)
@@ -32,16 +46,21 @@ class RoomController extends Controller
             // Posisi boleh kosong ketika pertama dibuat
             'x' => 'nullable|numeric|min:0|max:100',
             'y' => 'nullable|numeric|min:0|max:100',
-            'width' => 'nullable|numeric|min:0|max:100',
-            'height' => 'nullable|numeric|min:0|max:100',
+            'width' => 'nullable|numeric|min:0.01|max:100',
+            'height' => 'nullable|numeric|min:0.01|max:100',
 
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
+            'facility_options' => 'sometimes|array|max:30',
+            'facility_options.*' => 'string|max:80',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        $validated['facilities'] = $this->normalizeFacilities($validated['facilities_text'] ?? '');
-        unset($validated['facilities_text']);
+        $validated['facilities'] = $this->normalizeFacilities(
+            $validated['facilities_text'] ?? '',
+            $validated['facility_options'] ?? []
+        );
+        unset($validated['facilities_text'], $validated['facility_options']);
 
         if ($request->hasFile('photo')) {
             $validated['photo_path'] = $request->file('photo')->store('room-photos', 'public');
@@ -77,21 +96,26 @@ class RoomController extends Controller
 
             'x' => 'required|numeric|min:0|max:100',
             'y' => 'required|numeric|min:0|max:100',
-            'width' => 'required|numeric|min:0|max:100',
-            'height' => 'required|numeric|min:0|max:100',
+            'width' => 'required|numeric|min:0.01|max:100',
+            'height' => 'required|numeric|min:0.01|max:100',
 
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
+            'facility_options' => 'sometimes|array|max:30',
+            'facility_options.*' => 'string|max:80',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'remove_photo' => 'sometimes|boolean',
         ]);
 
         $oldPhotoPath = $room->photo_path;
 
-        if ($request->has('facilities_text')) {
-            $validated['facilities'] = $this->normalizeFacilities($validated['facilities_text'] ?? '');
+        if ($request->has('facilities_text') || $request->has('facility_options')) {
+            $validated['facilities'] = $this->normalizeFacilities(
+                $validated['facilities_text'] ?? '',
+                $validated['facility_options'] ?? []
+            );
         }
-        unset($validated['facilities_text'], $validated['remove_photo']);
+        unset($validated['facilities_text'], $validated['facility_options'], $validated['remove_photo']);
 
         if ($request->hasFile('photo')) {
             $validated['photo_path'] = $request->file('photo')->store('room-photos', 'public');
@@ -100,7 +124,18 @@ class RoomController extends Controller
         }
         unset($validated['photo']);
 
-        $room->update($validated);
+        $newGeometry = [
+            'x' => $validated['x'],
+            'y' => $validated['y'],
+            'width' => $validated['width'],
+            'height' => $validated['height'],
+        ];
+        unset($validated['x'], $validated['y'], $validated['width'], $validated['height']);
+
+        DB::transaction(function () use ($room, $newGeometry, $validated): void {
+            app(RoomGeometrySynchronizer::class)->transform($room, $newGeometry);
+            $room->fill($validated)->save();
+        }, 3);
 
         if ($oldPhotoPath && $oldPhotoPath !== $room->photo_path) {
             Storage::disk('public')->delete($oldPhotoPath);
@@ -136,12 +171,16 @@ class RoomController extends Controller
 
 
     /** Normalize admin-entered facilities into a unique array. */
-    private function normalizeFacilities(?string $input): array
+    private function normalizeFacilities(?string $input, array $selectedOptions = []): array
     {
-        return collect(preg_split('/[\r\n,;]+/', (string) $input) ?: [])
+        $fromText = preg_split('/[\r\n,;]+/', (string) $input) ?: [];
+
+        return collect([...$selectedOptions, ...$fromText])
+            ->filter(fn ($facility) => is_string($facility))
             ->map(fn ($facility) => trim($facility))
             ->filter()
-            ->unique(fn ($facility) => mb_strtolower($facility))
+            ->map(fn ($facility) => mb_substr($facility, 0, 80))
+            ->unique(fn ($facility) => mb_strtolower($facility, 'UTF-8'))
             ->take(30)
             ->values()
             ->all();

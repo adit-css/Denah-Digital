@@ -52,6 +52,71 @@ class AiOpeningGeometryTest extends TestCase
         $this->assertSame(0, $result['diagnostics']['wall_id_missing_after_normalization']);
     }
 
+    public function test_unique_same_room_wall_can_be_recovered_when_reported_wall_is_wrong(): void
+    {
+        $rooms = [['id' => 7, 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
+        $walls = [
+            ['id' => 12, 'room_id' => 7, 'x1' => 10, 'y1' => 20, 'x2' => 90, 'y2' => 20],
+            ['id' => 13, 'room_id' => 7, 'x1' => 10, 'y1' => 90, 'x2' => 90, 'y2' => 90],
+        ];
+
+        $recovered = $this->invoke('findUniqueOpeningWallForRoom', 30.0, 90.0, 7, $rooms, $walls, 12);
+
+        $this->assertNotNull($recovered);
+        $this->assertSame(13, $recovered['id']);
+    }
+
+    public function test_unique_unowned_building_wall_can_be_recovered_only_when_it_lies_on_the_room_edge(): void
+    {
+        $rooms = [['id' => 7, 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
+        $walls = [
+            ['id' => 20, 'room_id' => null, 'x1' => 10, 'y1' => 90, 'x2' => 90, 'y2' => 90],
+            ['id' => 21, 'room_id' => null, 'x1' => 10, 'y1' => 70, 'x2' => 90, 'y2' => 70],
+        ];
+
+        $recovered = $this->invoke('findUniqueOpeningWallForRoom', 30.0, 90.0, 7, $rooms, $walls, 999);
+        $this->assertNotNull($recovered);
+        $this->assertSame(20, $recovered['id']);
+
+        $notOnRoomEdge = $this->invoke('findUniqueOpeningWallForRoom', 30.0, 70.0, 7, $rooms, $walls, 999);
+        $this->assertNull($notOnRoomEdge);
+
+        // Even when a wall lies on the Room edge, do not stretch a short segment
+        // to accept a candidate that sits 4% beyond its endpoint.
+        $shortEdgeWall = [[
+            'id' => 22,
+            'room_id' => null,
+            'x1' => 10,
+            'y1' => 90,
+            'x2' => 26,
+            'y2' => 90,
+        ]];
+        $outsideSegment = $this->invoke('findUniqueOpeningWallForRoom', 30.0, 90.0, 7, $rooms, $shortEdgeWall, 999);
+        $this->assertNull($outsideSegment);
+    }
+
+    public function test_unowned_wall_recovery_does_not_use_a_wall_owned_by_another_room(): void
+    {
+        $rooms = [['id' => 7, 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
+        $walls = [['id' => 20, 'room_id' => 8, 'x1' => 10, 'y1' => 90, 'x2' => 90, 'y2' => 90]];
+
+        $recovered = $this->invoke('findUniqueOpeningWallForRoom', 30.0, 90.0, 7, $rooms, $walls, 999);
+        $this->assertNull($recovered);
+    }
+
+    public function test_ambiguous_same_room_wall_recovery_remains_unresolved(): void
+    {
+        $rooms = [['id' => 7, 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
+        $walls = [
+            ['id' => 13, 'room_id' => 7, 'x1' => 10, 'y1' => 90, 'x2' => 90, 'y2' => 90],
+            ['id' => 14, 'room_id' => 7, 'x1' => 10, 'y1' => 90, 'x2' => 90, 'y2' => 90],
+        ];
+
+        $recovered = $this->invoke('findUniqueOpeningWallForRoom', 30.0, 90.0, 7, $rooms, $walls, 12);
+
+        $this->assertNull($recovered);
+    }
+
     public function test_wall_room_relationship_resolves_overlapping_floor_room_geometry_without_using_image_y(): void
     {
         $rooms = [

@@ -619,12 +619,19 @@
                 class="hidden mt-4 rounded-lg
                        bg-red-50 border border-red-200
                        px-4 py-3 text-sm text-red-700"
+                role="alert"
             ></div>
+            <p id="ai-wall-apply-status" class="mt-3 text-sm" aria-live="polite"></p>
 
             <div
                 id="ai-wall-list"
                 class="mt-4 space-y-2 max-h-64 overflow-y-auto"
             ></div>
+            <div id="ai-wall-review-area" class="hidden mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                <h4 class="text-sm font-semibold text-amber-900">Kandidat Wall Tambahan — Perlu Diperiksa</h4>
+                <p class="mt-1 text-xs text-amber-800">Kandidat AI tidak langsung dimasukkan ke denah karena bisa berupa garis dekoratif, batas gambar, atau duplikasi sisi Room. Centang hanya garis yang benar-benar terlihat sebagai dinding pada gambar asli.</p>
+                <div id="ai-wall-review-list" class="mt-3 space-y-2"></div>
+            </div>
 
         </div>
 
@@ -654,8 +661,55 @@
                     ✓ Terapkan Opening
                 </button>
             </div>
-            <div id="ai-opening-error" class="hidden mt-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700"></div>
+            <div id="ai-opening-error" class="hidden mt-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700" role="alert"></div>
+            <div id="ai-opening-review-confirmation" class="hidden mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <label class="flex items-start gap-2 text-sm text-amber-900">
+                    <input id="ai-opening-review-ack" type="checkbox" class="mt-0.5 rounded border-amber-400 text-amber-700 focus:ring-amber-500">
+                    <span>Saya sudah memeriksa setiap garis kandidat berwarna hijau pada denah, memastikan tanda fisiknya benar-benar pintu/bukaan/gerbang, dan memahami cakupan pemindaian di atas.</span>
+                </label>
+                <p class="mt-2 text-xs text-amber-800">AI belum melakukan verifikasi piksel otomatis. Hasil parsial atau kandidat yang masih meragukan tidak boleh diterapkan sebelum diperiksa secara visual.</p>
+            </div>
+            <p id="ai-opening-apply-status" class="mt-3 text-sm" aria-live="polite"></p>
             <div id="ai-opening-list" class="mt-4 space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    {{-- =========================
+         AI ROOM INFORMATION
+    ========================= --}}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-semibold text-gray-800">📝 AI Pengisi Informasi Ruangan</h2>
+                <p class="text-sm text-gray-500 mt-1">AI membuat draf fungsi, deskripsi, kapasitas, dan fasilitas berdasarkan label serta bukti pada denah. Semua saran bisa diedit dan diperiksa sebelum disimpan.</p>
+            </div>
+            <button type="button" id="ai-room-info-analyze-button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                📝 Analisis Informasi Room
+            </button>
+        </div>
+
+        <div id="ai-room-info-error" class="hidden mt-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700" role="alert"></div>
+        <div id="ai-room-info-global-status" class="hidden mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status" aria-live="polite"></div>
+
+        <div id="ai-room-info-result-area" class="hidden mt-5 border-t border-gray-200 pt-5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+                <div class="min-w-0">
+                    <h3 class="font-semibold text-gray-800">Pratinjau Informasi Room</h3>
+                    <p id="ai-room-info-result-message" class="text-sm text-gray-500 mt-1"></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-600 rounded-lg border border-gray-200 px-3 py-2">
+                        <input id="ai-room-info-overwrite" type="checkbox" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                        Timpa informasi yang sudah ada
+                    </label>
+                    <button type="button" id="ai-room-info-apply-button" class="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition">
+                        ✓ Terapkan Informasi Terpilih
+                    </button>
+                </div>
+            </div>
+            <p class="text-xs text-amber-700 mb-2">Kapasitas hanya diisi jika angka terlihat/tersedia. Saran fasilitas AI dapat berasal dari fungsi ruangan, bukan bukti bahwa fasilitas sudah tersedia. Periksa dan sesuaikan sebelum menerapkan.</p>
+            <p id="ai-room-info-apply-status" class="text-xs text-gray-500 mb-3" aria-live="polite"></p>
+            <div id="ai-room-info-suggestion-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-1"></div>
         </div>
     </div>
 
@@ -844,10 +898,28 @@
 
 
             <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div class="md:col-span-2">
-                    <label for="facilities_text" class="block text-sm font-medium text-gray-700 mb-1">Fasilitas Ruangan</label>
-                    <textarea id="facilities_text" name="facilities_text" rows="2" placeholder="Contoh: Proyektor, AC, Wi-Fi (pisahkan dengan koma atau baris baru)" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500">{{ old('facilities_text') }}</textarea>
-                    <p class="mt-1 text-xs text-gray-500">Isi fasilitas yang tersedia. Pisahkan dengan koma atau baris baru.</p>
+                <div class="md:col-span-2" data-room-facility-field>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Fasilitas Ruangan</label>
+                    @php
+                        $createSelectedFacilities = collect(preg_split('/[\r\n,;]+/', (string) old('facilities_text', '')) ?: [])->map(fn ($value) => trim($value))->filter()->values()->all();
+                    @endphp
+                    <details class="room-facility-picker rounded-lg border border-gray-200 bg-white" data-room-facility-picker open>
+                        <summary class="room-facility-summary cursor-pointer select-none px-3 py-2.5 text-sm font-semibold text-gray-700">Pilih fasilitas</summary>
+                        <div class="room-facility-options flex max-h-52 flex-wrap gap-2 overflow-y-auto border-t border-gray-100 p-3">
+                            @foreach ($facilityOptions as $facilityOption)
+                                <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 hover:border-blue-300 hover:bg-blue-50">
+                                    <input type="checkbox" name="facility_options[]" value="{{ $facilityOption }}" @checked(in_array($facilityOption, $createSelectedFacilities, true)) class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                    <span>{{ $facilityOption }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        <div class="flex flex-col gap-2 border-t border-gray-100 p-3 sm:flex-row">
+                            <input type="text" maxlength="80" class="room-facility-custom-input min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500" placeholder="Tambah fasilitas yang belum ada di pilihan">
+                            <button type="button" class="room-facility-add-button rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">+ Tambah fasilitas</button>
+                        </div>
+                    </details>
+                    <textarea id="facilities_text" name="facilities_text" rows="2" placeholder="Contoh: Proyektor, AC, Wi-Fi (pisahkan dengan koma atau baris baru)" class="room-facilities-value sr-only" aria-hidden="true">{{ old('facilities_text') }}</textarea>
+                    <p class="mt-1 text-xs text-gray-500">Centang fasilitas yang benar-benar tersedia. Gunakan tombol tambah untuk memasukkan fasilitas yang belum ada di daftar.</p>
                 </div>
                 <div class="md:col-span-2">
                     <label for="room-photo-create" class="block text-sm font-medium text-gray-700 mb-1">Foto Ruangan / Fasilitas</label>
@@ -1376,8 +1448,14 @@
             const aiWallError =
                 document.getElementById('ai-wall-error');
 
+            const aiWallApplyStatus =
+                document.getElementById('ai-wall-apply-status');
+
             const aiWallList =
                 document.getElementById('ai-wall-list');
+
+            const aiWallReviewArea = document.getElementById('ai-wall-review-area');
+            const aiWallReviewList = document.getElementById('ai-wall-review-list');
 
             const aiWallCleanInfo =
                 document.getElementById('ai-wall-clean-info');
@@ -1396,6 +1474,9 @@
 
             let aiWalls = Array.isArray(persistedWalls) ? persistedWalls : [];
             let aiRawWalls = [];
+            let aiBaselineWalls = [];
+            let aiSuggestedExtraWalls = [];
+            const aiSelectedExtraIndexes = new Set();
 
             // Gunakan batch ID dari wall yang sudah tersimpan.
             let aiWallBatchId =
@@ -1574,6 +1655,9 @@
             const aiOpeningApplyButton = document.getElementById('ai-opening-apply-button');
             const aiOpeningError = document.getElementById('ai-opening-error');
             const aiOpeningList = document.getElementById('ai-opening-list');
+            const aiOpeningReviewConfirmation = document.getElementById('ai-opening-review-confirmation');
+            const aiOpeningReviewAck = document.getElementById('ai-opening-review-ack');
+            const aiOpeningApplyStatus = document.getElementById('ai-opening-apply-status');
             let aiDetectedOpenings = [];
             let aiOpeningBatchId = null;
 
@@ -1597,6 +1681,10 @@
                             aiWallError.classList.add('hidden');
                             aiWallError.textContent = '';
                         }
+                        if (aiWallApplyStatus) {
+                            aiWallApplyStatus.textContent = '';
+                            aiWallApplyStatus.className = 'mt-3 text-sm';
+                        }
 
                         if (aiWallResultArea) {
                             aiWallResultArea.classList.add('hidden');
@@ -1605,6 +1693,11 @@
                         if (aiWallApplyButton) {
                             aiWallApplyButton.classList.add('hidden');
                         }
+                        aiSelectedExtraIndexes.clear();
+                        aiSuggestedExtraWalls = [];
+                        aiBaselineWalls = [];
+                        if (aiWallReviewArea) aiWallReviewArea.classList.add('hidden');
+                        if (aiWallReviewList) aiWallReviewList.replaceChildren();
 
 
                         try {
@@ -1699,7 +1792,15 @@
                                     : [];
 
                             // Bersihkan hasil AI sebelum preview dan sebelum Apply.
+                            // Backend sudah memvalidasi dan mendeduplikasi hasil.
+                            // Jangan menghapus garis identik antar-Room: sisi bersama
+                            // memang harus tersimpan sebagai dua record dengan room_id berbeda.
                             aiWalls = cleanWallSegments(aiRawWalls);
+                            aiBaselineWalls = aiWalls.map(wall => ({ ...wall }));
+                            aiSuggestedExtraWalls = cleanWallSegments(
+                                Array.isArray(result.suggested_extra_walls) ? result.suggested_extra_walls : []
+                            );
+                            aiSelectedExtraIndexes.clear();
 
                             aiWallBatchId =
                                 result.batch_id || null;
@@ -1714,24 +1815,36 @@
                             if (aiWallResultMessage) {
 
                                 const baselineCount = Number(result.baseline_count || 0);
-                                const extraCount = Number(result.extra_count || 0);
-
+                                const reviewExtraCount = Number(result.review_extra_count ?? aiSuggestedExtraWalls.length);
+                                const rejectedExtraCounts = result.rejected_extra_counts || {};
+                                const filteredExtraCount = Object.values(rejectedExtraCounts)
+                                    .reduce((total, count) => total + (Number(count) || 0), 0);
+                                const providerLabel = result.provider ? `Provider: ${result.provider}. ` : '';
+                                const providerWarning = result.provider_warning ? ` ${result.provider_warning}` : '';
+                                const filteredNote = filteredExtraCount
+                                    ? ` Sistem mengabaikan ${filteredExtraCount} kandidat yang berupa batas gambar, duplikat perimeter Room, atau geometri tidak valid.`
+                                    : '';
                                 aiWallResultMessage.textContent =
-                                    `${baselineCount} baseline wall + ${extraCount} wall tambahan → ${aiWalls.length} wall siap dipreview.`;
+                                    `${baselineCount} wall perimeter Room siap dipreview. ${reviewExtraCount} kandidat tambahan AI menunggu pemeriksaan manual dan belum digambar/diterapkan.${filteredNote} ${providerLabel}${providerWarning}`;
 
                             }
 
                             if (aiWallCleanInfo) {
-                                const removed = Math.max(0, aiRawWalls.length - aiWalls.length);
+                                const deduplicatedCount = Number(result.deduplicated_count ?? 0);
+                                const invalidCount = Math.max(0, aiRawWalls.length - aiWalls.length);
                                 const baselineCount = Number(result.baseline_count || 0);
-                                const extraCount = Number(result.extra_count || 0);
+                                const reviewExtraCount = Number(result.review_extra_count ?? aiSuggestedExtraWalls.length);
                                 const reviewCount = Number(result.review_count || 0);
+                                const filteredExtraCount = Object.values(result.rejected_extra_counts || {})
+                                    .reduce((total, count) => total + (Number(count) || 0), 0);
                                 aiWallCleanInfo.innerHTML = `
-                                    <span class="ai-wall-clean-badge">🏠 Baseline: ${baselineCount}</span>
-                                    <span class="ai-wall-clean-badge">🔎 Review AI: ${reviewCount}</span>
-                                    <span class="ai-wall-clean-badge">➕ Extra AI: ${extraCount}</span>
-                                    <span class="ai-wall-clean-badge">🧹 Final: ${aiWalls.length}</span>
-                                    <span class="ai-wall-clean-badge">✂️ Duplikat/noise: ${removed}</span>
+                                    <span class="ai-wall-clean-badge">🏠 Baseline Room: ${baselineCount}</span>
+                                    <span class="ai-wall-clean-badge">🔎 Review sisi AI: ${reviewCount}</span>
+                                    <span class="ai-wall-clean-badge">🟠 Extra perlu dicek: ${reviewExtraCount}</span>
+                                    <span class="ai-wall-clean-badge">🧹 Siap dipreview: ${aiWalls.length}</span>
+                                    <span class="ai-wall-clean-badge">✂️ Duplikat digabung: ${deduplicatedCount}</span>
+                                    ${filteredExtraCount ? `<span class="ai-wall-clean-badge">🚫 Kandidat salah/border diabaikan: ${filteredExtraCount}</span>` : ''}
+                                    ${invalidCount ? `<span class="ai-wall-clean-badge">⚠️ Data tidak valid: ${invalidCount}</span>` : ''}
                                 `;
                             }
 
@@ -1739,6 +1852,53 @@
                                 aiWallResultArea.classList.remove('hidden');
                             }
 
+
+                            // Tampilkan kandidat tambahan sebagai opsi manual. Kandidat tidak
+                            // masuk ke aiWalls sampai admin mencentang garis yang cocok di denah.
+                            if (aiWallReviewList) {
+                                aiWallReviewList.replaceChildren();
+                                aiSuggestedExtraWalls.forEach((wall, index) => {
+                                    const row = document.createElement('label');
+                                    row.className = 'flex cursor-pointer items-start gap-3 rounded-lg border border-amber-200 bg-white p-3 text-sm';
+
+                                    const checkbox = document.createElement('input');
+                                    checkbox.type = 'checkbox';
+                                    checkbox.className = 'mt-0.5 rounded border-amber-400 text-amber-600 focus:ring-amber-500';
+                                    checkbox.addEventListener('change', () => {
+                                        if (checkbox.checked) aiSelectedExtraIndexes.add(index);
+                                        else aiSelectedExtraIndexes.delete(index);
+
+                                        aiWalls = [
+                                            ...aiBaselineWalls.map(item => ({ ...item })),
+                                            ...Array.from(aiSelectedExtraIndexes)
+                                                .sort((a, b) => a - b)
+                                                .map(selectedIndex => ({ ...aiSuggestedExtraWalls[selectedIndex] })),
+                                        ];
+                                        if (aiWallApplyButton) {
+                                            aiWallApplyButton.textContent = `✓ Terapkan ${aiWalls.length} Wall (termasuk ${aiSelectedExtraIndexes.size} tambahan terpilih)`;
+                                        }
+                                        renderAiWalls(aiWalls);
+                                    });
+
+                                    const details = document.createElement('div');
+                                    details.className = 'min-w-0 flex-1';
+                                    const title = document.createElement('p');
+                                    title.className = 'font-semibold text-gray-800';
+                                    title.textContent = `Kandidat tambahan #${index + 1} · ${String(wall.type || 'building')}`;
+                                    const reason = document.createElement('p');
+                                    reason.className = 'mt-1 text-xs text-gray-600';
+                                    reason.textContent = String(wall.reason || 'Tidak ada keterangan visual dari AI.');
+                                    const coords = document.createElement('p');
+                                    coords.className = 'mt-1 text-[11px] text-gray-400';
+                                    coords.textContent = `(${Number(wall.x1).toFixed(2)}, ${Number(wall.y1).toFixed(2)}) → (${Number(wall.x2).toFixed(2)}, ${Number(wall.y2).toFixed(2)}) · keyakinan ${Math.round((Number(wall.confidence) || 0) * 100)}%`;
+                                    details.append(title, reason, coords);
+                                    row.append(checkbox, details);
+                                    aiWallReviewList.append(row);
+                                });
+                            }
+                            if (aiWallReviewArea) {
+                                aiWallReviewArea.classList.toggle('hidden', aiSuggestedExtraWalls.length === 0);
+                            }
 
                             /*
                             |--------------------------------------------------------------------------
@@ -1756,7 +1916,7 @@
                                 );
 
                                 aiWallApplyButton.textContent =
-                                    `✓ Terapkan ${aiWalls.length} Wall Bersih`;
+                                    `✓ Terapkan ${aiWalls.length} Wall (baseline + tambahan terpilih)`;
 
                             }
 
@@ -1896,12 +2056,6 @@
                 return Math.sqrt((dx * dx) + (dy * dy));
             }
 
-            function pointDistance(x1, y1, x2, y2) {
-                const dx = x2 - x1;
-                const dy = y2 - y1;
-                return Math.sqrt((dx * dx) + (dy * dy));
-            }
-
             function normalizeWall(wall) {
                 const x1 = Number(wall.x1);
                 const y1 = Number(wall.y1);
@@ -1930,61 +2084,19 @@
                 };
             }
 
-            function sameWall(a, b, tolerance = 0.35) {
-                const direct =
-                    pointDistance(a.x1, a.y1, b.x1, b.y1) <= tolerance &&
-                    pointDistance(a.x2, a.y2, b.x2, b.y2) <= tolerance;
-
-                const reverse =
-                    pointDistance(a.x1, a.y1, b.x2, b.y2) <= tolerance &&
-                    pointDistance(a.x2, a.y2, b.x1, b.y1) <= tolerance;
-
-                return direct || reverse;
-            }
-
             function cleanWallSegments(walls) {
-                const MIN_LENGTH = 0.50;
-                const DUPLICATE_TOLERANCE = 0.35;
-                const cleaned = [];
-
                 if (!Array.isArray(walls)) {
-                    return cleaned;
+                    return [];
                 }
 
-                // 1. Normalisasi + buang segment terlalu pendek.
-                const normalized = walls
+                // Controller sudah memvalidasi panjang dan menggabungkan duplikat
+                // milik owner yang sama. Di browser hanya normalisasi koordinat;
+                // jangan deduplikasi lagi berdasarkan geometri saja karena dua
+                // Room yang bertetangga memang memiliki sisi bersama dengan
+                // room_id berbeda dan keduanya harus dipertahankan.
+                return walls
                     .map(normalizeWall)
-                    .filter(Boolean)
-                    .filter(wall => wallLength(wall) >= MIN_LENGTH);
-
-                // 2. Buang duplicate / segment yang sama secara geometris.
-                normalized.forEach(wall => {
-                    const duplicateIndex = cleaned.findIndex(existing =>
-                        sameWall(existing, wall, DUPLICATE_TOLERANCE)
-                    );
-
-                    if (duplicateIndex === -1) {
-                        cleaned.push(wall);
-                        return;
-                    }
-
-                    // Pertahankan confidence/reason terbaik dari duplicate.
-                    const existing = cleaned[duplicateIndex];
-                    const existingConfidence = Number(existing.confidence ?? 0);
-                    const currentConfidence = Number(wall.confidence ?? 0);
-
-                    if (currentConfidence > existingConfidence) {
-                        cleaned[duplicateIndex] = {
-                            ...existing,
-                            ...wall,
-                        };
-                    }
-                });
-
-                // 3. Urutkan panjang terpanjang dahulu agar hasil lebih stabil.
-                cleaned.sort((a, b) => wallLength(b) - wallLength(a));
-
-                return cleaned;
+                    .filter(wall => wall && wallLength(wall) > 0.0001);
             }
 
 
@@ -3268,6 +3380,9 @@
                     aiOpeningError?.classList.add('hidden');
                     aiOpeningResultArea?.classList.add('hidden');
                     aiOpeningApplyButton?.classList.add('hidden');
+                    aiOpeningApplyStatus && (aiOpeningApplyStatus.textContent = '');
+                    aiOpeningReviewConfirmation?.classList.add('hidden');
+                    if (aiOpeningReviewAck) aiOpeningReviewAck.checked = false;
 
                     try {
                         const response = await fetch('{{ route('admin.maps.ai.openings.analyze', $map) }}', {
@@ -3302,7 +3417,16 @@
                                 : '';
                             const normalization = coverage.normalization || {};
                             const coverageCounts = `Crop Groq: ${areas.completed || 0}/${areas.planned || 0} selesai, ${areas.failed || 0} gagal, ${areas.unattempted || 0} belum dicoba. Gemini: ${coverage.gemini?.status || 'tidak dicoba'} (request gambar penuh; bukan jaminan semua Opening ditemukan). Kandidat: ${diagnostics.raw_candidates || 0} mentah, ${diagnostics.normalized_candidates || 0} ternormalisasi, ${diagnostics.normalization_failed_candidates || 0} gagal normalisasi; room_id kosong ${normalization.room_id_missing_before || 0}→${normalization.room_id_missing_after || 0}, wall_id kosong ${normalization.wall_id_missing_before || 0}→${normalization.wall_id_missing_after || 0}; ${diagnostics.geometry_valid_candidates || 0} lolos geometri, ${diagnostics.geometry_rejected_candidates || 0} ditolak geometri, ${diagnostics.duplicate_candidates_merged || 0} duplikat digabung, ${diagnostics.unverified_candidates || 0} belum terverifikasi.`;
-                            aiOpeningResultMessage.textContent = `${aiDetectedOpenings.length} kandidat pintu/bukaan. ${coverageLabel} ${coverageCounts} Klaim bukti visual berasal dari provider, bukan verifikasi piksel otomatis. ${coverageNotes} Hasil ditampilkan sebagai garis hijau pada denah.`;
+                            const recoveredWallCount = Number(diagnostics.wall_ids_recovered_after_geometry || 0);
+                            const rejectedGeometryDetails = Array.isArray(diagnostics.rejected_geometry_details)
+                                ? diagnostics.rejected_geometry_details.slice(0, 3).map(detail => {
+                                    const distance = Number.isFinite(Number(detail.distance)) ? `jarak ${Number(detail.distance).toFixed(2)}%` : 'jarak tidak tersedia';
+                                    const tolerance = Number.isFinite(Number(detail.tolerance)) ? `toleransi ${Number(detail.tolerance).toFixed(2)}%` : 'toleransi tidak tersedia';
+                                    return `Room ${detail.room_id || '-'} / Wall ${detail.wall_id || '-'}: ${detail.reason || 'geometri ditolak'} (${distance}, ${tolerance})`;
+                                }).join('; ')
+                                : '';
+                            const openingGeometryNotes = `${recoveredWallCount ? `Wall yang berhasil dicocokkan ulang: ${recoveredWallCount}. ` : ''}${rejectedGeometryDetails ? `Contoh kandidat yang ditolak: ${rejectedGeometryDetails}. ` : ''}`;
+                            aiOpeningResultMessage.textContent = `${aiDetectedOpenings.length} kandidat pintu/bukaan. ${coverageLabel} ${coverageCounts} ${openingGeometryNotes}Klaim bukti visual berasal dari provider, bukan verifikasi piksel otomatis. ${coverageNotes} Hasil ditampilkan sebagai garis hijau pada denah.`;
                         }
                         if (aiOpeningList) {
                             aiOpeningList.innerHTML = '';
@@ -3317,10 +3441,20 @@
                                 const confidence = Number.isFinite(Number(opening.confidence))
                                     ? `${Math.round(Number(opening.confidence) * 100)}%` : '-';
                                 item.innerHTML = `<div class="flex items-center justify-between gap-3"><div><p class="text-sm font-semibold text-gray-800">${escapeHtml(type)} #${index + 1}</p><p class="text-xs text-gray-500 mt-1">${escapeHtml(room)} · sisi ${escapeHtml(side)}</p><p class="text-xs text-gray-500 mt-1">${escapeHtml(String(opening.reason || ''))}</p></div><span class="text-xs text-gray-500">Confidence ${confidence}</span></div>`;
-                                if (opening.visual_evidence_status === 'provider_reported_localized') {
+                                if (opening.evidence_type || opening.evidence_description || (opening.evidence_x != null && opening.evidence_y != null)) {
                                     const evidence = document.createElement('p');
                                     evidence.className = 'text-xs text-slate-600 mt-1';
-                                    evidence.textContent = `Klaim bukti ${String(opening.evidence_type || 'visual')}: ${String(opening.evidence_description || '')} (belum diverifikasi piksel)`;
+                                    const candidatePoint = `titik kandidat (${Number(opening.x).toFixed(2)}%, ${Number(opening.y).toFixed(2)}%)`;
+                                    const hasEvidencePoint = opening.evidence_x != null && opening.evidence_y != null
+                                        && Number.isFinite(Number(opening.evidence_x)) && Number.isFinite(Number(opening.evidence_y));
+                                    const evidencePoint = hasEvidencePoint
+                                        ? `titik bukti (${Number(opening.evidence_x).toFixed(2)}%, ${Number(opening.evidence_y).toFixed(2)}%)`
+                                        : 'titik bukti tidak diberikan';
+                                    const evidenceDelta = hasEvidencePoint
+                                        ? `; jarak titik bukti ${Math.hypot(Number(opening.evidence_x) - Number(opening.x), Number(opening.evidence_y) - Number(opening.y)).toFixed(2)}%`
+                                        : '';
+                                    const evidenceStatus = String(opening.visual_evidence_status || 'missing_or_generic');
+                                    evidence.textContent = `Klaim bukti provider [${evidenceStatus}] ${String(opening.evidence_type || 'visual')}: ${String(opening.evidence_description || 'Tidak ada deskripsi bentuk fisik')}. ${candidatePoint}; ${evidencePoint}${evidenceDelta}. Belum diverifikasi piksel.`;
                                     item.appendChild(evidence);
                                 }
                                 if (opening.review_required === true) {
@@ -3339,6 +3473,9 @@
                                     }
                                     if (reviewFlags.includes('room_floor_unknown_review_required')) {
                                         reviewDetails.push('Lantai room belum tercatat; periksa sebelum menerapkan.');
+                                    }
+                                    if (reviewFlags.includes('pixel_verification_unavailable')) {
+                                        reviewDetails.push('Bukti dari AI belum diverifikasi piksel; pastikan tanda fisiknya benar-benar pintu atau bukaan, bukan panah/teks/garis lain.');
                                     }
                                     if (reviewFlags.some(flag => flag.startsWith('visual_evidence_'))) {
                                         reviewDetails.push('Bukti visual provider tidak cukup spesifik atau titik buktinya tidak berimpit dengan kandidat.');
@@ -3361,10 +3498,14 @@
                         aiOpeningResultArea?.classList.remove('hidden');
                         if (aiDetectedOpenings.length > 0 && aiOpeningBatchId) {
                             aiOpeningApplyButton?.classList.remove('hidden');
-                            const needsCoverageReview = result.coverage?.provider_scan_complete !== true
-                                || result.coverage?.suspiciously_sparse === true;
-                            const unverified = Number(result.diagnostics?.unverified_candidates || 0);
-                            aiOpeningApplyButton.textContent = `✓ Terapkan ${aiDetectedOpenings.length} Opening${unverified > 0 ? ` (${unverified} perlu cek bukti)` : ''}${needsCoverageReview ? ' (periksa cakupan)' : ''}`;
+                            aiOpeningReviewConfirmation?.classList.remove('hidden');
+                            if (aiOpeningReviewAck) aiOpeningReviewAck.checked = false;
+                            if (aiOpeningApplyButton) {
+                                aiOpeningApplyButton.disabled = true;
+                                aiOpeningApplyButton.textContent = `✓ Periksa ${aiDetectedOpenings.length} Opening sebelum diterapkan`;
+                                aiOpeningApplyButton.classList.remove('bg-green-600', 'hover:bg-green-700');
+                                aiOpeningApplyButton.classList.add('bg-gray-400', 'cursor-not-allowed');
+                            }
                         }
                     } catch (error) {
                         console.error('AI OPENING ANALYSIS ERROR:', error);
@@ -3379,13 +3520,49 @@
                 });
             }
 
+            if (aiOpeningReviewAck) {
+                aiOpeningReviewAck.addEventListener('change', function () {
+                    const acknowledged = aiOpeningReviewAck.checked;
+                    if (aiOpeningApplyButton) {
+                        aiOpeningApplyButton.disabled = !acknowledged;
+                        aiOpeningApplyButton.textContent = acknowledged
+                            ? `✓ Terapkan ${aiDetectedOpenings.length} Opening yang sudah diperiksa`
+                            : `✓ Periksa ${aiDetectedOpenings.length} Opening sebelum diterapkan`;
+                        aiOpeningApplyButton.classList.toggle('bg-green-600', acknowledged);
+                        aiOpeningApplyButton.classList.toggle('hover:bg-green-700', acknowledged);
+                        aiOpeningApplyButton.classList.toggle('bg-gray-400', !acknowledged);
+                        aiOpeningApplyButton.classList.toggle('cursor-not-allowed', !acknowledged);
+                    }
+                });
+            }
+
             if (aiOpeningApplyButton) {
                 aiOpeningApplyButton.addEventListener('click', async function () {
                     const csrfToken = aiAnalyzeForm?.querySelector('input[name="_token"]')?.value;
-                    if (!csrfToken || !aiOpeningBatchId || aiDetectedOpenings.length === 0) return;
+                    if (!csrfToken || !aiOpeningBatchId || aiDetectedOpenings.length === 0) {
+                        if (aiOpeningApplyStatus) {
+                            aiOpeningApplyStatus.className = 'mt-3 text-sm font-semibold text-red-700';
+                            aiOpeningApplyStatus.textContent = !csrfToken
+                                ? 'CSRF token tidak ditemukan. Muat ulang halaman sebelum mencoba lagi.'
+                                : 'Batch Opening tidak valid. Jalankan analisis ulang sebelum menerapkan.';
+                        }
+                        return;
+                    }
+                    if (!aiOpeningReviewAck?.checked) {
+                        if (aiOpeningApplyStatus) {
+                            aiOpeningApplyStatus.className = 'mt-3 text-sm font-semibold text-amber-700';
+                            aiOpeningApplyStatus.textContent = 'Periksa kandidat pada denah dan centang konfirmasi terlebih dahulu.';
+                        }
+                        return;
+                    }
 
                     aiOpeningApplyButton.disabled = true;
                     aiOpeningApplyButton.textContent = `⏳ Menyimpan ${aiDetectedOpenings.length} Opening...`;
+                    if (aiOpeningApplyStatus) {
+                        aiOpeningApplyStatus.className = 'mt-3 text-sm text-gray-600';
+                        aiOpeningApplyStatus.textContent = 'Menyimpan hasil Opening...';
+                    }
+
                     try {
                         const response = await fetch('{{ route('admin.maps.ai.openings.apply', $map) }}', {
                             method: 'POST',
@@ -3394,22 +3571,34 @@
                                 'Content-Type': 'application/json',
                                 'X-CSRF-TOKEN': csrfToken,
                             },
-                            body: JSON.stringify({ batch_id: aiOpeningBatchId, openings: aiDetectedOpenings }),
+                            body: JSON.stringify({
+                                batch_id: aiOpeningBatchId,
+                                review_confirmed: true,
+                                openings: aiDetectedOpenings,
+                            }),
                         });
                         const result = await response.json();
                         if (!response.ok || !result.success) {
                             throw new Error(result.message || `Gagal menerapkan opening. HTTP ${response.status}`);
                         }
-                        alert(result.message || 'Opening AI berhasil diterapkan.');
-                        window.location.reload();
+
+                        if (aiOpeningApplyStatus) {
+                            aiOpeningApplyStatus.className = 'mt-3 text-sm font-semibold text-green-700';
+                            aiOpeningApplyStatus.textContent = `${result.message || 'Opening berhasil diterapkan.'} Memperbarui tampilan denah...`;
+                        }
+                        window.setTimeout(() => {
+                            const target = new URL(window.location.href);
+                            target.searchParams.set('_opening_updated', String(Date.now()));
+                            window.location.replace(target.toString());
+                        }, 650);
                     } catch (error) {
                         console.error('AI OPENING APPLY ERROR:', error);
-                        if (aiOpeningError) {
-                            aiOpeningError.textContent = error.message || 'Gagal menerapkan opening.';
-                            aiOpeningError.classList.remove('hidden');
+                        if (aiOpeningApplyStatus) {
+                            aiOpeningApplyStatus.className = 'mt-3 text-sm font-semibold text-red-700';
+                            aiOpeningApplyStatus.textContent = error.message || 'Gagal menerapkan opening.';
                         }
-                        aiOpeningApplyButton.disabled = false;
-                        aiOpeningApplyButton.textContent = `✓ Terapkan ${aiDetectedOpenings.length} Opening`;
+                        aiOpeningApplyButton.disabled = !aiOpeningReviewAck?.checked;
+                        aiOpeningApplyButton.textContent = `✓ Terapkan ${aiDetectedOpenings.length} Opening yang sudah diperiksa`;
                     }
                 });
             }
@@ -3450,13 +3639,11 @@
 
 
                         if (!csrfToken) {
-
-                            alert(
-                                'CSRF token tidak ditemukan.'
-                            );
-
+                            if (aiWallError) {
+                                aiWallError.textContent = 'CSRF token tidak ditemukan.';
+                                aiWallError.classList.remove('hidden');
+                            }
                             return;
-
                         }
 
 
@@ -3465,7 +3652,10 @@
 
                         aiWallApplyButton.textContent =
                             `⏳ Menyimpan ${aiWalls.length} Wall...`;
-
+                        if (aiWallApplyStatus) {
+                            aiWallApplyStatus.className = 'mt-3 text-sm text-gray-600';
+                            aiWallApplyStatus.textContent = 'Menyimpan hasil Wall...';
+                        }
 
                         try {
 
@@ -3526,13 +3716,16 @@
                             |--------------------------------------------------------------------------
                             */
 
-                            alert(
-                                result.message ||
-                                'Wall berhasil disimpan.'
-                            );
+                            if (aiWallApplyStatus) {
+                                aiWallApplyStatus.className = 'mt-3 text-sm font-semibold text-green-700';
+                                aiWallApplyStatus.textContent = `${result.message || 'Wall berhasil disimpan.'} Memperbarui tampilan denah...`;
+                            }
 
-
-                            window.location.reload();
+                            window.setTimeout(() => {
+                                const target = new URL(window.location.href);
+                                target.searchParams.set('_wall_updated', String(Date.now()));
+                                window.location.replace(target.toString());
+                            }, 650);
 
 
                         } catch (error) {
@@ -3543,17 +3736,13 @@
                             );
 
 
-                            alert(
-                                error.message ||
-                                'Gagal menyimpan wall.'
-                            );
+                            if (aiWallApplyStatus) {
+                                aiWallApplyStatus.className = 'mt-3 text-sm font-semibold text-red-700';
+                                aiWallApplyStatus.textContent = error.message || 'Gagal menyimpan wall.';
+                            }
 
-
-                            aiWallApplyButton.disabled =
-                                false;
-
-                            aiWallApplyButton.textContent =
-                                `✓ Terapkan ${aiWalls.length} Wall Bersih`;
+                            aiWallApplyButton.disabled = false;
+                            aiWallApplyButton.textContent = `✓ Terapkan ${aiWalls.length} Wall (baseline + tambahan terpilih)`;
 
                         }
 
@@ -5529,10 +5718,25 @@
 
 
                                 <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div class="md:col-span-2">
+                                    <div class="md:col-span-2" data-room-facility-field>
                                         <label class="block text-sm font-medium text-gray-700 mb-1">Fasilitas Ruangan</label>
-                                        <textarea name="facilities_text" rows="2" placeholder="Contoh: Proyektor, AC, Wi-Fi" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500">{{ implode(', ', $room->facilities ?? []) }}</textarea>
-                                        <p class="mt-1 text-xs text-gray-500">Pisahkan fasilitas dengan koma atau baris baru.</p>
+                                        <details class="room-facility-picker rounded-lg border border-gray-200 bg-white" data-room-facility-picker open>
+                                            <summary class="room-facility-summary cursor-pointer select-none px-3 py-2.5 text-sm font-semibold text-gray-700">Pilih fasilitas</summary>
+                                            <div class="room-facility-options flex max-h-52 flex-wrap gap-2 overflow-y-auto border-t border-gray-100 p-3">
+                                                @foreach (array_values(array_unique(array_merge($facilityOptions, $room->facilities ?? []))) as $facilityOption)
+                                                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 hover:border-blue-300 hover:bg-blue-50">
+                                                        <input type="checkbox" name="facility_options[]" value="{{ $facilityOption }}" @checked(in_array($facilityOption, $room->facilities ?? [], true)) class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                                                        <span>{{ $facilityOption }}</span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                            <div class="flex flex-col gap-2 border-t border-gray-100 p-3 sm:flex-row">
+                                                <input type="text" maxlength="80" class="room-facility-custom-input min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:ring-blue-500" placeholder="Tambah fasilitas yang belum ada di pilihan">
+                                                <button type="button" class="room-facility-add-button rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">+ Tambah fasilitas</button>
+                                            </div>
+                                        </details>
+                                        <textarea name="facilities_text" rows="2" placeholder="Contoh: Proyektor, AC, Wi-Fi" class="room-facilities-value sr-only" aria-hidden="true">{{ implode(', ', $room->facilities ?? []) }}</textarea>
+                                        <p class="mt-1 text-xs text-gray-500">Centang fasilitas yang benar-benar tersedia. Tambahkan sendiri fasilitas yang belum ada di daftar.</p>
                                     </div>
                                     <div class="md:col-span-2">
                                         <label class="block text-sm font-medium text-gray-700 mb-1">Foto Ruangan / Fasilitas</label>
@@ -5785,6 +5989,392 @@
                     renderRooms();
                 });
             </script>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const analyzeButton = document.getElementById('ai-room-info-analyze-button');
+                    const applyButton = document.getElementById('ai-room-info-apply-button');
+                    const resultArea = document.getElementById('ai-room-info-result-area');
+                    const resultMessage = document.getElementById('ai-room-info-result-message');
+                    const errorBox = document.getElementById('ai-room-info-error');
+                    const list = document.getElementById('ai-room-info-suggestion-list');
+                    const status = document.getElementById('ai-room-info-apply-status');
+                    const overwrite = document.getElementById('ai-room-info-overwrite');
+                    const csrf = document.querySelector('#ai-analyze-form input[name="_token"]')?.value;
+                    const analyzeUrl = @json(route('admin.maps.ai.room-info.analyze', $map));
+                    const applyUrl = @json(route('admin.maps.ai.room-info.apply', $map));
+                    const restoreStateKey = @json('ai-room-info-apply-state-' . $map->id);
+                    let suggestions = [];
+                    const defaultFacilityOptions = [
+                        'AC', 'Kipas Angin', 'Wi-Fi', 'Komputer', 'Laptop', 'Printer',
+                        'Proyektor', 'Layar Proyektor', 'Papan Tulis', 'Meja', 'Kursi',
+                        'Lemari', 'Rak Buku', 'Rak Barang', 'Etalase', 'Speaker', 'Mikrofon', 'TV/Monitor',
+                        'Meja Praktikum', 'Peralatan Laboratorium', 'Wastafel', 'Toilet',
+                        'Tempat Tidur Periksa', 'Lemari Obat', 'Kotak P3K', 'CCTV',
+                        'Tempat Sampah', 'Peralatan Olahraga', 'Ring Basket', 'Tiang Bendera',
+                        'Pengeras Suara', 'Marka Parkir', 'Rambu Parkir',
+                    ];
+                    const customFacilityStorageKey = 'digital-school-map-room-facility-options-v1';
+                    let customFacilityOptions = [];
+                    try {
+                        const savedOptions = JSON.parse(localStorage.getItem(customFacilityStorageKey) || '[]');
+                        if (Array.isArray(savedOptions)) {
+                            customFacilityOptions = savedOptions
+                                .filter(value => typeof value === 'string' && value.trim() !== '')
+                                .map(value => value.trim().slice(0, 80));
+                        }
+                    } catch (storageError) {
+                        console.warn('Daftar fasilitas tambahan tidak dapat dibaca:', storageError);
+                    }
+
+                    const uniqueFacilities = values => {
+                        const seen = new Set();
+                        return (Array.isArray(values) ? values : [])
+                            .filter(value => typeof value === 'string' && value.trim() !== '')
+                            .map(value => value.trim().slice(0, 80))
+                            .filter(value => {
+                                const key = value.toLocaleLowerCase('id-ID');
+                                if (seen.has(key)) return false;
+                                seen.add(key);
+                                return true;
+                            });
+                    };
+
+                    const getFacilityOptions = () => uniqueFacilities([
+                        ...defaultFacilityOptions,
+                        ...customFacilityOptions,
+                    ]);
+
+                    function getSelectedFacilities(card) {
+                        return Array.from(card.querySelectorAll('.ai-room-info-facility-option:checked'))
+                            .map(input => input.value);
+                    }
+
+                    function renderFacilityPicker(card, selectedValues = []) {
+                        const optionWrap = card.querySelector('.ai-room-info-facility-options');
+                        const summary = card.querySelector('.ai-room-info-facility-summary');
+                        if (!optionWrap || !summary) return;
+
+                        const selected = new Set(uniqueFacilities(selectedValues).map(value => value.toLocaleLowerCase('id-ID')));
+                        const options = uniqueFacilities([...getFacilityOptions(), ...selectedValues]);
+                        optionWrap.replaceChildren();
+
+                        options.forEach(option => {
+                            const label = document.createElement('label');
+                            label.className = 'inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 hover:border-indigo-300 hover:bg-indigo-50 cursor-pointer';
+                            const checkbox = document.createElement('input');
+                            checkbox.type = 'checkbox';
+                            checkbox.value = option;
+                            checkbox.checked = selected.has(option.toLocaleLowerCase('id-ID'));
+                            checkbox.className = 'ai-room-info-facility-option rounded border-gray-300 text-indigo-600 focus:ring-indigo-500';
+                            checkbox.addEventListener('change', () => {
+                                summary.textContent = `Pilih fasilitas (${getSelectedFacilities(card).length} dipilih)`;
+                            });
+                            const text = document.createElement('span');
+                            text.textContent = option;
+                            label.append(checkbox, text);
+                            optionWrap.append(label);
+                        });
+
+                        summary.textContent = `Pilih fasilitas (${selected.size} dipilih)`;
+                    }
+
+                    function addFacilityOption(value, currentCard) {
+                        const facility = String(value || '').trim().slice(0, 80);
+                        if (!facility) return false;
+
+                        const existing = getFacilityOptions().find(option => option.toLocaleLowerCase('id-ID') === facility.toLocaleLowerCase('id-ID'));
+                        const canonical = existing || facility;
+                        if (!existing) {
+                            customFacilityOptions = uniqueFacilities([...customFacilityOptions, facility]);
+                            try {
+                                localStorage.setItem(customFacilityStorageKey, JSON.stringify(customFacilityOptions));
+                            } catch (storageError) {
+                                console.warn('Fasilitas tambahan hanya tersimpan untuk sesi ini:', storageError);
+                            }
+                        }
+
+                        list.querySelectorAll('[data-suggestion-index]').forEach(card => {
+                            const selected = getSelectedFacilities(card);
+                            if (card === currentCard) selected.push(canonical);
+                            renderFacilityPicker(card, selected);
+                        });
+                        return true;
+                    }
+
+                    // Apply menyimpan ke database lalu memuat ulang view agar kartu Room,
+                    // form edit, teks denah, dan data pencarian menampilkan nilai terbaru.
+                    // Pencarian dan posisi scroll dipulihkan setelah reload.
+                    try {
+                        const savedState = sessionStorage.getItem(restoreStateKey);
+                        if (savedState) {
+                            sessionStorage.removeItem(restoreStateKey);
+                            const state = JSON.parse(savedState);
+                            const globalStatus = document.getElementById('ai-room-info-global-status');
+                            if (globalStatus && typeof state.successMessage === 'string' && state.successMessage.trim() !== '') {
+                                globalStatus.textContent = state.successMessage;
+                                globalStatus.classList.remove('hidden');
+                            }
+                            const roomSearch = document.getElementById('room-search');
+                            if (roomSearch && typeof state.search === 'string') {
+                                roomSearch.value = state.search;
+                                roomSearch.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
+                            const savedScroll = Number(state.scrollY);
+                            if (Number.isFinite(savedScroll) && savedScroll >= 0) {
+                                window.setTimeout(() => window.scrollTo({ top: savedScroll, behavior: 'auto' }), 120);
+                            }
+                        }
+                    } catch (restoreError) {
+                        console.warn('Tidak dapat memulihkan posisi daftar Room:', restoreError);
+                    }
+
+                    // Fallback status berasal dari query URL agar pesan sukses tetap
+                    // terlihat meskipun sessionStorage tidak tersedia/diblokir.
+                    try {
+                        const currentUrl = new URL(window.location.href);
+                        const queryMessage = currentUrl.searchParams.get('_room_info_message');
+                        const globalStatus = document.getElementById('ai-room-info-global-status');
+                        if (globalStatus && queryMessage && globalStatus.classList.contains('hidden')) {
+                            globalStatus.textContent = queryMessage;
+                            globalStatus.classList.remove('hidden');
+                        }
+                        const hadTransientParams = currentUrl.searchParams.has('_room_info_updated')
+                            || currentUrl.searchParams.has('_room_info_message');
+                        currentUrl.searchParams.delete('_room_info_updated');
+                        currentUrl.searchParams.delete('_room_info_message');
+                        if (hadTransientParams) {
+                            window.history.replaceState(window.history.state, '', currentUrl.toString());
+                        }
+                    } catch (urlStateError) {
+                        console.warn('Tidak dapat memulihkan status Apply Room Info dari URL:', urlStateError);
+                    }
+
+                    const makeField = (labelText, value, className, multiline = false, placeholder = '') => {
+                        const wrapper = document.createElement('label');
+                        wrapper.className = 'block min-w-0';
+                        const label = document.createElement('span');
+                        label.className = 'block text-xs font-semibold text-gray-600 mb-1';
+                        label.textContent = labelText;
+                        const field = document.createElement(multiline ? 'textarea' : 'input');
+                        if (!multiline) field.type = 'text';
+                        field.className = `w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500 ${className}`;
+                        field.value = value ?? '';
+                        field.placeholder = placeholder;
+                        if (multiline) field.rows = 3;
+                        wrapper.append(label, field);
+                        return { wrapper, field };
+                    };
+
+                    function renderSuggestions() {
+                        list.replaceChildren();
+                        suggestions.forEach((item, index) => {
+                            const card = document.createElement('section');
+                            card.className = 'rounded-xl border border-gray-200 bg-gray-50 p-4';
+                            card.dataset.suggestionIndex = String(index);
+
+                            const header = document.createElement('div');
+                            header.className = 'flex flex-wrap items-start justify-between gap-3 mb-3';
+                            const title = document.createElement('div');
+                            const name = document.createElement('h4');
+                            name.className = 'font-semibold text-gray-800';
+                            name.textContent = item.name || `Room #${item.room_id}`;
+                            const meta = document.createElement('p');
+                            meta.className = 'text-xs text-gray-500 mt-1';
+                            const confidenceAvailable = item.confidence !== null
+                                && item.confidence !== undefined
+                                && Number.isFinite(Number(item.confidence));
+                            const confidenceText = confidenceAvailable
+                                ? `Keyakinan AI ${Math.round(Number(item.confidence) * 100)}%`
+                                : 'Keyakinan AI tidak tersedia';
+                            meta.textContent = `${item.code || item.current_code || 'Tanpa kode'} · ${item.floor || 'Lantai belum diketahui'} · ${confidenceText}`;
+                            title.append(name, meta);
+                            const selectedLabel = document.createElement('label');
+                            selectedLabel.className = 'inline-flex items-center gap-2 text-xs font-semibold text-indigo-700';
+                            const checkbox = document.createElement('input');
+                            checkbox.type = 'checkbox';
+                            checkbox.className = 'ai-room-info-selected rounded border-gray-300 text-indigo-600 focus:ring-indigo-500';
+                            checkbox.checked = true;
+                            checkbox.dataset.roomId = String(item.room_id);
+                            const checkboxText = document.createElement('span');
+                            checkboxText.textContent = 'Pilih untuk diterapkan';
+                            selectedLabel.append(checkbox, checkboxText);
+                            header.append(title, selectedLabel);
+
+                            const grid = document.createElement('div');
+                            grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-3';
+                            const functionField = makeField('Fungsi ruangan', item.function, 'ai-room-info-function', false, 'Contoh: Kegiatan belajar mengajar');
+                            const codeField = makeField('Kode ruangan (jika terbaca)', item.code ?? item.current_code ?? '', 'ai-room-info-code', false, 'Contoh: R28');
+                            const capacityField = makeField('Kapasitas (kosongkan jika tidak diketahui)', item.capacity ?? '', 'ai-room-info-capacity', false, 'Tidak diketahui');
+                            const descriptionField = makeField('Deskripsi', item.description, 'ai-room-info-description', true, 'Draf deskripsi ruangan');
+                            capacityField.field.inputMode = 'numeric';
+                            grid.append(functionField.wrapper, codeField.wrapper, capacityField.wrapper, descriptionField.wrapper);
+
+                            const facilityDetails = document.createElement('details');
+                            facilityDetails.className = 'mt-3 rounded-lg border border-gray-200 bg-white';
+                            const facilitySummary = document.createElement('summary');
+                            facilitySummary.className = 'ai-room-info-facility-summary cursor-pointer select-none px-3 py-2 text-sm font-semibold text-gray-700';
+                            const facilityOptions = document.createElement('div');
+                            facilityOptions.className = 'ai-room-info-facility-options flex flex-wrap gap-2 px-3 pb-3';
+                            const customFacilityRow = document.createElement('div');
+                            customFacilityRow.className = 'flex flex-col sm:flex-row gap-2 px-3 pb-3';
+                            const customFacilityInput = document.createElement('input');
+                            customFacilityInput.type = 'text';
+                            customFacilityInput.maxLength = 80;
+                            customFacilityInput.placeholder = 'Tambah fasilitas yang belum ada di pilihan';
+                            customFacilityInput.className = 'min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-xs focus:border-indigo-500 focus:ring-indigo-500';
+                            const customFacilityButton = document.createElement('button');
+                            customFacilityButton.type = 'button';
+                            customFacilityButton.className = 'rounded-lg bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100';
+                            customFacilityButton.textContent = '+ Tambah fasilitas';
+                            const addCustomFacility = () => {
+                                const value = customFacilityInput.value.trim();
+                                if (!value) return;
+                                if (addFacilityOption(value, card)) customFacilityInput.value = '';
+                            };
+                            customFacilityButton.addEventListener('click', addCustomFacility);
+                            customFacilityInput.addEventListener('keydown', event => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    addCustomFacility();
+                                }
+                            });
+                            customFacilityRow.append(customFacilityInput, customFacilityButton);
+                            facilityDetails.append(facilitySummary, facilityOptions, customFacilityRow);
+                            const initialFacilities = uniqueFacilities([
+                                ...(Array.isArray(item.current_facilities) ? item.current_facilities : []),
+                                ...(Array.isArray(item.facilities) ? item.facilities : []),
+                            ]);
+
+                            const note = document.createElement('p');
+                            note.className = 'mt-3 text-xs text-amber-700';
+                            note.textContent = item.evidence_notes || 'Tidak ada catatan bukti tambahan dari AI. Tetap periksa kebenaran informasi.';
+                            card.append(header, grid, facilityDetails, note);
+                            renderFacilityPicker(card, initialFacilities);
+                            list.append(card);
+                        });
+                    }
+
+                    analyzeButton?.addEventListener('click', async function () {
+                        if (!csrf) {
+                            errorBox.textContent = 'CSRF token tidak ditemukan.';
+                            errorBox.classList.remove('hidden');
+                            return;
+                        }
+                        analyzeButton.disabled = true;
+                        analyzeButton.textContent = '⏳ Menganalisis informasi...';
+                        errorBox.classList.add('hidden');
+                        status.className = 'text-xs text-gray-500';
+                        status.textContent = '';
+                        try {
+                            const response = await fetch(analyzeUrl, {
+                                method: 'POST',
+                                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                                body: JSON.stringify({}),
+                            });
+                            const result = await response.json();
+                            if (!response.ok || !result.success) throw new Error(result.message || `AI gagal. HTTP ${response.status}`);
+                            suggestions = Array.isArray(result.suggestions) ? result.suggestions : [];
+                            renderSuggestions();
+                            const failedBatches = Array.isArray(result.failed_batches) ? result.failed_batches : [];
+                            const failedBatchCount = failedBatches.length;
+                            const fallbackBatchCount = Array.isArray(result.successful_batches)
+                                ? result.successful_batches.filter(batch => String(batch.provider || '').startsWith('groq')).length
+                                : 0;
+                            const failedDetails = failedBatches
+                                .slice(0, 3)
+                                .map(batch => `Batch ${batch.batch}: ${batch.message || 'gagal diproses'}`)
+                                .join(' | ');
+                            resultMessage.textContent = `${result.suggestion_count || suggestions.length} draf tersedia dari ${result.room_count || suggestions.length} Room. ${fallbackBatchCount ? fallbackBatchCount + ' batch berhasil memakai fallback Groq. ' : ''}${result.missing_count ? result.missing_count + ' Room tidak mendapat saran dan perlu diperiksa manual. ' : ''}${failedBatchCount ? failedBatchCount + ' batch tetap gagal. ' + failedDetails : ''}`;
+                            resultMessage.className = failedBatchCount
+                                ? 'text-sm text-amber-700 mt-1'
+                                : 'text-sm text-gray-500 mt-1';
+                            resultArea.classList.remove('hidden');
+                            applyButton.disabled = suggestions.length === 0;
+                        } catch (error) {
+                            errorBox.textContent = error.message || 'Gagal menganalisis informasi Room.';
+                            errorBox.classList.remove('hidden');
+                        } finally {
+                            analyzeButton.disabled = false;
+                            analyzeButton.textContent = '📝 Analisis Informasi Room';
+                        }
+                    });
+
+                    applyButton?.addEventListener('click', async function () {
+                        if (!csrf) return;
+                        const rooms = [];
+                        list.querySelectorAll('[data-suggestion-index]').forEach(card => {
+                            const checkbox = card.querySelector('.ai-room-info-selected');
+                            if (!checkbox?.checked) return;
+                            const capacityText = card.querySelector('.ai-room-info-capacity')?.value.trim() ?? '';
+                            rooms.push({
+                                room_id: Number(checkbox.dataset.roomId),
+                                code: card.querySelector('.ai-room-info-code')?.value.trim() ?? '',
+                                function: card.querySelector('.ai-room-info-function')?.value ?? '',
+                                description: card.querySelector('.ai-room-info-description')?.value ?? '',
+                                capacity: capacityText === '' ? null : Number(capacityText),
+                                facilities: getSelectedFacilities(card),
+                            });
+                        });
+                        if (!rooms.length) {
+                            status.className = 'text-xs font-medium text-amber-700';
+                            status.textContent = 'Pilih minimal satu Room untuk diterapkan.';
+                            return;
+                        }
+                        if (rooms.some(room => room.capacity !== null && (!Number.isInteger(room.capacity) || room.capacity < 0))) {
+                            status.className = 'text-xs font-medium text-amber-700';
+                            status.textContent = 'Kapasitas harus berupa bilangan bulat positif atau dikosongkan.';
+                            return;
+                        }
+                        status.className = 'text-xs text-gray-500';
+                        status.textContent = 'Sedang menyimpan informasi ke database...';
+                        applyButton.disabled = true;
+                        applyButton.textContent = '⏳ Menerapkan...';
+                        let reloadScheduled = false;
+                        try {
+                            const response = await fetch(applyUrl, {
+                                method: 'POST',
+                                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                                body: JSON.stringify({ overwrite: Boolean(overwrite?.checked), rooms }),
+                            });
+                            const result = await response.json();
+                            if (!response.ok || !result.success) throw new Error(result.message || `Gagal menerapkan. HTTP ${response.status}`);
+                            status.className = 'text-xs font-semibold text-green-700';
+                            status.textContent = `${result.message || 'Informasi Room berhasil diterapkan.'} Memperbarui tampilan daftar...`;
+
+                            try {
+                                sessionStorage.setItem(restoreStateKey, JSON.stringify({
+                                    search: document.getElementById('room-search')?.value ?? '',
+                                    scrollY: window.scrollY,
+                                    successMessage: result.message || `${rooms.length} Room berhasil diperbarui.`,
+                                }));
+                            } catch (storageError) {
+                                console.warn('Tidak dapat menyimpan posisi daftar Room:', storageError);
+                            }
+
+                            // Muat ulang HTML terbaru (cache-buster) agar form, daftar Room,
+                            // dan label denah langsung membaca nilai database yang baru.
+                            // Tombol tetap terkunci sampai navigasi dimulai agar tidak ada
+                            // request Apply ganda ketika halaman sedang diperbarui.
+                            reloadScheduled = true;
+                            window.setTimeout(() => {
+                                const target = new URL(window.location.href);
+                                target.searchParams.set('_room_info_updated', String(Date.now()));
+                                target.searchParams.set('_room_info_message', result.message || `${rooms.length} Room berhasil diperbarui.`);
+                                window.location.replace(target.toString());
+                            }, 350);
+                        } catch (error) {
+                            status.className = 'text-xs font-semibold text-red-700';
+                            status.textContent = error.message || 'Gagal menerapkan informasi Room.';
+                        } finally {
+                            if (!reloadScheduled) {
+                                applyButton.disabled = false;
+                                applyButton.textContent = '✓ Terapkan Informasi Terpilih';
+                            }
+                        }
+                    });
+                });
+            </script>
             </div>
 
         @else
@@ -5808,4 +6398,158 @@
         @endif
 
     </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const facilityStorageKey = 'digital-school-map-room-facility-options-v1';
+        const defaultFacilities = [
+            'AC', 'Kipas Angin', 'Wi-Fi', 'Komputer', 'Laptop', 'Printer',
+            'Proyektor', 'Layar Proyektor', 'Papan Tulis', 'Meja', 'Kursi',
+            'Meja Siswa', 'Kursi Siswa', 'Meja Guru', 'Kursi Guru', 'Lemari',
+            'Rak Buku', 'Rak Barang', 'Etalase', 'Speaker', 'Mikrofon', 'TV/Monitor',
+            'Meja Praktikum', 'Peralatan Laboratorium', 'Mikroskop', 'Wastafel',
+            'Toilet', 'Tempat Tidur Periksa', 'Lemari Obat', 'Kotak P3K',
+            'CCTV', 'Tempat Sampah', 'Peralatan Olahraga', 'Ring Basket',
+            'Tiang Bendera', 'Pengeras Suara', 'Marka Parkir', 'Rambu Parkir',
+            'Jam Dinding', 'Stop Kontak', 'Dispenser', 'Lemari Es', 'Headset',
+            'Papan Pengumuman', 'Rak Sepatu', 'Tempat Cuci Tangan', 'Panggung',
+        ];
+
+        const uniqueValues = values => {
+            const seen = new Set();
+            return values
+                .filter(value => typeof value === 'string' && value.trim() !== '')
+                .map(value => value.trim().slice(0, 80))
+                .filter(value => {
+                    const key = value.toLocaleLowerCase('id-ID');
+                    if (seen.has(key)) return false;
+                    seen.add(key);
+                    return true;
+                });
+        };
+
+        let customFacilities = [];
+        try {
+            const stored = JSON.parse(localStorage.getItem(facilityStorageKey) || '[]');
+            if (Array.isArray(stored)) customFacilities = uniqueValues(stored);
+        } catch (error) {
+            console.warn('Daftar fasilitas tersimpan tidak dapat dibaca:', error);
+        }
+
+        const getOptions = selected => uniqueValues([
+            ...defaultFacilities,
+            ...customFacilities,
+            ...(selected || []),
+        ]);
+
+        const saveCustomFacilities = () => {
+            try {
+                localStorage.setItem(facilityStorageKey, JSON.stringify(customFacilities));
+            } catch (error) {
+                console.warn('Fasilitas tambahan hanya tersimpan untuk sesi ini:', error);
+            }
+        };
+
+        const facilityFields = Array.from(document.querySelectorAll('[data-room-facility-field]'));
+        const existingFacilities = facilityFields.flatMap(field => {
+            const valueField = field.querySelector('.room-facilities-value');
+            return valueField ? uniqueValues((valueField.value || '').split(/[\r\n,;]+/)) : [];
+        });
+        const knownFacilities = new Set(getOptions([]).map(value => value.toLocaleLowerCase('id-ID')));
+        const legacyFacilities = existingFacilities.filter(value => !knownFacilities.has(value.toLocaleLowerCase('id-ID')));
+        if (legacyFacilities.length) {
+            customFacilities = uniqueValues([...customFacilities, ...legacyFacilities]);
+            saveCustomFacilities();
+        }
+
+        facilityFields.forEach(field => {
+            const picker = field.querySelector('[data-room-facility-picker]');
+            const valueField = field.querySelector('.room-facilities-value');
+            const optionWrap = field.querySelector('.room-facility-options');
+            const summary = field.querySelector('.room-facility-summary');
+            const customInput = field.querySelector('.room-facility-custom-input');
+            const addButton = field.querySelector('.room-facility-add-button');
+            if (!picker || !valueField || !optionWrap || !summary || !customInput || !addButton) return;
+
+            const parseSelected = () => uniqueValues((valueField.value || '').split(/[\r\n,;]+/));
+            let selectedValues = parseSelected();
+
+            const syncValue = () => {
+                const checked = Array.from(optionWrap.querySelectorAll('input[type="checkbox"]:checked'))
+                    .map(input => input.value);
+                valueField.value = uniqueValues(checked).join(', ');
+                summary.textContent = `Pilih fasilitas (${checked.length} dipilih)`;
+            };
+
+            const renderOptions = (valuesToSelect = selectedValues) => {
+                const selectedSet = new Set(uniqueValues(valuesToSelect).map(value => value.toLocaleLowerCase('id-ID')));
+                optionWrap.replaceChildren();
+
+                getOptions(valuesToSelect).forEach(option => {
+                    const label = document.createElement('label');
+                    label.className = 'inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 hover:border-blue-300 hover:bg-blue-50';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.name = 'facility_options[]';
+                    checkbox.value = option;
+                    checkbox.checked = selectedSet.has(option.toLocaleLowerCase('id-ID'));
+                    checkbox.className = 'rounded border-gray-300 text-blue-600 focus:ring-blue-500';
+                    checkbox.addEventListener('change', syncValue);
+
+                    const text = document.createElement('span');
+                    text.textContent = option;
+                    label.append(checkbox, text);
+                    optionWrap.append(label);
+                });
+
+                syncValue();
+            };
+
+            const addCustomFacility = () => {
+                const value = customInput.value.trim().slice(0, 80);
+                if (!value) return;
+
+                const existing = getOptions([]).find(option => option.toLocaleLowerCase('id-ID') === value.toLocaleLowerCase('id-ID'));
+                const canonical = existing || value;
+                if (!existing) {
+                    customFacilities = uniqueValues([...customFacilities, value]);
+                    saveCustomFacilities();
+                    window.dispatchEvent(new Event('room-facility-options-updated'));
+                }
+
+                const currentlySelected = Array.from(optionWrap.querySelectorAll('input[type="checkbox"]:checked'))
+                    .map(input => input.value);
+                renderOptions([...currentlySelected, canonical]);
+                customInput.value = '';
+                picker.open = true;
+            };
+
+            // Ketika fasilitas baru ditambahkan dari satu form, semua form Edit
+            // lain yang sudah dirender langsung memperoleh opsi yang sama.
+            window.addEventListener('room-facility-options-updated', () => {
+                const currentlySelected = Array.from(optionWrap.querySelectorAll('input[type="checkbox"]:checked'))
+                    .map(input => input.value);
+                renderOptions(currentlySelected);
+            });
+
+            addButton.addEventListener('click', addCustomFacility);
+            customInput.addEventListener('keydown', event => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    addCustomFacility();
+                }
+            });
+
+            renderOptions(selectedValues);
+            picker.hidden = false;
+            valueField.classList.add('sr-only');
+            valueField.setAttribute('aria-hidden', 'true');
+
+            const form = field.closest('form');
+            form?.addEventListener('submit', syncValue);
+        });
+    });
+</script>
+
 @endsection

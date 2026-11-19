@@ -8,82 +8,150 @@ use App\Models\Opening;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class OpeningController extends Controller
 {
     /**
-     * Replace all manual door/opening geometry for one map.
-     * The editor sends the complete current preview, so sync is deterministic.
+     * Reconcile the editor snapshot without recreating existing rows.
+     * Existing AI/manual metadata and Room/Wall relations are preserved.
      */
     public function sync(Request $request, Map $map): JsonResponse
     {
         $openings = $request->input('openings', []);
-
-        if (!is_array($openings)) {
+        if (!is_array($openings) || count($openings) > 1000) {
             return response()->json([
                 'success' => false,
-                'message' => 'Data door/opening tidak valid.',
+                'message' => 'Data door/opening tidak valid atau terlalu banyak.',
             ], 422);
         }
 
         try {
-            $saved = DB::transaction(function () use ($map, $openings) {
-                $map->openings()->delete();
-                $count = 0;
+            $result = DB::transaction(function () use ($map, $openings): array {
+                $created = 0;
+                $updated = 0;
 
-                foreach ($openings as $opening) {
-                    if (!is_array($opening)) {
+                foreach ($openings as $index => $openingData) {
+                    if (!is_array($openingData)) {
                         continue;
                     }
 
-                    $x1 = $this->clampCoordinate($opening['x1'] ?? null);
-                    $y1 = $this->clampCoordinate($opening['y1'] ?? null);
-                    $x2 = $this->clampCoordinate($opening['x2'] ?? null);
-                    $y2 = $this->clampCoordinate($opening['y2'] ?? null);
-
+                    $x1 = $this->clampCoordinate($openingData['x1'] ?? null);
+                    $y1 = $this->clampCoordinate($openingData['y1'] ?? null);
+                    $x2 = $this->clampCoordinate($openingData['x2'] ?? null);
+                    $y2 = $this->clampCoordinate($openingData['y2'] ?? null);
                     if ($x1 === null || $y1 === null || $x2 === null || $y2 === null) {
                         continue;
                     }
 
-                    $roomId = isset($opening['room_id'])
-                        ? (int) $opening['room_id']
+                    $roomId = array_key_exists('room_id', $openingData) && $openingData['room_id'] !== null
+                        ? (int) $openingData['room_id']
                         : null;
-
-                    if ($roomId && !$map->rooms()->whereKey($roomId)->exists()) {
-                        $roomId = null;
+                    if ($roomId !== null && !$map->rooms()->whereKey($roomId)->exists()) {
+                        throw ValidationException::withMessages([
+                            "openings.{$index}.room_id" => ['Room tidak termasuk dalam denah ini.'],
+                        ]);
                     }
 
-                    Opening::create([
-                        'map_id' => $map->id,
-                        'room_id' => $roomId,
+                    $type = in_array(($openingData['type'] ?? 'door'), ['door', 'opening', 'gate'], true)
+                        ? $openingData['type']
+                        : 'door';
+                    $swing = in_array(($openingData['swing'] ?? null), ['in', 'out', 'both', 'none'], true)
+                        ? $openingData['swing']
+                        : null;
+                    $id = isset($openingData['id']) && is_numeric($openingData['id'])
+                        ? (int) $openingData['id']
+                        : null;
+                    $existingRecord = $id !== null
+                        ? Opening::query()->where('map_id', $map->id)->whereKey($id)->first()
+                        : null;
+                    if ($id !== null && !$existingRecord) {
+                        throw ValidationException::withMessages([
+                            "openings.{$index}.id" => ['Opening tidak ditemukan pada denah ini. Muat ulang halaman.'],
+                        ]);
+                    }
+
+                    $deltaX = abs($x2 - $x1);
+                    $deltaY = abs($y2 - $y1);
+                    if ($existingRecord && $deltaX >= $deltaY) {
+                        $width = max(0.25, $deltaX);
+                        $height = max(0.25, (float) ($existingRecord->height ?? 0.5));
+                    } elseif ($existingRecord) {
+                        $width = max(0.25, (float) ($existingRecord->width ?? 0.5));
+                        $height = max(0.25, $deltaY);
+                    } else {
+                        $width = max(0.25, $deltaX);
+                        $height = max(0.25, $deltaY);
+                    }
+                    $geometry = [
+                        'x' => round(($x1 + $x2) / 2, 4),
+                        'y' => round(($y1 + $y2) / 2, 4),
+                        'width' => round($width, 4),
+                        'height' => round($height, 4),
                         'x1' => $x1,
                         'y1' => $y1,
                         'x2' => $x2,
                         'y2' => $y2,
-                        'type' => in_array(($opening['type'] ?? 'door'), ['door', 'opening'], true)
-                            ? $opening['type']
-                            : 'door',
-                        'swing' => isset($opening['swing']) ? (string) $opening['swing'] : null,
-                        'confidence' => isset($opening['confidence'])
-                            ? max(0, min(1, (float) $opening['confidence']))
-                            : 1,
-                        'reason' => isset($opening['reason'])
-                            ? (string) $opening['reason']
-                            : 'Door/opening ditambahkan manual oleh admin.',
-                    ]);
+                        'type' => $type,
+                        'swing' => $swing,
+                    ];
 
-                    $count++;
+                    if ($id !== null) {
+                        $record = $existingRecord;
+
+                        // Room is only changed when the editor explicitly sends room_id.
+                        if (array_key_exists('room_id', $openingData)) {
+                            $geometry['room_id'] = $roomId;
+                        }
+                        if (isset($openingData['side']) && in_array($openingData['side'], ['top', 'right', 'bottom', 'left', 'custom'], true)) {
+                            $geometry['side'] = $openingData['side'];
+                        }
+                        if (isset($openingData['confidence']) && is_numeric($openingData['confidence'])) {
+                            $geometry['confidence'] = max(0, min(1, (float) $openingData['confidence']));
+                        }
+                        if (isset($openingData['reason']) && is_string($openingData['reason'])) {
+                            $geometry['reason'] = $openingData['reason'];
+                        }
+                        $record->forceFill($geometry)->save();
+                        $updated++;
+                    } else {
+                        if (isset($openingData['side']) && in_array($openingData['side'], ['top', 'right', 'bottom', 'left', 'custom'], true)) {
+                            $geometry['side'] = $openingData['side'];
+                        }
+                        $record = Opening::create(array_merge($geometry, [
+                            'map_id' => $map->id,
+                            'room_id' => $roomId,
+                            'confidence' => isset($openingData['confidence']) && is_numeric($openingData['confidence'])
+                                ? max(0, min(1, (float) $openingData['confidence']))
+                                : 1,
+                            'reason' => is_string($openingData['reason'] ?? null)
+                                ? $openingData['reason']
+                                : 'Door/opening ditambahkan manual oleh admin.',
+                            'ai_batch_id' => null,
+                        ]));
+                        $created++;
+                    }
                 }
 
-                return $count;
-            });
+                // Do not infer deletion from an omitted row: AI preview can be
+                // temporary and may not contain persisted IDs. Explicit deletion
+                // remains available through the map's selected-object delete flow.
+                $deleted = 0;
+                return compact('created', 'updated', 'deleted');
+            }, 3);
 
+            $saved = $result['created'] + $result['updated'];
             return response()->json([
                 'success' => true,
                 'count' => $saved,
-                'message' => $saved . ' door/opening berhasil disimpan.',
+                'created' => $result['created'],
+                'updated' => $result['updated'],
+                'deleted' => $result['deleted'],
+                'message' => "{$saved} door/opening berhasil disimpan. Record yang tidak dikirim tidak dihapus.",
             ]);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             return response()->json([
                 'success' => false,
@@ -100,6 +168,7 @@ class OpeningController extends Controller
         }
 
         $validated = $request->validate([
+            'room_id' => ['sometimes', 'nullable', 'integer'],
             'x1' => ['sometimes', 'numeric', 'between:0,100'],
             'y1' => ['sometimes', 'numeric', 'between:0,100'],
             'x2' => ['sometimes', 'numeric', 'between:0,100'],
@@ -111,17 +180,33 @@ class OpeningController extends Controller
             'design_asset_id' => ['sometimes', 'nullable', 'integer'],
         ]);
 
-        $assetId = $validated['design_asset_id'] ?? null;
-        if ($assetId !== null) {
-            $exists = $map->digitalDesigns()->whereKey($assetId)->where('category', 'door')->exists();
-            if (!$exists) {
-                return response()->json(['success' => false, 'message' => 'Model pintu tidak ditemukan pada galeri denah ini.'], 422);
-            }
+        if (array_key_exists('room_id', $validated) && $validated['room_id'] !== null
+            && !$map->rooms()->whereKey($validated['room_id'])->exists()) {
+            return response()->json(['success' => false, 'message' => 'Room tidak termasuk dalam denah ini.'], 422);
         }
 
-        $values = array_intersect_key($validated, array_flip(['x1','y1','x2','y2','type','side','swing','design','design_asset_id']));
+        $assetId = $validated['design_asset_id'] ?? null;
+        if ($assetId !== null && !$map->digitalDesigns()->whereKey($assetId)->where('category', 'door')->exists()) {
+            return response()->json(['success' => false, 'message' => 'Model pintu tidak ditemukan pada galeri denah ini.'], 422);
+        }
+
+        $values = array_intersect_key($validated, array_flip([
+            'room_id', 'x1', 'y1', 'x2', 'y2', 'type', 'side', 'swing', 'design', 'design_asset_id',
+        ]));
         if (array_key_exists('design_asset_id', $validated) && $assetId !== null && !array_key_exists('design', $values)) {
             $values['design'] = 'standard';
+        }
+
+        $x1 = array_key_exists('x1', $values) ? (float) $values['x1'] : (float) $opening->x1;
+        $y1 = array_key_exists('y1', $values) ? (float) $values['y1'] : (float) $opening->y1;
+        $x2 = array_key_exists('x2', $values) ? (float) $values['x2'] : (float) $opening->x2;
+        $y2 = array_key_exists('y2', $values) ? (float) $values['y2'] : (float) $opening->y2;
+
+        if (isset($values['x1']) || isset($values['y1']) || isset($values['x2']) || isset($values['y2'])) {
+            $values['x'] = round(($x1 + $x2) / 2, 4);
+            $values['y'] = round(($y1 + $y2) / 2, 4);
+            $values['width'] = round(max(0.25, abs($x2 - $x1)), 4);
+            $values['height'] = round(max(0.25, abs($y2 - $y1)), 4);
         }
 
         if ($values) $opening->forceFill($values)->save();

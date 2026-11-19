@@ -11,6 +11,10 @@ class Opening extends Model
         'map_id',
         'room_id',
         'wall_id',
+        'x',
+        'y',
+        'width',
+        'height',
         'x1',
         'y1',
         'x2',
@@ -28,6 +32,10 @@ class Opening extends Model
     protected function casts(): array
     {
         return [
+            'x' => 'float',
+            'y' => 'float',
+            'width' => 'float',
+            'height' => 'float',
             'x1' => 'float',
             'y1' => 'float',
             'x2' => 'float',

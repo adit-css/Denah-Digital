@@ -6,6 +6,7 @@ use App\Ai\Agents\SchoolMapAnalyzer;
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\Room;
+use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -310,6 +311,14 @@ PROMPT,
                             ->first();
 
                         if ($existingRoom) {
+                            // Keep linked Wall/Door/Opening geometry attached when
+                            // an approved AI Room box changes position or size.
+                            app(RoomGeometrySynchronizer::class)->transform($existingRoom, [
+                                'x' => $room['x'],
+                                'y' => $room['y'],
+                                'width' => $room['width'],
+                                'height' => $room['height'],
+                            ]);
 
                             $existingRoom->update([
                                 'name' => $room['name'],
@@ -317,10 +326,6 @@ PROMPT,
                                 'floor' => $room['floor'] ?? null,
                                 'function' => $room['function'] ?? null,
                                 'capacity' => $room['capacity'] ?? null,
-                                'x' => $room['x'],
-                                'y' => $room['y'],
-                                'width' => $room['width'],
-                                'height' => $room['height'],
                             ]);
 
                             $updated[] = $existingRoom;

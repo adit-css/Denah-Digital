@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DoorDesignController;
 use App\Http\Controllers\Admin\DoorDesignUploadController;
 use App\Http\Controllers\Admin\OpeningController;
 use App\Http\Controllers\Admin\AiOpeningController;
+use App\Http\Controllers\Admin\AiRoomInfoController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\Admin\DigitalMapController;
 use App\Http\Controllers\Admin\DigitalMapBackgroundController;
@@ -111,6 +112,13 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::post('/admin/maps/{map}/ai/openings/apply', [AiOpeningController::class, 'apply'])
         ->name('admin.maps.ai.openings.apply');
+
+    // AI Room Information: suggestions are reviewed before they are applied.
+    Route::post('/admin/maps/{map}/ai/room-info/analyze', [AiRoomInfoController::class, 'analyze'])
+        ->name('admin.maps.ai.room-info.analyze');
+
+    Route::post('/admin/maps/{map}/ai/room-info/apply', [AiRoomInfoController::class, 'apply'])
+        ->name('admin.maps.ai.room-info.apply');
 
     // =========================
     // DOOR MANAGEMENT

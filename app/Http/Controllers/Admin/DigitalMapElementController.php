@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\MapElement;
+use App\Models\Room;
+use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DigitalMapElementController extends Controller
 {
@@ -188,7 +191,13 @@ class DigitalMapElementController extends Controller
                 ], 422);
             }
 
-            // Cegah dua geometry untuk satu Room
+            if ((int) $element->room_id !== (int) $room->id) {
+                return response()->json([
+                    'message' => 'Relasi Room pada geometry digital tidak boleh diganti saat mengubah posisi.'
+                ], 422);
+            }
+
+            // Cegah dua geometry untuk satu Room.
             $alreadyExists = MapElement::where('map_id', $map->id)
                 ->where('type', 'room')
                 ->where('room_id', $room->id)
@@ -203,9 +212,30 @@ class DigitalMapElementController extends Controller
 
             $validated['name'] = $room->name;
             $validated['floor'] = $room->floor;
-        }
+            foreach (['x', 'y', 'width', 'height'] as $coordinateKey) {
+                if (!isset($validated[$coordinateKey]) || !is_numeric($validated[$coordinateKey])) {
+                    return response()->json(['message' => 'Koordinat Room digital tidak lengkap.'], 422);
+                }
+            }
 
-        $element->update($validated);
+            $geometry = [
+                'x' => round((float) $validated['x'] / 12, 4),
+                'y' => round((float) $validated['y'] / 7, 4),
+                'width' => round((float) $validated['width'] / 12, 4),
+                'height' => round((float) $validated['height'] / 7, 4),
+            ];
+
+            DB::transaction(function () use ($room, $element, $geometry, $validated): void {
+                app(RoomGeometrySynchronizer::class)->transform($room, $geometry);
+                if (array_key_exists('floor', $validated)) {
+                    $room->forceFill(['floor' => $validated['floor']])->save();
+                }
+                $element->refresh();
+                $element->update($validated);
+            }, 3);
+        } else {
+            $element->update($validated);
+        }
 
         return response()->json([
             'message' => 'Elemen digital berhasil diperbarui.',

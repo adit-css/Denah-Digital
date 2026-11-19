@@ -390,6 +390,7 @@ class AiOpeningAnalyzeTest extends TestCase
 
         $response = $this->postJson(route('admin.maps.ai.openings.apply', $map), [
             'batch_id' => $batchId,
+            'review_confirmed' => true,
             'openings' => [[
                 'room_id' => $roomId,
                 'wall_id' => $wallIds[0],
@@ -1125,13 +1126,14 @@ class AiOpeningAnalyzeTest extends TestCase
             ->assertJsonPath('diagnostics.planned_areas', 6)
             ->assertJsonPath('diagnostics.completed_areas', 6)
             ->assertJsonPath('diagnostics.failed_areas', 0)
-            ->assertJsonPath('diagnostics.unverified_candidates', 0)
+            ->assertJsonPath('diagnostics.unverified_candidates', 3)
             ->assertJsonPath('diagnostics.pixel_verified_candidates', 0)
             ->assertJsonPath('coverage.groq.status', 'complete')
             ->assertJsonPath('openings.0.visual_evidence_status', 'provider_reported_localized')
             ->assertJsonPath('openings.0.review_required', true)
             ->assertJsonPath('openings.0.floor', null)
             ->assertJsonPath('openings.0.review_flags.0', 'room_floor_unknown_review_required');
+        $this->assertContains('pixel_verification_unavailable', $response->json('openings.0.review_flags'));
         $this->assertEqualsWithDelta([20, 45, 75], array_column($response->json('openings'), 'x'), 0.01);
         Http::assertSentCount(6);
     }

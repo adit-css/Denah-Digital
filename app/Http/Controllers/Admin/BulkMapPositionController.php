@@ -8,6 +8,7 @@ use App\Models\Map;
 use App\Models\Opening;
 use App\Models\Room;
 use App\Models\Wall;
+use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,11 @@ class BulkMapPositionController extends Controller
                 'opening' => Opening::class,
                 'door' => Door::class,
             ];
+            $excludedChildren = [
+                'wall' => $items->where('type', 'wall')->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                'opening' => $items->where('type', 'opening')->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                'door' => $items->where('type', 'door')->pluck('id')->map(fn ($id) => (int) $id)->all(),
+            ];
 
             foreach ($items as $item) {
                 $type = $item['type'];
@@ -99,10 +105,15 @@ class BulkMapPositionController extends Controller
                         ]);
                     }
 
-                    $record->forceFill([
+                    $linked = app(RoomGeometrySynchronizer::class)->transform($record, [
                         'x' => round($newX, 4),
                         'y' => round($newY, 4),
-                    ])->save();
+                        'width' => $width,
+                        'height' => $height,
+                    ], $excludedChildren);
+                    $moved['wall'] += $linked['moved']['walls'];
+                    $moved['door'] += $linked['moved']['doors'];
+                    $moved['opening'] += $linked['moved']['openings'];
                 } elseif ($type === 'opening' && !$openingHasEndpoints) {
                     if (!$openingHasCenter) {
                         throw ValidationException::withMessages([
@@ -129,12 +140,17 @@ class BulkMapPositionController extends Controller
                         $this->assertInside($coordinate, ucfirst($type) . ' akan keluar dari denah.');
                     }
 
-                    $record->forceFill([
+                    $values = [
                         'x1' => round($x1, 4),
                         'y1' => round($y1, 4),
                         'x2' => round($x2, 4),
                         'y2' => round($y2, 4),
-                    ])->save();
+                    ];
+                    if ($type === 'opening') {
+                        $values['x'] = round(($x1 + $x2) / 2, 4);
+                        $values['y'] = round(($y1 + $y2) / 2, 4);
+                    }
+                    $record->forceFill($values)->save();
                 }
 
                 $moved[$type]++;

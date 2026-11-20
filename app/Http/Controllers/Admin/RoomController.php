@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\Room;
+use App\Models\MapElement;
+use App\Models\Wall;
 use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -12,24 +14,33 @@ use Illuminate\Support\Facades\DB;
 
 class RoomController extends Controller
 {
+    /** Common facility choices shown in Create/Edit Room forms. */
+    private const FACILITY_OPTIONS = [
+        'AC', 'Kipas Angin', 'Wi-Fi', 'Komputer', 'Proyektor', 'Papan Tulis',
+        'Whiteboard', 'Meja', 'Kursi', 'Lemari', 'Rak Buku', 'Pengeras Suara',
+        'Speaker', 'Televisi', 'Printer', 'Scanner', 'CCTV', 'Lampu',
+        'Stop Kontak', 'Meja Praktikum', 'Mikroskop', 'Peralatan Laboratorium',
+        'Ring Basket', 'Tiang Bendera', 'Panggung', 'Tempat Sampah',
+        'Etalase Makanan', 'Meja Kasir', 'Rak Penyimpanan',
+    ];
+
     public function index(Map $map)
     {
         $rooms = $map->rooms()->latest()->get();
 
         // Semua room tetap dikirim untuk kotak biru di map.
         $mapRooms = $rooms;
-        $facilityOptions = [
-            'AC', 'Kipas Angin', 'Wi-Fi', 'Komputer', 'Laptop', 'Printer',
-            'Proyektor', 'Layar Proyektor', 'Papan Tulis', 'Meja', 'Kursi',
-            'Meja Siswa', 'Kursi Siswa', 'Meja Guru', 'Kursi Guru', 'Lemari',
-            'Rak Buku', 'Rak Barang', 'Etalase', 'Speaker', 'Mikrofon', 'TV/Monitor',
-            'Meja Praktikum', 'Peralatan Laboratorium', 'Mikroskop', 'Wastafel',
-            'Toilet', 'Tempat Tidur Periksa', 'Lemari Obat', 'Kotak P3K',
-            'CCTV', 'Tempat Sampah', 'Peralatan Olahraga', 'Ring Basket',
-            'Tiang Bendera', 'Pengeras Suara', 'Marka Parkir', 'Rambu Parkir',
-            'Jam Dinding', 'Stop Kontak', 'Dispenser', 'Lemari Es', 'Headset',
-            'Papan Pengumuman', 'Rak Sepatu', 'Tempat Cuci Tangan', 'Panggung',
-        ];
+
+        // Kirim opsi fasilitas ke Blade dan pertahankan fasilitas khusus yang
+        // sudah tersimpan agar tetap bisa dipilih saat mengedit Room.
+        $facilityOptions = collect(self::FACILITY_OPTIONS)
+            ->merge($rooms->flatMap(fn (Room $room) => is_array($room->facilities) ? $room->facilities : []))
+            ->map(fn ($facility) => trim((string) $facility))
+            ->filter()
+            ->unique(fn ($facility) => mb_strtolower($facility))
+            ->sort()
+            ->values()
+            ->all();
 
         return view('admin.rooms.index', compact('map', 'rooms', 'mapRooms', 'facilityOptions'));
     }
@@ -46,8 +57,8 @@ class RoomController extends Controller
             // Posisi boleh kosong ketika pertama dibuat
             'x' => 'nullable|numeric|min:0|max:100',
             'y' => 'nullable|numeric|min:0|max:100',
-            'width' => 'nullable|numeric|min:0.01|max:100',
-            'height' => 'nullable|numeric|min:0.01|max:100',
+            'width' => 'nullable|numeric|min:0|max:100',
+            'height' => 'nullable|numeric|min:0|max:100',
 
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
@@ -56,10 +67,11 @@ class RoomController extends Controller
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
-        $validated['facilities'] = $this->normalizeFacilities(
-            $validated['facilities_text'] ?? '',
+        $submittedFacilities = array_merge(
+            preg_split('/[\r\n,;]+/', (string) ($validated['facilities_text'] ?? '')) ?: [],
             $validated['facility_options'] ?? []
         );
+        $validated['facilities'] = $this->normalizeFacilities(implode("\n", $submittedFacilities));
         unset($validated['facilities_text'], $validated['facility_options']);
 
         if ($request->hasFile('photo')) {
@@ -96,8 +108,8 @@ class RoomController extends Controller
 
             'x' => 'required|numeric|min:0|max:100',
             'y' => 'required|numeric|min:0|max:100',
-            'width' => 'required|numeric|min:0.01|max:100',
-            'height' => 'required|numeric|min:0.01|max:100',
+            'width' => 'required|numeric|min:0|max:100',
+            'height' => 'required|numeric|min:0|max:100',
 
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
@@ -110,10 +122,11 @@ class RoomController extends Controller
         $oldPhotoPath = $room->photo_path;
 
         if ($request->has('facilities_text') || $request->has('facility_options')) {
-            $validated['facilities'] = $this->normalizeFacilities(
-                $validated['facilities_text'] ?? '',
+            $submittedFacilities = array_merge(
+                preg_split('/[\r\n,;]+/', (string) ($validated['facilities_text'] ?? '')) ?: [],
                 $validated['facility_options'] ?? []
             );
+            $validated['facilities'] = $this->normalizeFacilities(implode("\n", $submittedFacilities));
         }
         unset($validated['facilities_text'], $validated['facility_options'], $validated['remove_photo']);
 
@@ -124,26 +137,148 @@ class RoomController extends Controller
         }
         unset($validated['photo']);
 
-        $newGeometry = [
-            'x' => $validated['x'],
-            'y' => $validated['y'],
-            'width' => $validated['width'],
-            'height' => $validated['height'],
-        ];
-        unset($validated['x'], $validated['y'], $validated['width'], $validated['height']);
+        // Posisi Room pada halaman Rooms menjadi sumber perubahan utama.
+        // Transformasi Wall/area/fasilitas dilakukan SEBELUM nilai Room ditimpa,
+        // agar koordinat lama masih tersedia sebagai dasar perhitungan.
+        $syncResult = DB::transaction(function () use ($map, $room, &$validated): array {
+            $lockedRoom = Room::query()
+                ->where('map_id', $map->id)
+                ->whereKey($room->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        DB::transaction(function () use ($room, $newGeometry, $validated): void {
-            app(RoomGeometrySynchronizer::class)->transform($room, $newGeometry);
-            $room->fill($validated)->save();
+            if (!isset($validated['floor']) || trim((string) $validated['floor']) === '') {
+                $validated['floor'] = $lockedRoom->floor ?: 'Lantai 1';
+            }
+
+            $geometry = [
+                'x' => (float) $validated['x'],
+                'y' => (float) $validated['y'],
+                'width' => (float) $validated['width'],
+                'height' => (float) $validated['height'],
+            ];
+
+            $roomSync = app(RoomGeometrySynchronizer::class)->transform(
+                $lockedRoom,
+                $geometry,
+                $validated['floor']
+            );
+
+            // Synchronizer sudah mengubah geometri/floor. Simpan juga informasi
+            // Room (nama, kode, fasilitas, foto, deskripsi) dalam transaksi sama.
+            $lockedRoom->fill($validated)->save();
+            $freshRoom = $lockedRoom->fresh();
+
+            $roomElement = $map->mapElements()
+                ->where('type', 'room')
+                ->where('room_id', $freshRoom->id)
+                ->first();
+
+            // AI Wall disimpan di tabel walls, terpisah dari map_elements.
+            // Kirim kembali titik final agar preview pada halaman Rooms dapat
+            // mengoreksi koordinat lokal tanpa memuat ulang halaman.
+            $syncedAiWalls = Wall::query()
+                ->where('map_id', $map->id)
+                ->where('room_id', $freshRoom->id)
+                ->orderBy('id')
+                ->get(['id', 'room_id', 'ai_batch_id', 'x1', 'y1', 'x2', 'y2', 'type', 'side', 'confidence', 'reason'])
+                ->map(fn (Wall $wall) => [
+                    'id' => (int) $wall->id,
+                    'room_id' => (int) $wall->room_id,
+                    'ai_batch_id' => $wall->ai_batch_id,
+                    'x1' => (float) $wall->x1,
+                    'y1' => (float) $wall->y1,
+                    'x2' => (float) $wall->x2,
+                    'y2' => (float) $wall->y2,
+                    'type' => $wall->type,
+                    'side' => $wall->side,
+                    'confidence' => $wall->confidence === null ? null : (float) $wall->confidence,
+                    'reason' => $wall->reason,
+                ])
+                ->values()
+                ->all();
+
+            $syncedElements = $map->mapElements()
+                ->where('room_id', $freshRoom->id)
+                ->where('type', '!=', 'room')
+                ->orderBy('id')
+                ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
+                ->map(fn (MapElement $element) => [
+                    'id' => (int) $element->id,
+                    'room_id' => (int) $element->room_id,
+                    'type' => $element->type,
+                    'x' => $element->x === null ? null : (float) $element->x,
+                    'y' => $element->y === null ? null : (float) $element->y,
+                    'width' => $element->width === null ? null : (float) $element->width,
+                    'height' => $element->height === null ? null : (float) $element->height,
+                    'points' => $element->points,
+                    'floor' => $freshRoom->floor ?: 'Lantai 1',
+                ])
+                ->values()
+                ->all();
+
+            return [
+                'room' => $freshRoom,
+                'room_sync' => $roomSync,
+                'room_element' => $roomElement,
+                'synced_elements' => $syncedElements,
+                'synced_ai_walls' => $syncedAiWalls,
+            ];
         }, 3);
+
+        $room = $syncResult['room'];
 
         if ($oldPhotoPath && $oldPhotoPath !== $room->photo_path) {
             Storage::disk('public')->delete($oldPhotoPath);
         }
 
+        $message = "Ruangan {$room->name} berhasil diperbarui.";
+
+        // Drag dari halaman Rooms menggunakan fetch JSON. Kirim geometri final
+        // supaya tab Digital Map dan Welcome bisa memperbarui SVG saat itu juga.
+        if ($request->expectsJson()) {
+            $roomElement = $syncResult['room_element'];
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'mapId' => (int) $map->id,
+                'room' => [
+                    'id' => (int) $room->id,
+                    'name' => (string) $room->name,
+                    'code' => $room->code,
+                    'floor' => $room->floor ?: 'Lantai 1',
+                    'x' => (float) $room->x,
+                    'y' => (float) $room->y,
+                    'width' => (float) $room->width,
+                    'height' => (float) $room->height,
+                ],
+                'roomElement' => $roomElement ? [
+                    'id' => (int) $roomElement->id,
+                    'room_id' => (int) $roomElement->room_id,
+                    'type' => 'room',
+                    'x' => (float) $roomElement->x,
+                    'y' => (float) $roomElement->y,
+                    'width' => (float) $roomElement->width,
+                    'height' => (float) $roomElement->height,
+                    'floor' => $room->floor ?: 'Lantai 1',
+                ] : null,
+                'roomGeometry' => [
+                    'x' => (float) $room->x,
+                    'y' => (float) $room->y,
+                    'width' => (float) $room->width,
+                    'height' => (float) $room->height,
+                    'floor' => $room->floor ?: 'Lantai 1',
+                ],
+                'roomSync' => $syncResult['room_sync'],
+                'syncedElements' => $syncResult['synced_elements'],
+                'syncedAiWalls' => $syncResult['synced_ai_walls'],
+            ]);
+        }
+
         return redirect()
             ->route('admin.maps.rooms.index', $map)
-            ->with('success', "Ruangan {$room->name} berhasil diperbarui.");
+            ->with('success', $message);
     }
 
     public function destroy(Map $map, Room $room)
@@ -171,16 +306,12 @@ class RoomController extends Controller
 
 
     /** Normalize admin-entered facilities into a unique array. */
-    private function normalizeFacilities(?string $input, array $selectedOptions = []): array
+    private function normalizeFacilities(?string $input): array
     {
-        $fromText = preg_split('/[\r\n,;]+/', (string) $input) ?: [];
-
-        return collect([...$selectedOptions, ...$fromText])
-            ->filter(fn ($facility) => is_string($facility))
+        return collect(preg_split('/[\r\n,;]+/', (string) $input) ?: [])
             ->map(fn ($facility) => trim($facility))
             ->filter()
-            ->map(fn ($facility) => mb_substr($facility, 0, 80))
-            ->unique(fn ($facility) => mb_strtolower($facility, 'UTF-8'))
+            ->unique(fn ($facility) => mb_strtolower($facility))
             ->take(30)
             ->values()
             ->all();

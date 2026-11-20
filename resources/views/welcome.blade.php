@@ -158,7 +158,17 @@
         .visitor-room-shape .digital-label-backplate, .visitor-facility .digital-label-backplate { display:none !important; }
         .visitor-legacy-room rect { fill: transparent !important; fill-opacity: 0 !important; stroke: transparent !important; stroke-width: 0 !important; }
         .visitor-legacy-room text { fill:#334155; font-weight:750; paint-order:stroke fill; stroke:rgba(255,255,255,.78); stroke-width:.55px; stroke-linejoin:round; }
-        .visitor-wall { stroke: var(--map-wall-stroke, #374151); stroke-width: var(--map-wall-width, 3.5); stroke-linecap: round; stroke-linejoin: round; fill: var(--map-wall-fill, #374151); }
+        .visitor-wall {
+            stroke: var(--map-wall-stroke, #374151);
+            stroke-width: var(--map-wall-width, 3.5);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vector-effect: non-scaling-stroke;
+            fill: var(--map-wall-fill, #374151);
+        }
+        .visitor-wall[data-room-id]:not([data-room-id=""]) {
+            filter: drop-shadow(0 0 1px rgba(15, 23, 42, .16));
+        }
         .visitor-area { fill: rgba(34,197,94,.16); stroke: #159957; stroke-width: 2; stroke-dasharray: 8 5; pointer-events: none; }
         .visitor-facility.outdoor > .digital-room-base-rect { fill: #c9f6dc !important; fill-opacity: .9; stroke: #209b61 !important; stroke-width: 2; }
         .visitor-facility.indoor > .digital-room-base-rect { fill: #dbeafe !important; fill-opacity: .96; stroke: #6684b4 !important; stroke-width: 1.8; }
@@ -509,41 +519,43 @@
 
                     @foreach ($elements as $element)
                         @if ($element->type === 'area' && is_array($element->points) && count($element->points) >= 3)
-                            <polygon class="visitor-area" data-floor="{{ $element->floor ?? 'Lantai 1' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" fill="{{ $element->fill ?? 'rgba(34, 197, 94, 0.16)' }}" stroke="{{ $element->stroke ?? '#159957' }}" stroke-width="{{ min((float) ($element->stroke_width ?? 2), 3.5) }}" />
+                            <polygon class="visitor-area" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" data-element-id="{{ $element->id }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" fill="{{ $element->fill ?? 'rgba(34, 197, 94, 0.16)' }}" stroke="{{ $element->stroke ?? '#159957' }}" stroke-width="{{ min((float) ($element->stroke_width ?? 2), 3.5) }}" />
                         @elseif ($element->type === 'room' && $element->room)
-                            <g class="visitor-room-shape" data-room-shape data-room-id="{{ $element->room_id }}" data-floor="{{ $element->room->floor ?? ($element->floor ?? 'Lantai 1') }}" tabindex="0" role="button" aria-label="{{ $element->room->name }}">
+                            <g class="visitor-room-shape" data-room-shape data-room-id="{{ $element->room_id }}" data-element-id="{{ $element->id }}" data-geometry-x="{{ $element->x ?? 0 }}" data-geometry-y="{{ $element->y ?? 0 }}" data-geometry-width="{{ $element->width ?? 100 }}" data-geometry-height="{{ $element->height ?? 60 }}" data-floor="{{ $element->room->floor ?? ($element->floor ?? 'Lantai 1') }}" tabindex="0" role="button" aria-label="{{ $element->room->name }}">
                                 <rect class="digital-room-base-rect" x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" style="fill:#bfdbfe;fill-opacity:.86;stroke:#2563eb;stroke-width:2" />
-                                @php
-                                    $visitorRoomDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id'));
-                                @endphp
-                                @if ($visitorRoomDesignAsset)
-                                    @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorRoomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'visitor-room-' . $element->id])
-                                @else
-                                    @include('admin.digital-map.partials.design-art', [
-                                        'design' => data_get($element->metadata, 'design', 'default'),
-                                        'x' => $element->x ?? 0,
-                                        'y' => $element->y ?? 0,
-                                        'width' => $element->width ?? 100,
-                                        'height' => $element->height ?? 60,
-                                        'rotation' => data_get($element->metadata, 'design_rotation', 0),
-                                        'scale' => data_get($element->metadata, 'design_scale', 1),
-                                        'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
-                                        'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
-                                        'opacity' => data_get($element->metadata, 'design_opacity', 1),
-                                        'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
-                                        'elementId' => 'visitor-room-' . $element->id,
-                                    ])
-                                @endif
-                                <rect x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" fill="none" stroke="#2563eb" stroke-width="2" pointer-events="none" />
+                                <g class="visitor-room-art-layer" data-room-art-layer="1">
+                                    @php
+                                        $visitorRoomDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id'));
+                                    @endphp
+                                    @if ($visitorRoomDesignAsset)
+                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $visitorRoomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'visitor-room-' . $element->id])
+                                    @else
+                                        @include('admin.digital-map.partials.design-art', [
+                                            'design' => data_get($element->metadata, 'design', 'default'),
+                                            'x' => $element->x ?? 0,
+                                            'y' => $element->y ?? 0,
+                                            'width' => $element->width ?? 100,
+                                            'height' => $element->height ?? 60,
+                                            'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                            'scale' => data_get($element->metadata, 'design_scale', 1),
+                                            'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
+                                            'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
+                                            'opacity' => data_get($element->metadata, 'design_opacity', 1),
+                                            'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
+                                            'elementId' => 'visitor-room-' . $element->id,
+                                        ])
+                                    @endif
+                                </g>
+                                <rect class="design-outline" x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" fill="none" stroke="#2563eb" stroke-width="2" pointer-events="none" />
                                 @if ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true))
                                     <text class="digital-map-label" x="{{ ($element->x ?? 0) + (($element->width ?? 100) / 2) }}" y="{{ ($element->y ?? 0) + (($element->height ?? 60) / 2) }}">{{ $element->room->code ?: $element->room->name }}</text>
                                 @endif
                             </g>
                         @elseif ($element->type === 'wall' && is_array($element->points) && count($element->points) >= 2)
                             @if (count($element->points) >= 3)
-                                <polygon class="visitor-wall" data-floor="{{ $element->floor ?? 'Lantai 1' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" style="--map-wall-fill:{{ $element->fill ?? '#374151' }};--map-wall-stroke:{{ $element->stroke ?? '#111827' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
+                                <polygon class="visitor-wall" data-element-id="{{ $element->id }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" style="--map-wall-fill:{{ $element->fill ?? '#374151' }};--map-wall-stroke:{{ $element->stroke ?? '#111827' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
                             @else
-                                <line class="visitor-wall" data-floor="{{ $element->floor ?? 'Lantai 1' }}" x1="{{ $element->points[0][0] }}" y1="{{ $element->points[0][1] }}" x2="{{ $element->points[1][0] }}" y2="{{ $element->points[1][1] }}" style="--map-wall-stroke:{{ $element->stroke ?? '#374151' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
+                                <line class="visitor-wall" data-element-id="{{ $element->id }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" x1="{{ $element->points[0][0] }}" y1="{{ $element->points[0][1] }}" x2="{{ $element->points[1][0] }}" y2="{{ $element->points[1][1] }}" style="--map-wall-stroke:{{ $element->stroke ?? '#374151' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
                             @endif
                         @elseif (in_array($element->type, ['corridor', 'stairs', 'facility', 'label'], true) && $element->x !== null && $element->y !== null)
                             @php
@@ -557,7 +569,7 @@
                                     default => 'visitor-label',
                                 };
                             @endphp
-                            <g class="{{ $visitorElementClass }}" data-floor="{{ $element->floor ?? 'Lantai 1' }}">
+                            <g class="{{ $visitorElementClass }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" data-element-id="{{ $element->id }}" data-geometry-x="{{ $element->x }}" data-geometry-y="{{ $element->y }}" data-geometry-width="{{ $element->width ?? 80 }}" data-geometry-height="{{ $element->height ?? 40 }}">
                                 @if ($element->type !== 'label')
                                     <rect class="{{ $element->type === 'facility' ? 'digital-room-base-rect' : '' }}" x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" />
                                 @endif
@@ -829,10 +841,45 @@
     const zoomLabel = document.getElementById('visitor-zoom-level');
     const captionText = document.getElementById('canvas-caption-text');
     const categoryButtons = [...document.querySelectorAll('[data-category-filter]')];
+    const visitorMapId = Number(@json($map->id));
+    const visitorSyncStateKey = `dsm-visitor-state-${visitorMapId}`;
+    let restoredVisitorState = null;
+    try {
+        const savedState = sessionStorage.getItem(visitorSyncStateKey);
+        if (savedState) {
+            restoredVisitorState = JSON.parse(savedState);
+            sessionStorage.removeItem(visitorSyncStateKey);
+        }
+    } catch (_) {}
+
     let activeRoomId = null;
-    let activeCategory = 'all';
+    let activeCategory = restoredVisitorState?.activeCategory || 'all';
     let spacePressed = false;
     let panState = null;
+
+    // Halaman pengunjung menerima geometri Room dari tab admin tanpa reload.
+    // Storage-event menjadi fallback jika BroadcastChannel tidak tersedia.
+    const processedVisitorRoomSyncIds = new Set();
+    function receiveVisitorRoomGeometry(message) {
+        if (!message || message.type !== 'room-geometry-saved') return;
+        if (Number(message.mapId) !== visitorMapId) return;
+        const syncId = String(message.syncId || '');
+        if (syncId && processedVisitorRoomSyncIds.has(syncId)) return;
+        if (syncId) {
+            processedVisitorRoomSyncIds.add(syncId);
+            if (processedVisitorRoomSyncIds.size > 40) processedVisitorRoomSyncIds.delete(processedVisitorRoomSyncIds.values().next().value);
+        }
+        applyVisitorRoomSync(message);
+    }
+    if ('BroadcastChannel' in window) {
+        const visitorSyncChannel = new BroadcastChannel('dsm-map-room-sync');
+        visitorSyncChannel.addEventListener('message', event => receiveVisitorRoomGeometry(event.data || {}));
+    }
+    window.addEventListener('storage', event => {
+        if (event.key !== 'dsm-map-room-sync-event' || !event.newValue) return;
+        try { receiveVisitorRoomGeometry(JSON.parse(event.newValue)); }
+        catch (error) { console.warn('Pesan sinkronisasi Room pengunjung tidak valid.', error); }
+    });
 
     const byId = (id) => roomItems.find((item) => String(item.dataset.roomId) === String(id));
     const roomShapesById = (id) => roomShapes.filter((shape) => String(shape.dataset.roomId) === String(id));
@@ -979,6 +1026,171 @@
         const text = group.querySelector('text');
         if (rect && text) fitVisitorLabel(text, rect, text.textContent);
     });
+
+    function readVisitorSvgMatrix(node) {
+        const identity = [1, 0, 0, 1, 0, 0];
+        try {
+            const consolidated = node?.transform?.baseVal?.consolidate?.();
+            if (consolidated?.matrix) {
+                const matrix = consolidated.matrix;
+                return [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].map(Number);
+            }
+        } catch (_) {}
+        const match = (node?.getAttribute('transform') || '').match(/matrix\s*\(([^)]+)\)/i);
+        if (!match) return identity;
+        const values = match[1].split(/[\s,]+/).map(Number);
+        return values.length === 6 && values.every(Number.isFinite) ? values : identity;
+    }
+
+    function multiplyVisitorMatrices(left, right) {
+        const [a, b, c, d, e, f] = left;
+        const [g, h, i, j, k, l] = right;
+        return [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
+    }
+
+    function setVisitorSvgMatrix(node, matrix) {
+        if (!node || !Array.isArray(matrix) || matrix.length !== 6) return;
+        node.setAttribute('transform', `matrix(${matrix.map(value => Number(value.toFixed(6))).join(' ')})`);
+    }
+
+    function visitorBoundsMatrix(oldBounds, newBounds) {
+        const values = [oldBounds?.x, oldBounds?.y, oldBounds?.width, oldBounds?.height, newBounds?.x, newBounds?.y, newBounds?.width, newBounds?.height].map(Number);
+        if (!values.every(Number.isFinite) || values[2] <= 0 || values[3] <= 0 || values[6] <= 0 || values[7] <= 0) return null;
+        const sx = values[6] / values[2];
+        const sy = values[7] / values[3];
+        return [sx, 0, 0, sy, values[4] - values[0] * sx, values[5] - values[1] * sy];
+    }
+
+    function writeVisitorPoints(node, points) {
+        if (!node || !Array.isArray(points) || points.length < 2) return;
+        if (node.tagName.toLowerCase() === 'line') {
+            node.setAttribute('x1', points[0][0]);
+            node.setAttribute('y1', points[0][1]);
+            node.setAttribute('x2', points[1][0]);
+            node.setAttribute('y2', points[1][1]);
+        } else if (node.tagName.toLowerCase() === 'polygon') {
+            node.setAttribute('points', points.map(point => `${point[0]},${point[1]}`).join(' '));
+        }
+    }
+
+    function applyVisitorRoomSync(message) {
+        const roomElement = message?.roomElement || null;
+        const roomGeometry = message?.roomGeometry || message?.room || null;
+        const roomId = String(message?.roomId || roomGeometry?.id || roomElement?.room_id || '');
+        if (!roomId || (!roomElement && !roomGeometry)) return;
+
+        const normalizedBounds = roomGeometry && [roomGeometry.x, roomGeometry.y, roomGeometry.width, roomGeometry.height]
+            .every(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+            ? {
+                x: Number(roomGeometry.x) * 12,
+                y: Number(roomGeometry.y) * 7,
+                width: Math.max(Number(roomGeometry.width) * 12, 20),
+                height: Math.max(Number(roomGeometry.height) * 7, 20),
+            }
+            : null;
+        const nextBounds = roomElement && [roomElement.x, roomElement.y, roomElement.width, roomElement.height]
+            .every(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+            ? { x: Number(roomElement.x), y: Number(roomElement.y), width: Number(roomElement.width), height: Number(roomElement.height) }
+            : normalizedBounds;
+        if (!nextBounds) return;
+
+        const roomFloor = String(roomGeometry?.floor || roomElement?.floor || 'Lantai 1');
+        let oldFloor = 'Lantai 1';
+        const shapes = roomShapesById(roomId);
+
+        shapes.forEach(roomShape => {
+            oldFloor = roomShape.dataset.floor || oldFloor;
+            const baseRect = roomShape.querySelector(':scope > .digital-room-base-rect') || roomShape.querySelector(':scope > rect');
+            if (!baseRect) return;
+
+            const oldBounds = {
+                x: roomShape.dataset.geometryX ?? baseRect.getAttribute('x'),
+                y: roomShape.dataset.geometryY ?? baseRect.getAttribute('y'),
+                width: roomShape.dataset.geometryWidth ?? baseRect.getAttribute('width'),
+                height: roomShape.dataset.geometryHeight ?? baseRect.getAttribute('height'),
+            };
+            const delta = visitorBoundsMatrix(oldBounds, nextBounds);
+
+            // Rect dasar dan outline diberi koordinat final. Artwork di dalam
+            // grup memakai matriks yang sama agar desain tidak tertinggal.
+            roomShape.querySelectorAll(':scope > rect').forEach(rect => {
+                rect.setAttribute('x', nextBounds.x);
+                rect.setAttribute('y', nextBounds.y);
+                rect.setAttribute('width', nextBounds.width);
+                rect.setAttribute('height', nextBounds.height);
+            });
+
+            const art = roomShape.querySelector(':scope > .visitor-room-art-layer');
+            if (art && delta) setVisitorSvgMatrix(art, multiplyVisitorMatrices(delta, readVisitorSvgMatrix(art)));
+
+            const label = roomShape.querySelector(':scope > text.digital-map-label');
+            if (label) {
+                label.setAttribute('x', nextBounds.x + nextBounds.width / 2);
+                label.setAttribute('y', nextBounds.y + nextBounds.height / 2);
+                if (baseRect) fitVisitorLabel(label, baseRect, label.dataset.fullLabel || label.textContent);
+            }
+
+            roomShape.dataset.geometryX = String(nextBounds.x);
+            roomShape.dataset.geometryY = String(nextBounds.y);
+            roomShape.dataset.geometryWidth = String(nextBounds.width);
+            roomShape.dataset.geometryHeight = String(nextBounds.height);
+            roomShape.dataset.floor = roomFloor;
+        });
+
+        // Terapkan koordinat final server ke seluruh MapElement milik Room.
+        // Untuk elemen grup, hitung matriks dari bounds lama masing-masing agar
+        // fasilitas/koridor yang punya offset tetap menempel pada tempatnya.
+        const syncedElements = Array.isArray(message.syncedElements) ? message.syncedElements : [];
+        syncedElements.forEach(item => {
+            const nodes = Array.from(svg.querySelectorAll('[data-element-id]'))
+                .filter(node => Number(node.dataset.elementId) === Number(item.id));
+            nodes.forEach(node => {
+                const tag = node.tagName.toLowerCase();
+                if (Array.isArray(item.points) && item.points.length >= 2 && ['line', 'polygon'].includes(tag)) {
+                    writeVisitorPoints(node, item.points);
+                } else if (tag === 'g'
+                    && [item.x, item.y, item.width, item.height].every(value => value !== null && value !== undefined)) {
+                    const elementDelta = visitorBoundsMatrix({
+                        x: node.dataset.geometryX,
+                        y: node.dataset.geometryY,
+                        width: node.dataset.geometryWidth,
+                        height: node.dataset.geometryHeight,
+                    }, item) || (shapes.length ? visitorBoundsMatrix(
+                        {
+                            x: shapes[0].dataset.geometryX,
+                            y: shapes[0].dataset.geometryY,
+                            width: shapes[0].dataset.geometryWidth,
+                            height: shapes[0].dataset.geometryHeight,
+                        }, nextBounds
+                    ) : null);
+                    if (elementDelta) setVisitorSvgMatrix(node, multiplyVisitorMatrices(elementDelta, readVisitorSvgMatrix(node)));
+                    node.dataset.geometryX = String(item.x);
+                    node.dataset.geometryY = String(item.y);
+                    node.dataset.geometryWidth = String(item.width);
+                    node.dataset.geometryHeight = String(item.height);
+                }
+                if (item.room_id !== undefined && item.room_id !== null) node.dataset.roomId = String(item.room_id);
+                if (item.floor) node.dataset.floor = String(item.floor);
+            });
+        });
+
+        const listItem = byId(roomId);
+        if (listItem) {
+            listItem.dataset.roomFloor = roomFloor;
+            const small = listItem.querySelector('.room-item-copy small');
+            if (small) {
+                const label = listItem.dataset.roomCode || listItem.dataset.roomFunction || 'Lokasi sekolah';
+                small.textContent = `${label} · ${roomFloor}`;
+            }
+        }
+
+        if (activeRoomId === roomId && floorSelect.value !== 'all' && floorSelect.value === oldFloor) {
+            floorSelect.value = roomFloor;
+        }
+        applyFilters();
+        if (activeRoomId === roomId && listItem) setDetail(listItem);
+        captionText.textContent = `Denah diperbarui: ${listItem?.dataset.roomName || 'Room'}`;
+    }
 
     function renderViewBox() {
         svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`);
@@ -1443,11 +1655,33 @@
     svg.addEventListener('pointercancel', stopPan);
     svg.addEventListener('contextmenu', (event) => { if (spacePressed) event.preventDefault(); });
 
+    if (restoredVisitorState) {
+        if (restoredVisitorState.floor && [...floorSelect.options].some(option => option.value === restoredVisitorState.floor)) {
+            floorSelect.value = restoredVisitorState.floor;
+        }
+        if (typeof restoredVisitorState.search === 'string') searchInput.value = restoredVisitorState.search;
+        if (restoredVisitorState.viewBox && ['x', 'y', 'width', 'height'].every(key => Number.isFinite(Number(restoredVisitorState.viewBox[key])))) {
+            Object.assign(viewBox, restoredVisitorState.viewBox);
+        }
+        categoryButtons.forEach(button => {
+            const active = (button.dataset.categoryFilter || 'all') === activeCategory;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+
     applyFilters();
     renderViewBox();
 
     const sharedRoomId = new URLSearchParams(window.location.search).get('room');
-    if (sharedRoomId && byId(sharedRoomId)) selectRoom(sharedRoomId, true);
+    if (sharedRoomId && byId(sharedRoomId)) {
+        selectRoom(sharedRoomId, true);
+    } else if (restoredVisitorState?.activeRoomId && byId(restoredVisitorState.activeRoomId)) {
+        selectRoom(restoredVisitorState.activeRoomId, true);
+    }
+    if (restoredVisitorState && Number.isFinite(Number(restoredVisitorState.scrollY))) {
+        requestAnimationFrame(() => window.scrollTo(0, Number(restoredVisitorState.scrollY)));
+    }
 })();
 </script>
 </body>

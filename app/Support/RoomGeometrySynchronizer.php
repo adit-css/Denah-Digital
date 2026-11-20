@@ -7,24 +7,22 @@ use App\Models\MapElement;
 use App\Models\Opening;
 use App\Models\Room;
 use App\Models\Wall;
+use App\Models\Map;
 
 /**
- * Keeps geometry attached to a Room when its stored rectangle moves or resizes.
- * Room/Wall/Door/Opening tables use normalized 0-100 coordinates; MapElement
- * uses the digital SVG canvas (1200 x 700).
+ * Keeps geometry attached to a Room in sync when its bounds or floor change.
+ * Room/AI coordinates use 0-100; MapElement coordinates use a 1200x700 SVG.
  */
 class RoomGeometrySynchronizer
 {
+    private const CANVAS_WIDTH = 1200.0;
+    private const CANVAS_HEIGHT = 700.0;
+
     /**
-     * Transform all geometry linked to a room from its current rectangle to a
-     * new rectangle. Explicitly selected children can be excluded when the
-     * caller is already moving them separately in the same bulk operation.
-     *
-     * @param array{x:float|int,y:float|int,width:float|int,height:float|int} $newGeometry
-     * @param array{wall?:array<int>,door?:array<int>,opening?:array<int>,map_element?:array<int>} $exclude
-     * @return array{moved:array<string,int>,geometry_changed:bool}
+     * @param array{x:int|float,y:int|float,width:int|float,height:int|float} $newGeometry
+     * @return array{ai_walls:int,map_walls:int,map_elements:int,openings:int,doors:int}
      */
-    public function transform(Room $room, array $newGeometry, array $exclude = []): array
+    public function transform(Room $room, array $newGeometry, ?string $newFloor = null): array
     {
         $old = [
             'x' => (float) $room->x,
@@ -32,256 +30,408 @@ class RoomGeometrySynchronizer
             'width' => (float) $room->width,
             'height' => (float) $room->height,
         ];
+
         $new = [
-            'x' => round((float) $newGeometry['x'], 4),
-            'y' => round((float) $newGeometry['y'], 4),
-            'width' => round((float) $newGeometry['width'], 4),
-            'height' => round((float) $newGeometry['height'], 4),
+            'x' => (float) $newGeometry['x'],
+            'y' => (float) $newGeometry['y'],
+            'width' => (float) $newGeometry['width'],
+            'height' => (float) $newGeometry['height'],
         ];
 
-        foreach (['x', 'y', 'width', 'height'] as $key) {
-            if (!is_finite($new[$key])) {
-                throw new \InvalidArgumentException("Geometri Room {$key} tidak valid.");
-            }
-        }
+        $floor = is_string($newFloor) && trim($newFloor) !== ''
+            ? trim($newFloor)
+            : (($room->floor ?: 'Lantai 1'));
 
-        if (
-            $new['x'] < 0 || $new['y'] < 0 ||
-            $new['width'] <= 0 || $new['height'] <= 0 ||
-            $new['x'] + $new['width'] > 100.0001 ||
-            $new['y'] + $new['height'] > 100.0001
-        ) {
-            throw new \InvalidArgumentException('Geometri Room harus berada di dalam denah.');
-        }
+        // Ikatkan elemen visual lama (facility/area/corridor/label) hanya jika
+        // containment atau overlap geometri yang kuat menunjuk satu Room unik.
+        // Elemen ambigu/shared tetap umum agar tidak ikut Room yang salah.
+        $map = Map::query()->findOrFail($room->map_id);
+        app(RoomAuxiliaryElementBinder::class)->bindForMap($map);
 
-        $changed = false;
-        foreach ($old as $key => $value) {
-            if (abs($value - $new[$key]) > 0.00005) {
-                $changed = true;
-                break;
-            }
-        }
+        // Coba ikat Wall Editor lama yang belum memiliki room_id. Resolver hanya
+        // mengikat segmen yang mayoritas berada di satu Room; dinding bersama
+        // yang cocok ke lebih dari satu Room tetap tidak dimiliki siapa pun.
+        $roomsForWallBinding = $map->rooms()->orderBy('id')->get();
+        $wallOwnershipResolver = app(RoomWallOwnershipResolver::class);
+        $map->mapElements()
+            ->where('type', 'wall')
+            ->orderBy('id')
+            ->get()
+            ->each(function (MapElement $wallElement) use ($map, $roomsForWallBinding, $wallOwnershipResolver): void {
+                // Metadata AI lebih akurat daripada geometri untuk dinding
+                // perimeter bersama: room:<id>:<side> menunjuk pemiliknya.
+                $owner = $wallOwnershipResolver->resolveMapElementOwner($wallElement, $map, $roomsForWallBinding);
+                if ($owner && (int) ($wallElement->room_id ?? 0) !== (int) $owner->id) {
+                    $wallElement->forceFill([
+                        'room_id' => $owner->id,
+                        'floor' => $owner->floor ?: 'Lantai 1',
+                    ])->save();
+                } elseif ($owner && (string) $wallElement->floor !== (string) ($owner->floor ?: 'Lantai 1')) {
+                    $wallElement->forceFill(['floor' => $owner->floor ?: 'Lantai 1'])->save();
+                }
+            });
 
-        if (!$changed) {
-            return [
-                'moved' => ['walls' => 0, 'doors' => 0, 'openings' => 0, 'map_elements' => 0],
-                'geometry_changed' => false,
-            ];
-        }
+        $roomElement = $room->mapElements()
+            ->where('map_id', $room->map_id)
+            ->where('type', 'room')
+            ->first();
 
-        // Transform per-axis. A legacy Room with missing/zero size still moves
-        // its linked objects by translation instead of leaving them behind.
-        $canTransformChildren = true;
-        $moved = ['walls' => 0, 'doors' => 0, 'openings' => 0, 'map_elements' => 0];
-        $exclude = array_map(static fn ($ids) => array_fill_keys(array_map('intval', $ids ?? []), true), $exclude);
+        $oldCanvas = $roomElement && $this->hasValidBounds([
+            'x' => $roomElement->x,
+            'y' => $roomElement->y,
+            'width' => $roomElement->width,
+            'height' => $roomElement->height,
+        ])
+            ? [
+                'x' => (float) $roomElement->x,
+                'y' => (float) $roomElement->y,
+                'width' => (float) $roomElement->width,
+                'height' => (float) $roomElement->height,
+            ]
+            : $this->toCanvasBounds($old);
+        $newCanvas = $this->toCanvasBounds($new);
 
-        if ($canTransformChildren) {
-            $walls = Wall::query()
+        $canTransformNormalized = $this->hasValidBounds($old) && $this->hasValidBounds($new);
+        $canTransformCanvas = $this->hasValidBounds($oldCanvas) && $this->hasValidBounds($newCanvas);
+        $aiWallCount = 0;
+        $mapWallCount = 0;
+        $mapElementCount = 0;
+        $openingCount = 0;
+        $doorCount = 0;
+
+        if ($canTransformNormalized) {
+            $scaleX = $new['width'] / $old['width'];
+            $scaleY = $new['height'] / $old['height'];
+
+            $aiWalls = Wall::query()
                 ->where('map_id', $room->map_id)
                 ->where('room_id', $room->id)
-                ->lockForUpdate()
                 ->get();
-            $wallIds = $walls->modelKeys();
 
-            foreach ($walls as $wall) {
-                if (isset($exclude['wall'][(int) $wall->id])) {
-                    continue;
-                }
-
-                [$x1, $y1] = $this->transformPoint((float) $wall->x1, (float) $wall->y1, $old, $new);
-                [$x2, $y2] = $this->transformPoint((float) $wall->x2, (float) $wall->y2, $old, $new);
-                $this->assertNormalizedPoint($x1, $y1, 'Wall');
-                $this->assertNormalizedPoint($x2, $y2, 'Wall');
+            foreach ($aiWalls as $wall) {
                 $wall->forceFill([
-                    'x1' => $x1, 'y1' => $y1,
-                    'x2' => $x2, 'y2' => $y2,
+                    'x1' => $this->mapAxis((float) $wall->x1, $old['x'], $old['width'], $new['x'], $new['width']),
+                    'y1' => $this->mapAxis((float) $wall->y1, $old['y'], $old['height'], $new['y'], $new['height']),
+                    'x2' => $this->mapAxis((float) $wall->x2, $old['x'], $old['width'], $new['x'], $new['width']),
+                    'y2' => $this->mapAxis((float) $wall->y2, $old['y'], $old['height'], $new['y'], $new['height']),
                 ])->save();
-                $moved['walls']++;
+                $aiWallCount++;
             }
 
+            // Door memakai koordinat garis normalized. Lebarnya ikut skala garis.
             $doors = Door::query()
                 ->where('map_id', $room->map_id)
                 ->where('room_id', $room->id)
-                ->lockForUpdate()
                 ->get();
 
             foreach ($doors as $door) {
-                if (isset($exclude['door'][(int) $door->id])) {
-                    continue;
-                }
+                $oldX1 = (float) $door->x1;
+                $oldY1 = (float) $door->y1;
+                $oldX2 = (float) $door->x2;
+                $oldY2 = (float) $door->y2;
+                $newX1 = $this->mapAxis($oldX1, $old['x'], $old['width'], $new['x'], $new['width']);
+                $newY1 = $this->mapAxis($oldY1, $old['y'], $old['height'], $new['y'], $new['height']);
+                $newX2 = $this->mapAxis($oldX2, $old['x'], $old['width'], $new['x'], $new['width']);
+                $newY2 = $this->mapAxis($oldY2, $old['y'], $old['height'], $new['y'], $new['height']);
 
-                [$x1, $y1] = $this->transformPoint((float) $door->x1, (float) $door->y1, $old, $new);
-                [$x2, $y2] = $this->transformPoint((float) $door->x2, (float) $door->y2, $old, $new);
-                $this->assertNormalizedPoint($x1, $y1, 'Door');
-                $this->assertNormalizedPoint($x2, $y2, 'Door');
-                $values = ['x1' => $x1, 'y1' => $y1, 'x2' => $x2, 'y2' => $y2];
+                $doorChanges = [
+                    'x1' => $newX1,
+                    'y1' => $newY1,
+                    'x2' => $newX2,
+                    'y2' => $newY2,
+                ];
                 if ($door->width !== null) {
-                    $oldAxis = in_array($door->side, ['left', 'right'], true) ? $old['height'] : $old['width'];
-                    $newAxis = in_array($door->side, ['left', 'right'], true) ? $new['height'] : $new['width'];
-                    $axisScale = $oldAxis > 0 ? ($newAxis / $oldAxis) : 1.0;
-                    $values['width'] = round((float) $door->width * $axisScale, 4);
-                }
-                $door->forceFill($values)->save();
-                $moved['doors']++;
-            }
-
-            $openingQuery = Opening::query()
-                ->where('map_id', $room->map_id)
-                ->where(function ($query) use ($room, $wallIds): void {
-                    $query->where('room_id', $room->id);
-                    if ($wallIds !== []) {
-                        $query->orWhere(function ($unassigned) use ($wallIds): void {
-                            $unassigned->whereNull('room_id')->whereIn('wall_id', $wallIds);
-                        });
+                    $oldLength = hypot($oldX2 - $oldX1, $oldY2 - $oldY1);
+                    $newLength = hypot($newX2 - $newX1, $newY2 - $newY1);
+                    if ($oldLength > 0.000001) {
+                        $doorChanges['width'] = round((float) $door->width * ($newLength / $oldLength), 4);
                     }
-                })
-                ->lockForUpdate();
-
-            foreach ($openingQuery->get() as $opening) {
-                if (isset($exclude['opening'][(int) $opening->id])) {
-                    continue;
                 }
 
-                $hasEndpoints = is_numeric($opening->x1) && is_numeric($opening->y1)
-                    && is_numeric($opening->x2) && is_numeric($opening->y2);
-                $values = [];
-
-                if ($hasEndpoints) {
-                    [$x1, $y1] = $this->transformPoint((float) $opening->x1, (float) $opening->y1, $old, $new);
-                    [$x2, $y2] = $this->transformPoint((float) $opening->x2, (float) $opening->y2, $old, $new);
-                    $values += ['x1' => $x1, 'y1' => $y1, 'x2' => $x2, 'y2' => $y2];
-                    $this->assertNormalizedPoint($x1, $y1, 'Opening');
-                    $this->assertNormalizedPoint($x2, $y2, 'Opening');
-                    $values['x'] = round(($x1 + $x2) / 2, 4);
-                    $values['y'] = round(($y1 + $y2) / 2, 4);
-                } elseif (is_numeric($opening->x) && is_numeric($opening->y)) {
-                    [$x, $y] = $this->transformPoint((float) $opening->x, (float) $opening->y, $old, $new);
-                    $this->assertNormalizedPoint($x, $y, 'Opening');
-                    $values['x'] = $x;
-                    $values['y'] = $y;
-                }
-
-                if (is_numeric($opening->width)) {
-                    $scale = $old['width'] > 0 ? ($new['width'] / $old['width']) : 1.0;
-                    $values['width'] = round((float) $opening->width * $scale, 4);
-                }
-                if (is_numeric($opening->height)) {
-                    $scale = $old['height'] > 0 ? ($new['height'] / $old['height']) : 1.0;
-                    $values['height'] = round((float) $opening->height * $scale, 4);
-                }
-
-                if ($values !== []) {
-                    $opening->forceFill($values)->save();
-                    $moved['openings']++;
-                }
+                $door->forceFill($doorChanges)->save();
+                $doorCount++;
             }
 
-            // Digital auxiliary elements linked to this Room use 1200x700 SVG coordinates.
-            $oldPx = $this->toCanvasRect($old);
-            $newPx = $this->toCanvasRect($new);
-            $elements = MapElement::query()
+            // Opening punya pusat/ukuran dan endpoint. Sinkronkan keduanya
+            // agar renderer lama dan renderer berbasis garis memakai posisi sama.
+            $openings = Opening::query()
                 ->where('map_id', $room->map_id)
                 ->where('room_id', $room->id)
-                ->where('type', '!=', 'room')
-                ->lockForUpdate()
                 ->get();
 
-            foreach ($elements as $element) {
-                if (isset($exclude['map_element'][(int) $element->id])) {
-                    continue;
+            foreach ($openings as $opening) {
+                $openingChanges = [
+                    'x' => $this->mapAxis((float) $opening->x, $old['x'], $old['width'], $new['x'], $new['width']),
+                    'y' => $this->mapAxis((float) $opening->y, $old['y'], $old['height'], $new['y'], $new['height']),
+                    'width' => (float) $opening->width * $scaleX,
+                    'height' => (float) $opening->height * $scaleY,
+                ];
+
+                $endpointValues = [$opening->x1, $opening->y1, $opening->x2, $opening->y2];
+                if (!in_array(null, $endpointValues, true)
+                    && count(array_filter($endpointValues, 'is_numeric')) === 4) {
+                    $openingChanges += [
+                        'x1' => $this->mapAxis((float) $opening->x1, $old['x'], $old['width'], $new['x'], $new['width']),
+                        'y1' => $this->mapAxis((float) $opening->y1, $old['y'], $old['height'], $new['y'], $new['height']),
+                        'x2' => $this->mapAxis((float) $opening->x2, $old['x'], $old['width'], $new['x'], $new['width']),
+                        'y2' => $this->mapAxis((float) $opening->y2, $old['y'], $old['height'], $new['y'], $new['height']),
+                    ];
                 }
 
-                $values = [];
-                if (is_array($element->points) && $element->points !== []) {
-                    $values['points'] = array_map(function ($point) use ($oldPx, $newPx): array {
-                        if (!is_array($point) || count($point) < 2 || !is_numeric($point[0]) || !is_numeric($point[1])) {
-                            return $point;
-                        }
-                        [$x, $y] = $this->transformPoint((float) $point[0], (float) $point[1], $oldPx, $newPx);
-                        $this->assertCanvasPoint($x, $y);
-                        return [$x, $y];
-                    }, $element->points);
-                }
-
-                if (is_numeric($element->x) && is_numeric($element->y)) {
-                    [$x, $y] = $this->transformPoint((float) $element->x, (float) $element->y, $oldPx, $newPx);
-                    $this->assertCanvasPoint($x, $y);
-                    $values['x'] = $x;
-                    $values['y'] = $y;
-                    if (is_numeric($element->width)) {
-                        $scale = $oldPx['width'] > 0 ? ($newPx['width'] / $oldPx['width']) : 1.0;
-                        $values['width'] = round((float) $element->width * $scale, 4);
-                    }
-                    if (is_numeric($element->height)) {
-                        $scale = $oldPx['height'] > 0 ? ($newPx['height'] / $oldPx['height']) : 1.0;
-                        $values['height'] = round((float) $element->height * $scale, 4);
-                    }
-                }
-
-                if ($values !== []) {
-                    $element->forceFill($values)->save();
-                    $moved['map_elements']++;
-                }
+                $opening->forceFill($openingChanges)->save();
+                $openingCount++;
             }
         }
 
-        $room->forceFill($new)->save();
-
-        // Keep the digital Room rectangle aligned when movement starts in /rooms.
-        $digitalRoom = MapElement::query()
+        // Semua MapElement yang terikat ke Room ikut geometri dan floor Room,
+        // bukan hanya Wall. Ini mencakup area/facility/corridor/stairs/label
+        // yang menjadi desain hijau/visual di digitalmap.index dan welcome.
+        $attachedElements = $room->mapElements()
             ->where('map_id', $room->map_id)
-            ->where('room_id', $room->id)
-            ->where('type', 'room')
-            ->lockForUpdate()
-            ->first();
+            ->where('type', '!=', 'room')
+            ->orderBy('id')
+            ->get();
 
-        if ($digitalRoom) {
-            $digitalRoom->forceFill($this->toCanvasRect($new))->save();
+        foreach ($attachedElements as $attachedElement) {
+            // AI-managed MapElement walls are a mirror of the canonical `walls`
+            // table. Do not independently scale a potentially stale copy here;
+            // they are rebuilt from the transformed Wall coordinates below.
+            if ($this->isManagedWallMirror($attachedElement)) {
+                continue;
+            }
+
+            $changes = ['floor' => $floor];
+
+            if ($canTransformCanvas) {
+                $points = $this->transformPoints($attachedElement->points, $oldCanvas, $newCanvas);
+                if ($points !== null) {
+                    $changes['points'] = $points;
+                } elseif ($this->hasValidBounds([
+                    'x' => $attachedElement->x,
+                    'y' => $attachedElement->y,
+                    'width' => $attachedElement->width,
+                    'height' => $attachedElement->height,
+                ])) {
+                    $changes += [
+                        'x' => $this->mapAxis((float) $attachedElement->x, $oldCanvas['x'], $oldCanvas['width'], $newCanvas['x'], $newCanvas['width']),
+                        'y' => $this->mapAxis((float) $attachedElement->y, $oldCanvas['y'], $oldCanvas['height'], $newCanvas['y'], $newCanvas['height']),
+                        'width' => round((float) $attachedElement->width * ($newCanvas['width'] / $oldCanvas['width']), 4),
+                        'height' => round((float) $attachedElement->height * ($newCanvas['height'] / $oldCanvas['height']), 4),
+                    ];
+                }
+            }
+
+            $attachedElement->forceFill($changes)->save();
+            $mapElementCount++;
+            if ($attachedElement->type === 'wall') {
+                $mapWallCount++;
+            }
         }
 
-        return ['moved' => $moved, 'geometry_changed' => true];
-    }
+        // Simpan posisi/floor utama Room lebih dulu agar relasi yang dibaca ulang konsisten.
+        $room->forceFill($new + ['floor' => $floor])->save();
 
-    private function assertNormalizedPoint(float $x, float $y, string $label): void
-    {
-        if ($x < -0.0001 || $x > 100.0001 || $y < -0.0001 || $y > 100.0001) {
-            throw new \InvalidArgumentException("Perubahan Room membuat geometri {$label} keluar dari batas denah. Geser/perbaiki objek terkait terlebih dahulu.");
+        if ($roomElement) {
+            $roomElement->forceFill($newCanvas + ['floor' => $floor, 'name' => $room->name])->save();
         }
-    }
 
-    private function assertCanvasPoint(float $x, float $y): void
-    {
-        if ($x < -0.01 || $x > 1200.01 || $y < -0.01 || $y > 700.01) {
-            throw new \InvalidArgumentException('Perubahan Room membuat elemen digital terkait keluar dari batas canvas.');
-        }
-    }
+        // Restore exact parity with the Rooms editor: its Wall layer is sourced
+        // from `walls`, so every AI-managed Digital Map line must mirror those
+        // coordinates rather than relying on an independent canvas transform.
+        app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
 
-    /** @return array{0:float,1:float} */
-    private function transformPoint(float $x, float $y, array $old, array $new): array
-    {
-        $oldWidth = (float) ($old['width'] ?? 0);
-        $oldHeight = (float) ($old['height'] ?? 0);
-        $relativeX = $oldWidth > 0 ? (($x - (float) $old['x']) / $oldWidth) : null;
-        $relativeY = $oldHeight > 0 ? (($y - (float) $old['y']) / $oldHeight) : null;
+        $attachedAfterSync = $room->mapElements()
+            ->where('map_id', $room->map_id)
+            ->where('type', '!=', 'room')
+            ->get();
+        $mapElementCount = $attachedAfterSync->count();
+        $mapWallCount = $attachedAfterSync->where('type', 'wall')->count();
 
         return [
-            round($relativeX === null
-                ? (float) $new['x'] + ($x - (float) $old['x'])
-                : (float) $new['x'] + ($relativeX * (float) $new['width']), 4),
-            round($relativeY === null
-                ? (float) $new['y'] + ($y - (float) $old['y'])
-                : (float) $new['y'] + ($relativeY * (float) $new['height']), 4),
+            'ai_walls' => $aiWallCount,
+            'map_walls' => $mapWallCount,
+            'map_elements' => $mapElementCount,
+            'openings' => $openingCount,
+            'doors' => $doorCount,
         ];
     }
 
-    /** Convert the normalized Room rectangle to the digital editor SVG canvas. */
-    private function toCanvasRect(array $geometry): array
+    /**
+     * Repair old Digital Map Room rectangles that drifted away from the Room
+     * records. The Rooms editor is canonical; attached manual artwork is
+     * proportionally moved from the old canvas bounds to the canonical bounds.
+     * AI-managed wall mirrors are skipped here and rebuilt from `walls` by the
+     * AiWallMapElementSynchronizer immediately after this method is called.
+     *
+     * @return array{updated_rooms:int,updated_elements:int}
+     */
+    public function alignDigitalRoomElementsToRooms(Map $map): array
+    {
+        $rooms = $map->rooms()->with(['mapElements' => function ($query) use ($map): void {
+            $query->where('map_id', $map->id)->where('type', 'room')->orderBy('id');
+        }])->orderBy('id')->get();
+
+        $updatedRooms = 0;
+        $updatedElements = 0;
+
+        foreach ($rooms as $room) {
+            /** @var MapElement|null $roomElement */
+            $roomElement = $room->mapElements->first();
+            if (!$roomElement) {
+                continue;
+            }
+
+            $oldCanvas = [
+                'x' => (float) $roomElement->x,
+                'y' => (float) $roomElement->y,
+                'width' => (float) $roomElement->width,
+                'height' => (float) $roomElement->height,
+            ];
+            $newCanvas = $this->toCanvasBounds([
+                'x' => (float) $room->x,
+                'y' => (float) $room->y,
+                'width' => (float) $room->width,
+                'height' => (float) $room->height,
+            ]);
+
+            if (!$this->hasValidBounds($newCanvas)) {
+                continue;
+            }
+
+            $geometryChanged = !$this->hasValidBounds($oldCanvas)
+                || abs($oldCanvas['x'] - $newCanvas['x']) > 0.0001
+                || abs($oldCanvas['y'] - $newCanvas['y']) > 0.0001
+                || abs($oldCanvas['width'] - $newCanvas['width']) > 0.0001
+                || abs($oldCanvas['height'] - $newCanvas['height']) > 0.0001;
+            $targetFloor = $room->floor ?: 'Lantai 1';
+            $roomElementChanged = $geometryChanged
+                || (string) $roomElement->floor !== (string) $targetFloor
+                || (string) $roomElement->name !== (string) $room->name;
+
+            if (!$roomElementChanged) {
+                continue;
+            }
+
+            if ($roomElementChanged) {
+                $attachedElements = $room->mapElements()
+                    ->where('map_id', $room->map_id)
+                    ->where('type', '!=', 'room')
+                    ->orderBy('id')
+                    ->get();
+
+                foreach ($attachedElements as $attachedElement) {
+                    if ($this->isManagedWallMirror($attachedElement)) {
+                        continue;
+                    }
+
+                    $changes = ['floor' => $targetFloor];
+                    $points = $geometryChanged && $this->hasValidBounds($oldCanvas)
+                        ? $this->transformPoints($attachedElement->points, $oldCanvas, $newCanvas)
+                        : null;
+                    if ($points !== null) {
+                        $changes['points'] = $points;
+                    } elseif ($geometryChanged && $this->hasValidBounds($oldCanvas) && $this->hasValidBounds([
+                        'x' => $attachedElement->x,
+                        'y' => $attachedElement->y,
+                        'width' => $attachedElement->width,
+                        'height' => $attachedElement->height,
+                    ])) {
+                        $changes += [
+                            'x' => $this->mapAxis((float) $attachedElement->x, $oldCanvas['x'], $oldCanvas['width'], $newCanvas['x'], $newCanvas['width']),
+                            'y' => $this->mapAxis((float) $attachedElement->y, $oldCanvas['y'], $oldCanvas['height'], $newCanvas['y'], $newCanvas['height']),
+                            'width' => round((float) $attachedElement->width * ($newCanvas['width'] / $oldCanvas['width']), 4),
+                            'height' => round((float) $attachedElement->height * ($newCanvas['height'] / $oldCanvas['height']), 4),
+                        ];
+                    }
+
+                    $attachedElement->forceFill($changes);
+                    if ($attachedElement->isDirty()) {
+                        $attachedElement->save();
+                        $updatedElements++;
+                    }
+                }
+            }
+
+            $roomElement->forceFill($newCanvas + [
+                'floor' => $targetFloor,
+                'name' => $room->name,
+            ]);
+            if ($roomElement->isDirty()) {
+                $roomElement->save();
+                $updatedRooms++;
+            }
+        }
+
+        return [
+            'updated_rooms' => $updatedRooms,
+            'updated_elements' => $updatedElements,
+        ];
+    }
+
+    private function isManagedWallMirror(MapElement $element): bool
+    {
+        if ($element->type !== 'wall') {
+            return false;
+        }
+
+        $managed = data_get($element->metadata, 'ai_wall_managed');
+        $wallId = data_get($element->metadata, 'ai_wall_id');
+        $hasSourceIdentity = is_numeric($wallId) && (int) $wallId > 0
+            || (is_string(data_get($element->metadata, 'ai_wall_sync_key'))
+                && trim((string) data_get($element->metadata, 'ai_wall_sync_key')) !== '');
+
+        return ($managed === true || $managed === 1 || $managed === '1') && $hasSourceIdentity;
+    }
+
+    private function hasValidBounds(array $bounds): bool
+    {
+        return is_numeric($bounds['x'] ?? null)
+            && is_numeric($bounds['y'] ?? null)
+            && is_numeric($bounds['width'] ?? null)
+            && is_numeric($bounds['height'] ?? null)
+            && (float) $bounds['width'] > 0
+            && (float) $bounds['height'] > 0;
+    }
+
+    private function toCanvasBounds(array $bounds): array
     {
         return [
-            'x' => round((float) $geometry['x'] * 12, 4),
-            'y' => round((float) $geometry['y'] * 7, 4),
-            'width' => round((float) $geometry['width'] * 12, 4),
-            'height' => round((float) $geometry['height'] * 7, 4),
+            'x' => $bounds['x'] * (self::CANVAS_WIDTH / 100),
+            'y' => $bounds['y'] * (self::CANVAS_HEIGHT / 100),
+            'width' => $bounds['width'] * (self::CANVAS_WIDTH / 100),
+            'height' => $bounds['height'] * (self::CANVAS_HEIGHT / 100),
         ];
+    }
+
+    private function mapAxis(float $value, float $oldOrigin, float $oldSize, float $newOrigin, float $newSize): float
+    {
+        if (abs($oldSize) < 0.000001) {
+            return $value;
+        }
+
+        $relative = ($value - $oldOrigin) / $oldSize;
+
+        return round($newOrigin + ($relative * $newSize), 4);
+    }
+
+    private function transformPoints(mixed $points, array $oldBounds, array $newBounds): ?array
+    {
+        if (!is_array($points) || count($points) < 2 || !$this->hasValidBounds($oldBounds) || !$this->hasValidBounds($newBounds)) {
+            return null;
+        }
+
+        $transformed = [];
+        foreach ($points as $point) {
+            if (!is_array($point) || !isset($point[0], $point[1]) || !is_numeric($point[0]) || !is_numeric($point[1])) {
+                return null;
+            }
+
+            $transformed[] = [
+                $this->mapAxis((float) $point[0], $oldBounds['x'], $oldBounds['width'], $newBounds['x'], $newBounds['width']),
+                $this->mapAxis((float) $point[1], $oldBounds['y'], $oldBounds['height'], $newBounds['y'], $newBounds['height']),
+            ];
+        }
+
+        return $transformed;
     }
 }

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\MapElement;
 use App\Models\Room;
+use App\Models\Wall;
+use App\Support\AiWallMapElementSynchronizer;
 use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -117,6 +119,66 @@ class DigitalMapElementController extends Controller
 
             // Lantai Room selalu mengikuti database Room
             $validated['floor'] = $room->floor;
+
+            foreach (['x', 'y', 'width', 'height'] as $geometryField) {
+                if (!array_key_exists($geometryField, $validated) || !is_numeric($validated[$geometryField])) {
+                    return response()->json([
+                        'message' => 'Posisi dan ukuran Room belum lengkap.'
+                    ], 422);
+                }
+            }
+
+            // Saat kotak Room pertama kali dibuat dari Digital Map, simpan
+            // koordinatnya juga ke Room dan transformasikan Wall/fasilitas
+            // yang sudah terikat agar kedua halaman memakai geometri sama.
+            $syncResult = DB::transaction(function () use ($map, $room, $validated): array {
+                $lockedRoom = Room::query()
+                    ->where('map_id', $map->id)
+                    ->whereKey($room->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $roomSync = app(RoomGeometrySynchronizer::class)->transform($lockedRoom, [
+                    'x' => (float) $validated['x'] / 12.0,
+                    'y' => (float) $validated['y'] / 7.0,
+                    'width' => (float) $validated['width'] / 12.0,
+                    'height' => (float) $validated['height'] / 7.0,
+                ], $lockedRoom->floor);
+
+                $element = $map->mapElements()->create($validated);
+
+                $syncedElements = $map->mapElements()
+                    ->where('room_id', $lockedRoom->id)
+                    ->where('type', '!=', 'room')
+                    ->orderBy('id')
+                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
+                    ->map(fn (MapElement $syncedElement) => [
+                        'id' => (int) $syncedElement->id,
+                        'room_id' => (int) $syncedElement->room_id,
+                        'type' => $syncedElement->type,
+                        'x' => $syncedElement->x === null ? null : (float) $syncedElement->x,
+                        'y' => $syncedElement->y === null ? null : (float) $syncedElement->y,
+                        'width' => $syncedElement->width === null ? null : (float) $syncedElement->width,
+                        'height' => $syncedElement->height === null ? null : (float) $syncedElement->height,
+                        'points' => $syncedElement->points,
+                        'floor' => $lockedRoom->floor ?: 'Lantai 1',
+                    ])
+                    ->values()
+                    ->all();
+
+                return [
+                    'element' => $element->fresh()->load('room'),
+                    'room_sync' => $roomSync,
+                    'synced_elements' => $syncedElements,
+                ];
+            }, 3);
+
+            return response()->json([
+                'message' => 'Geometry Room berhasil disimpan dan disamakan dengan data Room.',
+                'element' => $syncResult['element'],
+                'room_sync' => $syncResult['room_sync'],
+                'synced_elements' => $syncResult['synced_elements'],
+            ]);
         }
 
         $element = $map->mapElements()->create($validated);
@@ -191,13 +253,8 @@ class DigitalMapElementController extends Controller
                 ], 422);
             }
 
-            if ((int) $element->room_id !== (int) $room->id) {
-                return response()->json([
-                    'message' => 'Relasi Room pada geometry digital tidak boleh diganti saat mengubah posisi.'
-                ], 422);
-            }
-
-            // Cegah dua geometry untuk satu Room.
+            // Cegah dua geometry untuk satu Room dan jangan mengalihkan elemen
+            // Room yang sudah ada ke record Room lain secara tidak sengaja.
             $alreadyExists = MapElement::where('map_id', $map->id)
                 ->where('type', 'room')
                 ->where('room_id', $room->id)
@@ -210,28 +267,164 @@ class DigitalMapElementController extends Controller
                 ], 422);
             }
 
-            $validated['name'] = $room->name;
-            $validated['floor'] = $room->floor;
-            foreach (['x', 'y', 'width', 'height'] as $coordinateKey) {
-                if (!isset($validated[$coordinateKey]) || !is_numeric($validated[$coordinateKey])) {
-                    return response()->json(['message' => 'Koordinat Room digital tidak lengkap.'], 422);
+            if ((int) $element->room_id !== (int) $room->id) {
+                return response()->json([
+                    'message' => 'Geometry digital ini tidak terhubung ke Room yang dipilih.'
+                ], 422);
+            }
+
+            foreach (['x', 'y', 'width', 'height'] as $geometryField) {
+                if (!array_key_exists($geometryField, $validated) || !is_numeric($validated[$geometryField])) {
+                    return response()->json([
+                        'message' => 'Posisi dan ukuran Room belum lengkap.'
+                    ], 422);
                 }
             }
 
-            $geometry = [
-                'x' => round((float) $validated['x'] / 12, 4),
-                'y' => round((float) $validated['y'] / 7, 4),
-                'width' => round((float) $validated['width'] / 12, 4),
-                'height' => round((float) $validated['height'] / 7, 4),
-            ];
+            // Digital Map memakai canvas 1200x700, sedangkan Room dan tabel
+            // walls memakai koordinat 0-100. Resize dari Digital Map harus
+            // memperbarui sumber data yang sama dengan halaman /rooms.
+            $syncResult = DB::transaction(function () use ($map, $element, $room, $validated): array {
+                $lockedRoom = Room::query()
+                    ->where('map_id', $map->id)
+                    ->whereKey($room->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            DB::transaction(function () use ($room, $element, $geometry, $validated): void {
-                app(RoomGeometrySynchronizer::class)->transform($room, $geometry);
-                if (array_key_exists('floor', $validated)) {
-                    $room->forceFill(['floor' => $validated['floor']])->save();
+                $lockedElement = MapElement::query()
+                    ->where('map_id', $map->id)
+                    ->whereKey($element->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($lockedElement->type !== 'room' || (int) $lockedElement->room_id !== (int) $lockedRoom->id) {
+                    abort(409, 'Geometry Room berubah saat sedang disimpan. Muat ulang halaman lalu coba lagi.');
                 }
-                $element->refresh();
+
+                $roomSync = app(RoomGeometrySynchronizer::class)->transform($lockedRoom, [
+                    'x' => (float) $validated['x'] / 12.0,
+                    'y' => (float) $validated['y'] / 7.0,
+                    'width' => (float) $validated['width'] / 12.0,
+                    'height' => (float) $validated['height'] / 7.0,
+                ], $lockedRoom->floor);
+
+                // Pertahankan metadata desain/rotasi Room yang mungkin ikut
+                // dikirim oleh toolbar desain Digital Map.
+                $elementChanges = $validated;
+                $elementChanges['room_id'] = $lockedRoom->id;
+                $elementChanges['floor'] = $lockedRoom->floor ?: 'Lantai 1';
+                $elementChanges['name'] = $lockedRoom->name;
+                $lockedElement->forceFill($elementChanges)->save();
+
+                $freshElement = $map->mapElements()
+                    ->where('type', 'room')
+                    ->where('room_id', $lockedRoom->id)
+                    ->firstOrFail()
+                    ->load('room');
+
+                $syncedElements = $map->mapElements()
+                    ->where('room_id', $lockedRoom->id)
+                    ->where('type', '!=', 'room')
+                    ->orderBy('id')
+                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
+                    ->map(fn (MapElement $syncedElement) => [
+                        'id' => (int) $syncedElement->id,
+                        'room_id' => (int) $syncedElement->room_id,
+                        'type' => $syncedElement->type,
+                        'x' => $syncedElement->x === null ? null : (float) $syncedElement->x,
+                        'y' => $syncedElement->y === null ? null : (float) $syncedElement->y,
+                        'width' => $syncedElement->width === null ? null : (float) $syncedElement->width,
+                        'height' => $syncedElement->height === null ? null : (float) $syncedElement->height,
+                        'points' => $syncedElement->points,
+                        'floor' => $lockedRoom->floor ?: 'Lantai 1',
+                    ])
+                    ->values()
+                    ->all();
+
+                $syncedAiWalls = Wall::query()
+                    ->where('map_id', $map->id)
+                    ->where('room_id', $lockedRoom->id)
+                    ->orderBy('id')
+                    ->get(['id', 'room_id', 'ai_batch_id', 'x1', 'y1', 'x2', 'y2', 'type', 'side', 'confidence', 'reason'])
+                    ->map(fn (Wall $wall) => [
+                        'id' => (int) $wall->id,
+                        'room_id' => (int) $wall->room_id,
+                        'ai_batch_id' => $wall->ai_batch_id,
+                        'x1' => (float) $wall->x1,
+                        'y1' => (float) $wall->y1,
+                        'x2' => (float) $wall->x2,
+                        'y2' => (float) $wall->y2,
+                        'type' => $wall->type,
+                        'side' => $wall->side,
+                        'confidence' => $wall->confidence === null ? null : (float) $wall->confidence,
+                        'reason' => $wall->reason,
+                    ])
+                    ->values()
+                    ->all();
+
+                return [
+                    'element' => $freshElement,
+                    'room_sync' => $roomSync,
+                    'synced_elements' => $syncedElements,
+                    'synced_ai_walls' => $syncedAiWalls,
+                ];
+            }, 3);
+
+            return response()->json([
+                'message' => 'Geometry Room dan Wall berhasil diperbarui.',
+                'element' => $syncResult['element'],
+                'room_sync' => $syncResult['room_sync'],
+                'synced_elements' => $syncResult['synced_elements'],
+                'synced_ai_walls' => $syncResult['synced_ai_walls'],
+            ]);
+        }
+
+        // AI-managed Wall adalah mirror dari tabel `walls`. Jika garis diedit
+        // langsung di Digital Map, tulis balik koordinatnya agar tidak kembali
+        // ke posisi lama saat sinkronisasi halaman berikutnya.
+        $managedWall = $validated['type'] === 'wall'
+            && in_array(data_get($element->metadata, 'ai_wall_managed'), [true, 1, '1'], true)
+            ? Wall::query()
+                ->where('map_id', $map->id)
+                ->whereKey((int) data_get($element->metadata, 'ai_wall_id', 0))
+                ->first()
+            : null;
+
+        if ($managedWall) {
+            $points = $validated['points'] ?? null;
+            if ($points !== null) {
+                if (!is_array($points) || count($points) !== 2) {
+                    return response()->json(['message' => 'Wall AI harus memiliki tepat 2 titik.'], 422);
+                }
+
+                foreach ($points as $point) {
+                    if (!is_array($point) || count($point) !== 2 || !is_numeric($point[0]) || !is_numeric($point[1])) {
+                        return response()->json(['message' => 'Format titik Wall AI tidak valid.'], 422);
+                    }
+                    if ((float) $point[0] < 0 || (float) $point[0] > 1200 || (float) $point[1] < 0 || (float) $point[1] > 700) {
+                        return response()->json(['message' => 'Koordinat Wall AI berada di luar canvas.'], 422);
+                    }
+                }
+            }
+
+            DB::transaction(function () use ($element, $validated, $managedWall, $map, $points): void {
                 $element->update($validated);
+                $wallChanges = [];
+                if ($points !== null) {
+                    $wallChanges += [
+                        'x1' => round((float) $points[0][0] / 12.0, 4),
+                        'y1' => round((float) $points[0][1] / 7.0, 4),
+                        'x2' => round((float) $points[1][0] / 12.0, 4),
+                        'y2' => round((float) $points[1][1] / 7.0, 4),
+                    ];
+                }
+                if (array_key_exists('room_id', $validated)) {
+                    $wallChanges['room_id'] = $validated['room_id'];
+                }
+                if ($wallChanges !== []) {
+                    $managedWall->forceFill($wallChanges)->save();
+                }
+                app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
             }, 3);
         } else {
             $element->update($validated);

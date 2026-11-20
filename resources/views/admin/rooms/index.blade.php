@@ -1815,6 +1815,9 @@
                             if (aiWallResultMessage) {
 
                                 const baselineCount = Number(result.baseline_count || 0);
+                                const roomBoundBaselineCount = Number(result.room_bound_baseline_count ?? baselineCount);
+                                const roomBoundExtraCount = Number(result.room_bound_extra_count || 0);
+                                const unownedExtraCount = Number(result.unowned_extra_count || 0);
                                 const reviewExtraCount = Number(result.review_extra_count ?? aiSuggestedExtraWalls.length);
                                 const rejectedExtraCounts = result.rejected_extra_counts || {};
                                 const filteredExtraCount = Object.values(rejectedExtraCounts)
@@ -1825,7 +1828,7 @@
                                     ? ` Sistem mengabaikan ${filteredExtraCount} kandidat yang berupa batas gambar, duplikat perimeter Room, atau geometri tidak valid.`
                                     : '';
                                 aiWallResultMessage.textContent =
-                                    `${baselineCount} wall perimeter Room siap dipreview. ${reviewExtraCount} kandidat tambahan AI menunggu pemeriksaan manual dan belum digambar/diterapkan.${filteredNote} ${providerLabel}${providerWarning}`;
+                                    `${baselineCount} perimeter Room siap dipreview; ${roomBoundBaselineCount} otomatis terhubung ke Room dan akan mengikuti posisi/lantainya. ${reviewExtraCount} kandidat tambahan AI menunggu pemeriksaan visual.${roomBoundExtraCount ? ` ${roomBoundExtraCount} kandidat tambahan memiliki pemilik Room yang cocok.` : ''}${unownedExtraCount ? ` ${unownedExtraCount} kandidat tambahan merupakan Wall umum karena tidak memiliki satu Room pemilik yang unik.` : ''}${filteredNote} ${providerLabel}${providerWarning}`;
 
                             }
 
@@ -1835,12 +1838,17 @@
                                 const baselineCount = Number(result.baseline_count || 0);
                                 const reviewExtraCount = Number(result.review_extra_count ?? aiSuggestedExtraWalls.length);
                                 const reviewCount = Number(result.review_count || 0);
+                                const roomBoundBaselineCount = Number(result.room_bound_baseline_count ?? result.baseline_count ?? 0);
+                                const roomBoundExtraCount = Number(result.room_bound_extra_count || 0);
+                                const unownedExtraCount = Number(result.unowned_extra_count || 0);
                                 const filteredExtraCount = Object.values(result.rejected_extra_counts || {})
                                     .reduce((total, count) => total + (Number(count) || 0), 0);
                                 aiWallCleanInfo.innerHTML = `
                                     <span class="ai-wall-clean-badge">🏠 Baseline Room: ${baselineCount}</span>
+                                    <span class="ai-wall-clean-badge">🔗 Terikat otomatis: ${roomBoundBaselineCount + roomBoundExtraCount}</span>
                                     <span class="ai-wall-clean-badge">🔎 Review sisi AI: ${reviewCount}</span>
                                     <span class="ai-wall-clean-badge">🟠 Extra perlu dicek: ${reviewExtraCount}</span>
+                                    ${unownedExtraCount ? `<span class="ai-wall-clean-badge">↔️ Wall umum tanpa pemilik unik: ${unownedExtraCount}</span>` : ''}
                                     <span class="ai-wall-clean-badge">🧹 Siap dipreview: ${aiWalls.length}</span>
                                     <span class="ai-wall-clean-badge">✂️ Duplikat digabung: ${deduplicatedCount}</span>
                                     ${filteredExtraCount ? `<span class="ai-wall-clean-badge">🚫 Kandidat salah/border diabaikan: ${filteredExtraCount}</span>` : ''}
@@ -1884,7 +1892,10 @@
                                     details.className = 'min-w-0 flex-1';
                                     const title = document.createElement('p');
                                     title.className = 'font-semibold text-gray-800';
-                                    title.textContent = `Kandidat tambahan #${index + 1} · ${String(wall.type || 'building')}`;
+                                    const ownerLabel = wall.room_id
+                                        ? ` · ${String(wall.owner_name || `Room #${wall.room_id}`)} (${String(wall.floor || 'lantai Room')})`
+                                        : ' · Wall umum (tidak terikat ke satu Room)';
+                                    title.textContent = `Kandidat tambahan #${index + 1} · ${String(wall.type || 'building')}${ownerLabel}`;
                                     const reason = document.createElement('p');
                                     reason.className = 'mt-1 text-xs text-gray-600';
                                     reason.textContent = String(wall.reason || 'Tidak ada keterangan visual dari AI.');
@@ -2150,6 +2161,9 @@
 
                     line.classList.add('ai-wall-line');
                     line.dataset.wallIndex = index;
+                    if (wall.room_id !== null && wall.room_id !== undefined) {
+                        line.dataset.roomId = String(wall.room_id);
+                    }
                     if (wall.id) {
                         line.dataset.bulkType = 'wall';
                         line.dataset.bulkId = wall.id;
@@ -4329,6 +4343,119 @@
 
             let startWidth = 0;
             let startHeight = 0;
+            let roomWallDragSnapshot = null;
+
+            // Ubah geometri AI Wall yang dimiliki Room secara langsung di SVG
+            // ketika Room digeser/di-resize pada halaman Rooms. Tanpa preview ini,
+            // database sudah berubah saat pointerup tetapi garis di halaman ini
+            // masih memakai koordinat lama sampai reload.
+            function mapRoomWallAxis(value, oldOrigin, oldSize, newOrigin, newSize) {
+                if (!Number.isFinite(oldSize) || Math.abs(oldSize) < 0.000001) return value;
+                const relative = (value - oldOrigin) / oldSize;
+                return Number((newOrigin + (relative * newSize)).toFixed(4));
+            }
+
+            function captureRoomOwnedWalls(roomId, bounds) {
+                const numericRoomId = Number(roomId);
+                const walls = [];
+
+                aiWalls.forEach((wall, index) => {
+                    if (Number(wall.room_id) !== numericRoomId) return;
+                    const coordinates = [wall.x1, wall.y1, wall.x2, wall.y2].map(Number);
+                    if (!coordinates.every(Number.isFinite)) return;
+                    walls.push({ index, wall: { ...wall } });
+                });
+
+                return {
+                    roomId: numericRoomId,
+                    bounds: { ...bounds },
+                    walls,
+                };
+            }
+
+            function updateRoomOwnedWallSvg(index, wall) {
+                if (!aiWallLayer) return;
+                const line = aiWallLayer.querySelector(`line.ai-wall-line[data-wall-index="${index}"]`);
+                if (line) {
+                    line.setAttribute('x1', String(wall.x1));
+                    line.setAttribute('y1', String(wall.y1));
+                    line.setAttribute('x2', String(wall.x2));
+                    line.setAttribute('y2', String(wall.y2));
+                }
+
+                aiWallLayer.querySelectorAll(`.ai-wall-handle[data-wall-index="${index}"]`).forEach(handle => {
+                    const isStart = handle.dataset.endpoint === 'start';
+                    handle.setAttribute('cx', String(isStart ? wall.x1 : wall.x2));
+                    handle.setAttribute('cy', String(isStart ? wall.y1 : wall.y2));
+                });
+            }
+
+            function previewRoomOwnedWalls(snapshot, nextBounds) {
+                if (!snapshot || !snapshot.walls?.length) return;
+                const old = snapshot.bounds;
+
+                snapshot.walls.forEach(({ index, wall: originalWall }) => {
+                    const transformed = {
+                        ...originalWall,
+                        x1: mapRoomWallAxis(Number(originalWall.x1), old.x, old.width, nextBounds.x, nextBounds.width),
+                        y1: mapRoomWallAxis(Number(originalWall.y1), old.y, old.height, nextBounds.y, nextBounds.height),
+                        x2: mapRoomWallAxis(Number(originalWall.x2), old.x, old.width, nextBounds.x, nextBounds.width),
+                        y2: mapRoomWallAxis(Number(originalWall.y2), old.y, old.height, nextBounds.y, nextBounds.height),
+                    };
+                    aiWalls[index] = transformed;
+                    updateRoomOwnedWallSvg(index, transformed);
+                });
+            }
+
+            function applyServerRoomWalls(serverWalls) {
+                if (!Array.isArray(serverWalls) || !serverWalls.length) return;
+                const byId = new Map(serverWalls.map(wall => [Number(wall.id), wall]));
+                aiWalls = aiWalls.map(wall => {
+                    const updated = byId.get(Number(wall.id));
+                    return updated ? { ...wall, ...updated } : wall;
+                });
+
+                aiWalls.forEach((wall, index) => {
+                    if (byId.has(Number(wall.id))) updateRoomOwnedWallSvg(index, wall);
+                });
+            }
+
+            // Kirim hasil simpan Room ke tab Digital Map dan Welcome.
+            // BroadcastChannel untuk tab modern; localStorage storage-event sebagai
+            // fallback agar pesan tetap diterima walau channel tidak tersedia.
+            function broadcastRoomGeometrySaved(result) {
+                if (!result || !result.success) return;
+
+                const payload = {
+                    type: 'room-geometry-saved',
+                    source: 'rooms-index',
+                    syncId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+                    mapId: Number(result.mapId || @json($map->id)),
+                    roomId: Number(result.room?.id || 0),
+                    room: result.room || null,
+                    roomElement: result.roomElement || null,
+                    roomGeometry: result.roomGeometry || null,
+                    syncedElements: Array.isArray(result.syncedElements) ? result.syncedElements : [],
+                    roomSync: result.roomSync || null,
+                    savedAt: Date.now(),
+                };
+
+                try {
+                    localStorage.setItem('dsm-map-room-sync-event', JSON.stringify(payload));
+                } catch (storageError) {
+                    console.warn('Fallback sinkronisasi browser tidak tersedia.', storageError);
+                }
+
+                if ('BroadcastChannel' in window) {
+                    try {
+                        const channel = new BroadcastChannel('dsm-map-room-sync');
+                        channel.postMessage(payload);
+                        window.setTimeout(() => channel.close(), 1000);
+                    } catch (channelError) {
+                        console.warn('BroadcastChannel tidak tersedia.', channelError);
+                    }
+                }
+            }
 
 
             /*
@@ -4446,6 +4573,15 @@
                     startHeight =
                         parseFloat(room.style.height) || 8;
 
+                    roomWallDragSnapshot = captureRoomOwnedWalls(
+                        room.dataset.roomId,
+                        {
+                            x: startLeft,
+                            y: startTop,
+                            width: startWidth,
+                            height: startHeight,
+                        }
+                    );
 
                     room.setPointerCapture(event.pointerId);
 
@@ -4576,6 +4712,17 @@
 
                     }
 
+                    // Preview Wall langsung pada halaman Rooms, dengan transformasi
+                    // yang sama seperti yang nanti dijalankan RoomGeometrySynchronizer.
+                    if (roomWallDragSnapshot && roomWallDragSnapshot.roomId === Number(room.dataset.roomId)) {
+                        previewRoomOwnedWalls(roomWallDragSnapshot, {
+                            x: parseFloat(room.style.left) || 0,
+                            y: parseFloat(room.style.top) || 0,
+                            width: parseFloat(room.style.width) || startWidth,
+                            height: parseFloat(room.style.height) || startHeight,
+                        });
+                    }
+
                 });
 
 
@@ -4589,9 +4736,11 @@
 
                     const wasMoving =
                         isDragging || isResizing;
+                    const wallSnapshot = roomWallDragSnapshot;
 
                     isDragging = false;
                     isResizing = false;
+                    roomWallDragSnapshot = null;
 
                     try {
                         room.releasePointerCapture(
@@ -4704,10 +4853,7 @@
                             ) || 0,
 
                         _token:
-                            csrfToken,
-
-                        _method:
-                            'PUT'
+                            csrfToken
                     };
 
                     try {
@@ -4716,7 +4862,7 @@
                             await fetch(
                                 updateUrl,
                                 {
-                                    method: 'POST',
+                                    method: 'PUT',
 
                                     headers: {
                                         'Content-Type':
@@ -4734,19 +4880,30 @@
                                 }
                             );
 
-                        if (!response.ok) {
-
-                            throw new Error(
-                                `HTTP ${response.status}`
-                            );
-
+                        const result = await response.json().catch(() => ({}));
+                        if (!response.ok || !result.success) {
+                            throw new Error(result.message || `HTTP ${response.status}`);
                         }
 
+                        // Ambil koordinat Wall final dari server agar preview lokal
+                        // persis sama dengan data yang benar-benar tersimpan.
+                        applyServerRoomWalls(result.syncedAiWalls);
+                        broadcastRoomGeometrySaved(result);
+
                         console.log(
-                            `✓ ${data.name} otomatis tersimpan`
+                            `✓ ${data.name} tersimpan; ${result.roomSync?.ai_walls ?? 0} AI Wall langsung mengikuti Room ini.`
                         );
 
                     } catch (error) {
+                        // Jika penyimpanan gagal, kembalikan Room dan garis Wall ke
+                        // posisi awal agar preview tidak tampak seperti sudah tersimpan.
+                        if (wallSnapshot) {
+                            room.style.left = `${wallSnapshot.bounds.x}%`;
+                            room.style.top = `${wallSnapshot.bounds.y}%`;
+                            room.style.width = `${wallSnapshot.bounds.width}%`;
+                            room.style.height = `${wallSnapshot.bounds.height}%`;
+                            previewRoomOwnedWalls(wallSnapshot, wallSnapshot.bounds);
+                        }
 
                         console.error(
                             '✗ Gagal auto-save:',
@@ -4758,10 +4915,16 @@
                 });
 
                 room.addEventListener('pointercancel', function () {
-
+                    if (roomWallDragSnapshot) {
+                        room.style.left = `${roomWallDragSnapshot.bounds.x}%`;
+                        room.style.top = `${roomWallDragSnapshot.bounds.y}%`;
+                        room.style.width = `${roomWallDragSnapshot.bounds.width}%`;
+                        room.style.height = `${roomWallDragSnapshot.bounds.height}%`;
+                        previewRoomOwnedWalls(roomWallDragSnapshot, roomWallDragSnapshot.bounds);
+                    }
+                    roomWallDragSnapshot = null;
                     isDragging = false;
                     isResizing = false;
-
                 });
 
             });
@@ -5086,9 +5249,6 @@
                             .querySelector('meta[name="csrf-token"]')
                             ?.getAttribute('content'),
 
-                    _method:
-                        'PUT'
-
                 };
 
 
@@ -5104,7 +5264,7 @@
                     const response =
                         await fetch(updateUrl, {
 
-                            method: 'POST',
+                            method: 'PUT',
 
                             headers: {
                                 'Content-Type':
@@ -5125,18 +5285,15 @@
                         });
 
 
-                    if (!response.ok) {
-
-                        throw new Error(
-                            `HTTP ${response.status}`
-                        );
-
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || `HTTP ${response.status}`);
                     }
 
+                    broadcastRoomGeometrySaved(result);
 
-                    alert(
-                        'Posisi ruangan berhasil disimpan.'
-                    );
+                    const status = document.getElementById('room-save-status');
+                    if (status) status.textContent = 'Posisi ruangan dan Wall terkait berhasil disimpan.';
 
 
                 } catch (error) {

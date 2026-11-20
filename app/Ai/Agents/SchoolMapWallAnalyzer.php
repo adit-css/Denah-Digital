@@ -51,6 +51,12 @@ Examples:
 - walls around enclosed spaces not detected as rooms
 - clearly visible structural boundaries
 
+ROOM OWNERSHIP:
+- Every one of the four generated Room perimeter sides is linked by the application to its exact source Room.
+- For an extra wall that lies mostly inside exactly one Room rectangle, set room_id to that Room's ID.
+- If a wall is shared, crosses multiple Rooms, belongs to a common corridor/building area, or has no unique owner, set room_id to null.
+- Never assign a Room only because it is geographically nearest.
+
 DO NOT return:
 - labels
 - arrows

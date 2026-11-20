@@ -42,6 +42,11 @@ class Room extends Model
         return $this->belongsTo(Map::class);
     }
 
+    public function mapElements(): HasMany
+    {
+        return $this->hasMany(MapElement::class);
+    }
+
     public function walls(): HasMany
     {
         return $this->hasMany(Wall::class);

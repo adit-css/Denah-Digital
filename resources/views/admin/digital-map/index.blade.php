@@ -365,8 +365,12 @@
         .saved-digital-wall {
             stroke-linecap: round;
             stroke-linejoin: round;
+            vector-effect: non-scaling-stroke;
             pointer-events: stroke;
             cursor: pointer;
+        }
+        .saved-digital-wall[data-room-id]:not([data-room-id=""]) {
+            filter: drop-shadow(0 0 1px rgba(15, 23, 42, .18));
         }
 
         /* Room lama tampil kembali secara default. Hanya Room tanpa koordinat
@@ -650,8 +654,18 @@
                 </p>
 
                 <p class="text-xs text-gray-500 mt-1">
-                    Klik dan drag untuk membuat satu segmen dinding.
+                    Wall hasil AI otomatis diikat ke Room saat kamu menekan Terapkan AI Wall. Pilihan Room di bawah ini hanya berlaku untuk Wall yang digambar manual.
                 </p>
+
+                <label class="block mt-3 text-xs font-semibold text-gray-600" for="wall-room-select">
+                    Room untuk Wall manual (opsional)
+                </label>
+                <select id="wall-room-select" class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+                    <option value="">Wall umum / tidak terikat Room</option>
+                    @foreach ($rooms as $room)
+                        <option value="{{ $room->id }}" data-floor="{{ $room->floor ?? 'Lantai 1' }}">#{{ $room->id }} — {{ $room->name }} ({{ $room->floor ?? 'Lantai 1' }})</option>
+                    @endforeach
+                </select>
 
                 <label class="block mt-3 text-xs font-semibold text-gray-600">
                     Ketebalan
@@ -737,9 +751,19 @@
                 </div>
 
                 <div class="text-xs text-gray-400">
-                    Denah sekolah · Tampilan interaktif
+                    Denah #{{ $map->id }} · Tampilan interaktif
                 </div>
             </div>
+            @if (($visitorActiveMap?->id ?? null) !== $map->id)
+                <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                    <strong>Denah admin dan pengunjung berbeda.</strong>
+                    Kamu sedang mengedit <strong>Denah #{{ $map->id }} — {{ $map->name }}</strong>,
+                    sedangkan halaman pengunjung memakai
+                    <strong>{{ $visitorActiveMap ? 'Denah #' . $visitorActiveMap->id . ' — ' . $visitorActiveMap->name : 'belum ada denah aktif' }}</strong>.
+                    Aktifkan denah ini melalui <a href="{{ route('admin.maps.index') }}#map-{{ $map->id }}" class="font-bold underline">Kelola Denah</a>
+                    agar tampilan pengunjung menggunakan data dan desain yang sama.
+                </div>
+            @endif
             <div class="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800">
                 Pengelolaan versi denah dan pemeriksaan geometri tersedia di
                 <a href="{{ route('admin.maps.index') }}#map-{{ $map->id }}" class="font-bold underline">Kelola Denah</a>.
@@ -820,6 +844,7 @@
                 ?>
                 <svg
                     id="digital-map"
+                    data-map-id="{{ $map->id }}"
                     viewBox="0 0 1200 700"
                     width="1200"
                     height="700"
@@ -925,24 +950,28 @@
                                         style="fill:#bfdbfe !important;fill-opacity:.86;stroke:#2563eb !important;stroke-width:2"
                                     />
                                     <?php $roomDesignAsset = $digitalDesignsById->get((int) data_get($element->metadata, 'design_asset_id')); ?>
-                                    <?php if ($roomDesignAsset): ?>
-                                        @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $roomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'room-' . $element->id])
-                                    <?php else: ?>
-                                        @include('admin.digital-map.partials.design-art', [
-                                            'design' => data_get($element->metadata, 'design', 'default'),
-                                            'x' => $element->x ?? 0,
-                                            'y' => $element->y ?? 0,
-                                            'width' => $element->width ?? 100,
-                                            'height' => $element->height ?? 60,
-                                            'rotation' => data_get($element->metadata, 'design_rotation', 0),
-                                            'scale' => data_get($element->metadata, 'design_scale', 1),
-                                            'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
-                                            'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
-                                            'opacity' => data_get($element->metadata, 'design_opacity', 1),
-                                            'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
-                                            'elementId' => $element->id,
-                                        ])
-                                    <?php endif; ?>
+                                    {{-- Semua artwork Room dibungkus agar bisa ditransformasikan bersama --}}
+                                    {{-- saat drag/resize, bukan menunggu halaman dimuat ulang. --}}
+                                    <g class="digital-room-art-layer" data-room-art-layer="1">
+                                        <?php if ($roomDesignAsset): ?>
+                                            @include('admin.digital-map.partials.custom-design-art', ['designAsset' => $roomDesignAsset, 'x' => $element->x ?? 0, 'y' => $element->y ?? 0, 'width' => $element->width ?? 100, 'height' => $element->height ?? 60, 'rotation' => data_get($element->metadata, 'design_rotation', 0), 'scale' => data_get($element->metadata, 'design_scale', 1), 'offsetX' => data_get($element->metadata, 'design_offset_x', 0), 'offsetY' => data_get($element->metadata, 'design_offset_y', 0), 'opacity' => data_get($element->metadata, 'design_opacity', 1), 'fit' => data_get($element->metadata, 'design_fit', 'cover'), 'elementId' => 'room-' . $element->id])
+                                        <?php else: ?>
+                                            @include('admin.digital-map.partials.design-art', [
+                                                'design' => data_get($element->metadata, 'design', 'default'),
+                                                'x' => $element->x ?? 0,
+                                                'y' => $element->y ?? 0,
+                                                'width' => $element->width ?? 100,
+                                                'height' => $element->height ?? 60,
+                                                'rotation' => data_get($element->metadata, 'design_rotation', 0),
+                                                'scale' => data_get($element->metadata, 'design_scale', 1),
+                                                'offsetX' => data_get($element->metadata, 'design_offset_x', 0),
+                                                'offsetY' => data_get($element->metadata, 'design_offset_y', 0),
+                                                'opacity' => data_get($element->metadata, 'design_opacity', 1),
+                                                'fit' => data_get($element->metadata, 'design_fit', 'stretch'),
+                                                'elementId' => $element->id,
+                                            ])
+                                        <?php endif; ?>
+                                    </g>
                                     <rect class="design-outline" x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" fill="none" stroke="#2563eb" stroke-width="2" pointer-events="none" />
 
                                     <?php if (($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true))): ?>
@@ -968,7 +997,11 @@
                                     <polygon
                                         class="saved-digital-wall bulk-map-selectable"
                                         data-layer="wall"
-                                        data-floor="{{ $element->floor ?? 'Lantai 1' }}"
+                                        data-element-type="wall"
+                                        data-ai-wall-source="{{ data_get($element->metadata, 'ai_wall_source', '') }}"
+                                        data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}"
+                                        data-room-id="{{ $element->room_id ?? '' }}"
+                                        data-points="{{ json_encode($element->points, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}"
                                         data-bulk-type="map_element"
                                         data-bulk-id="{{ $element->id }}"
                                         data-element-id="{{ $element->id }}"
@@ -985,7 +1018,11 @@
                                     <line
                                         class="saved-digital-wall bulk-map-selectable"
                                         data-layer="wall"
-                                        data-floor="{{ $element->floor ?? 'Lantai 1' }}"
+                                        data-element-type="wall"
+                                        data-ai-wall-source="{{ data_get($element->metadata, 'ai_wall_source', '') }}"
+                                        data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}"
+                                        data-room-id="{{ $element->room_id ?? '' }}"
+                                        data-points="{{ json_encode($element->points, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}"
                                         data-bulk-type="map_element"
                                         data-bulk-id="{{ $element->id }}"
                                         data-element-id="{{ $element->id }}"
@@ -1002,9 +1039,11 @@
 
                             <?php if ($element->type === 'area' && is_array($element->points) && count($element->points) >= 3): ?>
                                 <polygon
-                                    class="saved-digital-area"
+                                    class="saved-digital-area room-bound-digital-element"
                                     data-layer="area"
-                                    data-floor="{{ $element->floor ?? 'Lantai 1' }}"
+                                    data-element-type="area"
+                                    data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}"
+                                    data-room-id="{{ $element->room_id ?? '' }}"
                                     data-element-id="{{ $element->id }}"
                                     points="<?php foreach ($element->points as $point): ?>{{ $point[0] }},{{ $point[1] }} <?php endforeach; ?>"
                                     fill="{{ $element->fill ?? 'rgba(34, 197, 94, 0.16)' }}"
@@ -1026,13 +1065,19 @@
                                         default => 'saved-digital-label',
                                     };
                                 ?>
-                                <g class="{{ $displayClass }} {{ $element->type === 'facility' ? 'digital-designable-element bulk-map-selectable' : '' }}"
-                                   data-layer="{{ $element->type }}" data-floor="{{ $element->floor ?? 'Lantai 1' }}"
+                                <g class="{{ $displayClass }} room-bound-digital-element {{ $element->type === 'facility' ? 'digital-designable-element bulk-map-selectable' : '' }}"
+                                   data-layer="{{ $element->type }}"
+                                   data-element-type="{{ $element->type }}"
+                                   data-element-id="{{ $element->id }}"
+                                   data-room-id="{{ $element->room_id ?? '' }}"
+                                   data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}"
+                                   data-geometry-x="{{ $element->x }}" data-geometry-y="{{ $element->y }}"
+                                   data-geometry-width="{{ $element->width ?? 80 }}" data-geometry-height="{{ $element->height ?? 40 }}"
                                    data-label-visible="{{ ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true)) ? '1' : '0' }}"
+                                   data-element-name="{{ $displayName }}"
+                                   data-metadata="{{ json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}"
                                    <?php if ($element->type === 'facility'): ?>
-                                       data-element-id="{{ $element->id }}" data-element-type="facility" data-bulk-type="map_element" data-bulk-id="{{ $element->id }}"
-                                       data-element-name="{{ $displayName }}"
-                                       data-metadata="{{ json_encode($element->metadata ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}"
+                                       data-bulk-type="map_element" data-bulk-id="{{ $element->id }}"
                                    <?php endif; ?>
                                 >
                                     <?php if ($element->type !== 'label'): ?>
@@ -1690,6 +1735,21 @@
 <script>
     const svg = document.getElementById('digital-map');
     const status = document.getElementById('editor-status');
+
+    // Pesan sync Room dipertahankan setelah refresh otomatis agar perubahan
+    // desain/area hijau yang ikut Room langsung terlihat tanpa refresh manual.
+    const roomSyncNotice = sessionStorage.getItem('digitalmap-room-sync-notice');
+    if (roomSyncNotice && status) {
+        status.textContent = roomSyncNotice;
+        sessionStorage.removeItem('digitalmap-room-sync-notice');
+    }
+    const roomSyncScroll = sessionStorage.getItem('digitalmap-room-sync-scroll');
+    if (roomSyncScroll !== null) {
+        sessionStorage.removeItem('digitalmap-room-sync-scroll');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            window.scrollTo(0, Number(roomSyncScroll) || 0);
+        }));
+    }
     const tools = document.querySelectorAll('.digital-tool');
 
 
@@ -1708,6 +1768,49 @@
     legacyRoomsToggle?.addEventListener('change', applyLegacyRoomBoundsVisibility);
     applyLegacyRoomBoundsVisibility();
     const floorFilter = document.getElementById('digital-floor-filter');
+    const wallRoomSelect = document.getElementById('wall-room-select');
+    let currentFloor = floorFilter?.value && floorFilter.value !== 'all'
+        ? floorFilter.value
+        : 'Lantai 1';
+
+    function applyElementVisibility(element) {
+        if (!element || !element.classList) return;
+
+        const selectedFloor = floorFilter?.value || 'all';
+        const elementFloor = String(element.dataset.floor || 'Lantai 1');
+        const floorVisible = selectedFloor === 'all' || elementFloor === selectedFloor;
+        element.classList.toggle('floor-hidden', !floorVisible);
+
+        const layer = String(element.dataset.layer || '').toLowerCase();
+        const toggleLayer = ['facility', 'corridor', 'stairs', 'area'].includes(layer) ? 'area' : layer;
+        const toggle = toggleLayer
+            ? document.querySelector(`.digital-layer-toggle[data-layer-toggle="${toggleLayer}"]`)
+            : null;
+        element.classList.toggle('layer-hidden', Boolean(toggle && !toggle.checked));
+    }
+
+    function applyFloorAndLayerFilters() {
+        currentFloor = floorFilter?.value && floorFilter.value !== 'all'
+            ? floorFilter.value
+            : 'Lantai 1';
+        document.querySelectorAll('#digital-map-container [data-floor]').forEach(applyElementVisibility);
+    }
+
+    floorFilter?.addEventListener('change', applyFloorAndLayerFilters);
+    document.querySelectorAll('.digital-layer-toggle').forEach(toggle => {
+        toggle.addEventListener('change', applyFloorAndLayerFilters);
+    });
+    wallRoomSelect?.addEventListener('change', () => {
+        const option = wallRoomSelect.selectedOptions?.[0];
+        const roomFloor = option?.dataset.floor;
+        if (roomFloor && floorFilter) {
+            floorFilter.value = roomFloor;
+            applyFloorAndLayerFilters();
+            status.textContent = `Wall baru akan mengikuti Room ini di ${roomFloor}.`;
+        } else {
+            status.textContent = 'Wall baru tidak terikat pada Room dan mengikuti lantai yang sedang dipilih.';
+        }
+    });
     const roomSearchInput = document.getElementById('digital-room-search');
     const roomSearchButton = document.getElementById('digital-room-search-button');
     const snapToggle = document.getElementById('digital-snap-toggle');
@@ -2377,17 +2480,27 @@
     }
 
     function updateDigitalRoomVisual(group, x, y, width, height) {
-        const rect = group.querySelector('rect');
-        const text = group.querySelector('text');
+        const rect = group.querySelector(':scope > .digital-room-base-rect') || group.querySelector(':scope > rect');
+        const text = group.querySelector(':scope > text.digital-map-label') || group.querySelector(':scope > text');
         const handle = group.querySelector('.resize-handle');
+        const outline = group.querySelector(':scope > .design-outline');
+        if (!rect) return;
 
         rect.setAttribute('x', x);
         rect.setAttribute('y', y);
         rect.setAttribute('width', width);
         rect.setAttribute('height', height);
+        if (outline) {
+            outline.setAttribute('x', x);
+            outline.setAttribute('y', y);
+            outline.setAttribute('width', width);
+            outline.setAttribute('height', height);
+        }
 
         if (text) {
             fitRoomLabel(text, rect, text.dataset.fullLabel || text.textContent);
+            text.setAttribute('x', Number(x) + Number(width) / 2);
+            text.setAttribute('y', Number(y) + Number(height) / 2);
         }
 
         if (handle) {
@@ -2395,6 +2508,194 @@
             handle.setAttribute('cy', Number(y) + Number(height));
         }
         if (selectedDigitalRoom === group) requestAnimationFrame(() => positionDesignTrigger(group));
+    }
+
+    // Room, Wall, area hijau, fasilitas, koridor, tangga, dan artwork desain
+    // di-snapshot saat drag mulai. Seluruh preview dihitung dari snapshot awal
+    // supaya transformasi tidak terakumulasi secara keliru pada setiap pointermove.
+    function readWallNodePoints(node) {
+        try {
+            const stored = JSON.parse(node.dataset.points || 'null');
+            if (Array.isArray(stored) && stored.length >= 2) return stored;
+        } catch (_) {}
+
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'line') {
+            return [[Number(node.getAttribute('x1')), Number(node.getAttribute('y1'))],
+                [Number(node.getAttribute('x2')), Number(node.getAttribute('y2'))]];
+        }
+        if (tag === 'polygon') {
+            return (node.getAttribute('points') || '').trim().split(/\s+/).map(pair =>
+                pair.split(',').map(Number)
+            ).filter(pair => pair.length === 2 && pair.every(Number.isFinite));
+        }
+        return [];
+    }
+
+    function readSvgMatrix(node) {
+        const identity = [1, 0, 0, 1, 0, 0];
+        if (!node) return identity;
+        try {
+            const consolidated = node.transform?.baseVal?.consolidate?.();
+            if (consolidated?.matrix) {
+                const m = consolidated.matrix;
+                return [m.a, m.b, m.c, m.d, m.e, m.f].map(Number);
+            }
+        } catch (_) {}
+        const raw = node.getAttribute('transform') || '';
+        const match = raw.match(/matrix\s*\(([^)]+)\)/i);
+        if (!match) return identity;
+        const values = match[1].split(/[\s,]+/).map(Number);
+        return values.length === 6 && values.every(Number.isFinite) ? values : identity;
+    }
+
+    function multiplySvgMatrices(left, right) {
+        const [a, b, c, d, e, f] = left;
+        const [g, h, i, j, k, l] = right;
+        return [
+            a * g + c * h,
+            b * g + d * h,
+            a * i + c * j,
+            b * i + d * j,
+            a * k + c * l + e,
+            b * k + d * l + f,
+        ];
+    }
+
+    function setSvgMatrix(node, matrix) {
+        if (!node || !Array.isArray(matrix) || matrix.length !== 6) return;
+        node.setAttribute('transform', `matrix(${matrix.map(value => Number(value.toFixed(6))).join(' ')})`);
+    }
+
+    function roomBoundsDeltaMatrix(interactionState, targetBounds) {
+        const old = {
+            x: Number(interactionState.startX), y: Number(interactionState.startY),
+            width: Number(interactionState.startWidth), height: Number(interactionState.startHeight)
+        };
+        const next = {
+            x: Number(targetBounds.x), y: Number(targetBounds.y),
+            width: Number(targetBounds.width), height: Number(targetBounds.height)
+        };
+        if (old.width <= 0 || old.height <= 0 || next.width <= 0 || next.height <= 0) return null;
+        const scaleX = next.width / old.width;
+        const scaleY = next.height / old.height;
+        return [scaleX, 0, 0, scaleY, next.x - (old.x * scaleX), next.y - (old.y * scaleY)];
+    }
+
+    function transformRoomPoints(points, matrix) {
+        const [a, b, c, d, e, f] = matrix;
+        return points.map(([px, py]) => [
+            Number((a * Number(px) + c * Number(py) + e).toFixed(4)),
+            Number((b * Number(px) + d * Number(py) + f).toFixed(4))
+        ]);
+    }
+
+    function captureAttachedRoomWallSnapshots(group) {
+        const roomId = String(group?.dataset?.roomId || '');
+        // Semua elemen dengan room_id yang sama menjadi satu set visual Room:
+        // Wall, area polygon, facility, corridor, stairs, dan label. Jangan
+        // hanya mengambil garis Wall karena artwork hijau juga MapElement.
+        const nodes = roomId && svg
+            ? Array.from(svg.querySelectorAll('.saved-digital-wall[data-room-id], .room-bound-digital-element[data-room-id]'))
+                .filter(node => String(node.dataset.roomId || '') === roomId)
+                .map(node => {
+                    const tag = node.tagName.toLowerCase();
+                    const elementId = Number(node.dataset.elementId || 0);
+                    if (tag === 'line' || tag === 'polygon') {
+                        const points = readWallNodePoints(node);
+                        return points.length >= 2 && points.every(point => point.every(Number.isFinite))
+                            ? { node, kind: 'points', elementId, type: node.dataset.elementType || 'wall', points }
+                            : null;
+                    }
+                    if (tag === 'g') {
+                        return {
+                            node, kind: 'group', elementId,
+                            type: node.dataset.elementType || 'facility',
+                            matrix: readSvgMatrix(node),
+                            bounds: {
+                                x: Number(node.dataset.geometryX),
+                                y: Number(node.dataset.geometryY),
+                                width: Number(node.dataset.geometryWidth),
+                                height: Number(node.dataset.geometryHeight),
+                            },
+                        };
+                    }
+                    return null;
+                })
+                .filter(Boolean)
+            : [];
+
+        const roomArt = group?.querySelector(':scope > .digital-room-art-layer') || null;
+        return {
+            roomId,
+            nodes,
+            roomArt: roomArt ? { node: roomArt, matrix: readSvgMatrix(roomArt) } : null,
+        };
+    }
+
+    function attachedRoomVisualCount(snapshot) {
+        return (snapshot?.nodes?.length || 0) + (snapshot?.roomArt ? 1 : 0);
+    }
+
+    function attachedRoomVisualSummary(snapshot) {
+        const counts = { wall: 0, area: 0, facility: 0 };
+        (snapshot?.nodes || []).forEach(item => {
+            if (item.type === 'wall') counts.wall++;
+            else if (item.type === 'area') counts.area++;
+            else counts.facility++;
+        });
+        if (snapshot?.roomArt) counts.facility++;
+        return counts;
+    }
+
+    function elementBoundsDeltaMatrix(oldBounds, nextBounds) {
+        if (!oldBounds || !nextBounds) return null;
+        const oldX = Number(oldBounds.x), oldY = Number(oldBounds.y);
+        const oldWidth = Number(oldBounds.width), oldHeight = Number(oldBounds.height);
+        const nextX = Number(nextBounds.x), nextY = Number(nextBounds.y);
+        const nextWidth = Number(nextBounds.width), nextHeight = Number(nextBounds.height);
+        if (![oldX, oldY, oldWidth, oldHeight, nextX, nextY, nextWidth, nextHeight].every(Number.isFinite)
+            || oldWidth <= 0 || oldHeight <= 0 || nextWidth <= 0 || nextHeight <= 0) return null;
+        const sx = nextWidth / oldWidth;
+        const sy = nextHeight / oldHeight;
+        return [sx, 0, 0, sy, nextX - oldX * sx, nextY - oldY * sy];
+    }
+
+    function transformAttachedRoomWallSnapshots(interactionState, targetBounds) {
+        const snapshot = interactionState?.attachedWalls;
+        if (!snapshot) return;
+        const delta = roomBoundsDeltaMatrix(interactionState, targetBounds);
+        if (!delta) return;
+
+        const roomFloor = String(interactionState.group?.dataset?.floor || 'Lantai 1');
+        (snapshot.nodes || []).forEach(item => {
+            const node = item.node;
+            if (!node?.isConnected) return;
+            if (item.kind === 'points') {
+                writeWallNodeGeometry(node, transformRoomPoints(item.points, delta));
+            } else if (item.kind === 'group') {
+                setSvgMatrix(node, multiplySvgMatrices(delta, item.matrix));
+            }
+            node.dataset.floor = roomFloor;
+            applyElementVisibility(node);
+        });
+
+        if (snapshot.roomArt?.node?.isConnected) {
+            setSvgMatrix(snapshot.roomArt.node, multiplySvgMatrices(delta, snapshot.roomArt.matrix));
+        }
+    }
+
+    function writeWallNodeGeometry(node, points) {
+        if (!node || !Array.isArray(points) || points.length < 2) return;
+        if (node.tagName.toLowerCase() === 'line') {
+            node.setAttribute('x1', points[0][0]);
+            node.setAttribute('y1', points[0][1]);
+            node.setAttribute('x2', points[1][0]);
+            node.setAttribute('y2', points[1][1]);
+        } else if (node.tagName.toLowerCase() === 'polygon') {
+            node.setAttribute('points', points.map(point => `${point[0]},${point[1]}`).join(' '));
+        }
+        node.dataset.points = JSON.stringify(points);
     }
 
 
@@ -2509,10 +2810,22 @@
             height: Number(rect.getAttribute('height'))
         };
 
+        const historyInteraction = {
+            group,
+            startX: previous.x,
+            startY: previous.y,
+            startWidth: previous.width,
+            startHeight: previous.height,
+            attachedWalls: captureAttachedRoomWallSnapshots(group),
+        };
         updateDigitalRoomVisual(group, geometry.x, geometry.y, geometry.width, geometry.height);
-        const saved = await saveDigitalRoomGeometry(group, geometry.x, geometry.y, geometry.width, geometry.height);
+        transformAttachedRoomWallSnapshots(historyInteraction, geometry);
+        const saved = await saveDigitalRoomGeometry(
+            group, geometry.x, geometry.y, geometry.width, geometry.height, historyInteraction
+        );
         if (!saved) {
             updateDigitalRoomVisual(group, previous.x, previous.y, previous.width, previous.height);
+            transformAttachedRoomWallSnapshots(historyInteraction, previous);
             return false;
         }
         return true;
@@ -2601,50 +2914,222 @@
     |--------------------------------------------------------------------------
     */
 
-    async function saveDigitalRoomGeometry(group, x, y, width, height) {
+    function applySyncedRoomElements(elements, interactionState, targetBounds) {
+        if (!Array.isArray(elements)) return { total: 0, walls: 0, areas: 0, facilities: 0 };
+        const snapshotById = new Map((interactionState?.attachedWalls?.nodes || [])
+            .filter(item => item.elementId > 0)
+            .map(item => [Number(item.elementId), item]));
+        const delta = interactionState && targetBounds
+            ? roomBoundsDeltaMatrix(interactionState, targetBounds)
+            : null;
+        const counts = { total: 0, walls: 0, areas: 0, facilities: 0 };
+
+        elements.forEach(item => {
+            if (!item || !Number.isFinite(Number(item.id))) return;
+            const nodes = Array.from(document.querySelectorAll('#elements-layer [data-element-id]'))
+                .filter(node => Number(node.dataset.elementId) === Number(item.id));
+            nodes.forEach(node => {
+                const tag = node.tagName.toLowerCase();
+                if (Array.isArray(item.points) && item.points.length >= 2
+                    && ['line', 'polygon'].includes(tag)) {
+                    // Server adalah sumber final untuk Wall/area polygon.
+                    writeWallNodeGeometry(node, item.points);
+                } else if (tag === 'g') {
+                    const captured = snapshotById.get(Number(item.id));
+                    const baseMatrix = captured?.kind === 'group'
+                        ? captured.matrix
+                        : readSvgMatrix(node);
+                    let transform = delta;
+
+                    // Fallback untuk elemen yang baru diikat oleh binder saat
+                    // Room disimpan, sehingga belum ada di snapshot pointerdown.
+                    // Geometri element lama/baru dari server memberi transformasi
+                    // tepat tanpa perlu reload halaman.
+                    if (!transform && [item.x, item.y, item.width, item.height].every(value => value !== null && value !== undefined)) {
+                        transform = elementBoundsDeltaMatrix({
+                            x: node.dataset.geometryX, y: node.dataset.geometryY,
+                            width: node.dataset.geometryWidth, height: node.dataset.geometryHeight,
+                        }, item);
+                    }
+
+                    if (transform) setSvgMatrix(node, multiplySvgMatrices(transform, baseMatrix));
+                    if (item.x !== null && item.x !== undefined) node.dataset.geometryX = String(item.x);
+                    if (item.y !== null && item.y !== undefined) node.dataset.geometryY = String(item.y);
+                    if (item.width !== null && item.width !== undefined) node.dataset.geometryWidth = String(item.width);
+                    if (item.height !== null && item.height !== undefined) node.dataset.geometryHeight = String(item.height);
+                }
+
+                if (item.room_id !== undefined && item.room_id !== null) {
+                    node.dataset.roomId = String(item.room_id);
+                }
+                if (item.floor) node.dataset.floor = String(item.floor);
+                applyElementVisibility(node);
+                counts.total++;
+                if (item.type === 'wall') counts.walls++;
+                else if (item.type === 'area') counts.areas++;
+                else if (['facility', 'corridor', 'stairs', 'label'].includes(item.type)) counts.facilities++;
+            });
+        });
+        return counts;
+    }
+
+    function applyExternalRoomGeometry(message) {
+        const roomId = String(message?.roomId || message?.room?.id || '');
+        const roomElement = message?.roomElement || null;
+        const roomGeometry = message?.roomGeometry || message?.room || null;
+        if (!roomId || (!roomElement && !roomGeometry)) return;
+
+        const normalizedBounds = roomGeometry && [roomGeometry.x, roomGeometry.y, roomGeometry.width, roomGeometry.height]
+            .every(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+            ? {
+                x: Number(roomGeometry.x) * 12,
+                y: Number(roomGeometry.y) * 7,
+                width: Number(roomGeometry.width) * 12,
+                height: Number(roomGeometry.height) * 7,
+            }
+            : null;
+        const nextBounds = roomElement && [roomElement.x, roomElement.y, roomElement.width, roomElement.height]
+            .every(value => value !== null && value !== undefined && Number.isFinite(Number(value)))
+            ? { x: Number(roomElement.x), y: Number(roomElement.y), width: Number(roomElement.width), height: Number(roomElement.height) }
+            : normalizedBounds;
+        if (!nextBounds) return;
+
+        const floor = String(roomGeometry?.floor || roomElement?.floor || 'Lantai 1');
+        const roomGroups = Array.from(svg.querySelectorAll('.saved-digital-room[data-room-id], .legacy-room[data-room-id]'))
+            .filter(node => String(node.dataset.roomId || '') === roomId);
+
+        roomGroups.forEach(group => {
+            const baseRect = group.querySelector(':scope > .digital-room-base-rect') || group.querySelector(':scope > rect');
+            if (!baseRect) return;
+
+            const oldBounds = {
+                x: group.dataset.geometryX ?? baseRect.getAttribute('x'),
+                y: group.dataset.geometryY ?? baseRect.getAttribute('y'),
+                width: group.dataset.geometryWidth ?? baseRect.getAttribute('width'),
+                height: group.dataset.geometryHeight ?? baseRect.getAttribute('height'),
+            };
+            const delta = elementBoundsDeltaMatrix(oldBounds, nextBounds);
+
+            group.querySelectorAll(':scope > rect').forEach(rect => {
+                rect.setAttribute('x', nextBounds.x);
+                rect.setAttribute('y', nextBounds.y);
+                rect.setAttribute('width', nextBounds.width);
+                rect.setAttribute('height', nextBounds.height);
+            });
+
+            const art = group.querySelector(':scope > .digital-room-art-layer');
+            if (art && delta) setSvgMatrix(art, multiplySvgMatrices(delta, readSvgMatrix(art)));
+
+            const label = group.querySelector(':scope > text.digital-map-label');
+            if (label) {
+                label.setAttribute('x', nextBounds.x + nextBounds.width / 2);
+                label.setAttribute('y', nextBounds.y + nextBounds.height / 2);
+            }
+
+            group.dataset.geometryX = String(nextBounds.x);
+            group.dataset.geometryY = String(nextBounds.y);
+            group.dataset.geometryWidth = String(nextBounds.width);
+            group.dataset.geometryHeight = String(nextBounds.height);
+            group.dataset.floor = floor;
+            applyElementVisibility(group);
+        });
+
+        // Ikuti koordinat final yang sudah dihitung server untuk semua Wall,
+        // area hijau, fasilitas, koridor, dan label yang terikat ke Room.
+        const syncedCounts = applySyncedRoomElements(
+            Array.isArray(message.syncedElements) ? message.syncedElements : [],
+            null,
+            null
+        );
+        applyFloorAndLayerFilters();
+
+        if (status) {
+            status.textContent = `Room diperbarui dari halaman Rooms. ${syncedCounts.walls} Wall, ${syncedCounts.areas} area, dan ${syncedCounts.facilities} fasilitas diperbarui tanpa reload.`;
+        }
+    }
+
+    async function saveDigitalRoomGeometry(group, x, y, width, height, interactionState = null) {
         const elementId = group.dataset.elementId;
+        const targetBounds = { x, y, width, height };
 
         try {
             const response = await fetch(
                 "{{ url('/admin/maps/' . $map->id . '/digital/elements') }}/" + elementId,
                 {
                     method: 'PUT',
-
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'X-CSRF-TOKEN': document
-                            .querySelector('meta[name="csrf-token"]')
-                            .getAttribute('content')
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
                     },
-
                     body: JSON.stringify({
                         type: 'room',
                         room_id: Number(group.dataset.roomId),
-                        floor: currentFloor,
-                        x: x,
-                        y: y,
-                        width: width,
-                        height: height
+                        floor: group.dataset.floor || 'Lantai 1',
+                        x, y, width, height
                     })
                 }
             );
 
             const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Gagal menyimpan geometry.');
 
-            if (!response.ok) {
-                throw new Error(
-                    data.message || 'Gagal menyimpan geometry.'
-                );
+            if (data.element?.floor) {
+                group.dataset.floor = data.element.floor;
+                applyElementVisibility(group);
             }
 
-            status.textContent = 'Perubahan Room berhasil disimpan.';
+            const syncedCounts = applySyncedRoomElements(data.synced_elements || [], interactionState, targetBounds);
+            const movedMapElementCount = Number(data.room_sync?.map_elements || 0);
+            const movedWallCount = Number(data.room_sync?.map_walls || 0)
+                + Number(data.room_sync?.ai_walls || 0);
+            const movedDoorCount = Number(data.room_sync?.doors || 0);
+            const movedOpeningCount = Number(data.room_sync?.openings || 0);
+            const syncNotes = [];
+
+            if (movedWallCount) syncNotes.push(`${movedWallCount} Wall tersimpan ikut bergerak`);
+            if (syncedCounts.walls) syncNotes.push(`${syncedCounts.walls} garis Wall diperbarui langsung`);
+            if (syncedCounts.areas) syncNotes.push(`${syncedCounts.areas} area hijau diperbarui langsung`);
+            if (syncedCounts.facilities) syncNotes.push(`${syncedCounts.facilities} desain/fasilitas ikut menempel`);
+            if (movedMapElementCount > syncedCounts.total) {
+                syncNotes.push(`${movedMapElementCount - syncedCounts.total} elemen tersimpan belum tampil di layer editor`);
+            }
+            if (movedDoorCount) syncNotes.push(`${movedDoorCount} Door ikut bergerak`);
+            if (movedOpeningCount) syncNotes.push(`${movedOpeningCount} Opening ikut bergerak`);
+
+            status.textContent = syncNotes.length
+                ? `Room berhasil disimpan. ${syncNotes.join(', ')}. Lantai: ${data.element?.floor || group.dataset.floor || 'Lantai 1'}.`
+                : 'Perubahan Room berhasil disimpan.';
+
+            // Beri tahu tab Welcome yang memakai Map aktif yang sama. Editor
+            // sendiri tidak reload; tab pengunjung memperbarui data setelah save.
+            try {
+                if ('BroadcastChannel' in window) {
+                    const syncChannel = new BroadcastChannel('dsm-map-room-sync');
+                    syncChannel.postMessage({
+                        type: 'room-geometry-saved',
+                        mapId: Number(digitalMapId),
+                        roomId: Number(group.dataset.roomId),
+                        roomElement: data.element ? {
+                            id: Number(data.element.id),
+                            room_id: Number(data.element.room_id || group.dataset.roomId),
+                            x: Number(data.element.x),
+                            y: Number(data.element.y),
+                            width: Number(data.element.width),
+                            height: Number(data.element.height),
+                            floor: String(data.element.floor || group.dataset.floor || 'Lantai 1'),
+                        } : null,
+                        syncedElements: data.synced_elements || [],
+                    });
+                    syncChannel.close();
+                }
+            } catch (broadcastError) {
+                console.warn('Pemberitahuan pembaruan ke tab pengunjung tidak tersedia.', broadcastError);
+            }
             return true;
         } catch (error) {
             console.error(error);
-
-            status.textContent =
-                error.message || 'Gagal menyimpan perubahan Room.';
+            status.textContent = error.message || 'Gagal menyimpan perubahan Room.';
             return false;
         }
     }
@@ -2874,6 +3359,7 @@
 
                     body: JSON.stringify({
                         type: 'wall',
+                        room_id: wallRoomSelect?.value ? Number(wallRoomSelect.value) : null,
                         floor: currentFloor,
                         points: pendingWall.points,
                         stroke: '#374151',
@@ -2903,7 +3389,9 @@
             line.dataset.bulkType = 'map_element';
             line.dataset.bulkId = element.id;
             line.dataset.elementType = 'wall';
-            line.dataset.floor = element.floor || currentFloor;
+            line.dataset.roomId = element.room_id || '';
+            line.dataset.floor = element.room?.floor || element.floor || currentFloor;
+            line.dataset.points = JSON.stringify(points);
             line.dataset.layer = 'wall';
             bindBulkMapSelectable(line);
 
@@ -2929,7 +3417,9 @@
             saveWallButton.disabled = false;
             saveWallButton.textContent = 'Simpan Wall';
 
-            status.textContent = 'Wall berhasil disimpan.';
+            status.textContent = element.room
+                ? `Wall berhasil disimpan dan diikat ke ${element.room.name} (${element.room.floor || element.floor || currentFloor}).`
+                : 'Wall berhasil disimpan sebagai Wall umum yang tidak terikat Room.';
         } catch (error) {
             console.error(error);
 
@@ -3020,7 +3510,7 @@
             group.dataset.elementId = element.id;
             group.dataset.roomId = element.room_id;
             group.dataset.roomName = element.name;
-            group.dataset.floor = element.floor || currentFloor;
+            group.dataset.floor = element.room?.floor || element.floor || currentFloor;
             group.dataset.layer = 'room';
 
             const rect = document.createElementNS(
@@ -3060,6 +3550,10 @@
             elementsLayer.appendChild(group);
             applyElementVisibility(group);
 
+            // Backend mengembalikan koordinat final Wall/elemen terikat setelah
+            // geometri Room disamakan ke sumber data Room yang kanonis.
+            const syncedCounts = applySyncedRoomElements(data.synced_elements || [], null, null);
+
             bindDigitalRoom(group);
             refreshBulkMapSelection();
 
@@ -3084,8 +3578,13 @@
             saveRoomButton.disabled = false;
             saveRoomButton.textContent = 'Simpan Room';
 
-            status.textContent =
-                `Room "${element.name}" berhasil disimpan.`;
+            const syncNotes = [];
+            if (syncedCounts.walls) syncNotes.push(`${syncedCounts.walls} Wall disesuaikan`);
+            if (syncedCounts.areas) syncNotes.push(`${syncedCounts.areas} area diperbarui`);
+            if (syncedCounts.facilities) syncNotes.push(`${syncedCounts.facilities} fasilitas mengikuti Room`);
+            status.textContent = syncNotes.length
+                ? `Room "${element.name}" berhasil disimpan. ${syncNotes.join(', ')}.`
+                : `Room "${element.name}" berhasil disimpan.`;
         } catch (error) {
             console.error(error);
 
@@ -3117,8 +3616,11 @@
             selectBulkMapElement(group, false, event);
 
             if (event.target.classList.contains('resize-handle')) {
-                const rect = group.querySelector('rect');
+                const rect = group.querySelector(':scope > .digital-room-base-rect') || group.querySelector(':scope > rect');
                 const point = getSvgPoint(event);
+                const attachedWalls = captureAttachedRoomWallSnapshots(group);
+                const attachedCount = attachedRoomVisualCount(attachedWalls);
+                const attachedSummary = attachedRoomVisualSummary(attachedWalls);
 
                 interaction = {
                     type: 'resize',
@@ -3128,11 +3630,16 @@
                     startX: Number(rect.getAttribute('x')),
                     startY: Number(rect.getAttribute('y')),
                     startWidth: Number(rect.getAttribute('width')),
-                    startHeight: Number(rect.getAttribute('height'))
+                    startHeight: Number(rect.getAttribute('height')),
+                    attachedWalls
                 };
+                status.textContent = attachedCount
+                    ? `${group.dataset.roomName || group.dataset.elementName || 'Room'} — ${attachedSummary.wall} Wall, ${attachedSummary.area} area, ${attachedSummary.facility} desain/fasilitas mengikuti ukuran secara langsung.`
+                    : 'Belum ada elemen yang cocok dengan Room ini. Pengikatan geometri otomatis sudah diperiksa; elemen ambigu tidak dipaksa ikut.';
 
                 svg.setPointerCapture(event.pointerId);
                 event.preventDefault();
+                event.stopPropagation();
 
                 return;
             }
@@ -3140,7 +3647,10 @@
             selectDigitalRoom(group);
 
             const point = getSvgPoint(event);
-            const rect = group.querySelector('rect');
+            const rect = group.querySelector(':scope > .digital-room-base-rect') || group.querySelector(':scope > rect');
+            const attachedWalls = captureAttachedRoomWallSnapshots(group);
+            const attachedCount = attachedRoomVisualCount(attachedWalls);
+            const attachedSummary = attachedRoomVisualSummary(attachedWalls);
 
             interaction = {
                 type: 'move',
@@ -3150,11 +3660,16 @@
                 startX: Number(rect.getAttribute('x')),
                 startY: Number(rect.getAttribute('y')),
                 startWidth: Number(rect.getAttribute('width')),
-                startHeight: Number(rect.getAttribute('height'))
+                startHeight: Number(rect.getAttribute('height')),
+                attachedWalls
             };
 
+            status.textContent = attachedCount
+                ? `${group.dataset.roomName || group.dataset.elementName || 'Room'} dipilih — ${attachedSummary.wall} Wall, ${attachedSummary.area} area, ${attachedSummary.facility} desain/fasilitas akan mengikuti saat digeser.`
+                : `${group.dataset.roomName || group.dataset.elementName || 'Room'} dipilih — belum ada elemen dengan pemilik unik. Wall/area yang ambigu sengaja tidak dipaksa ikut.`;
             svg.setPointerCapture(event.pointerId);
             event.preventDefault();
+            event.stopPropagation();
         });
     }
 
@@ -3197,6 +3712,9 @@
                 interaction.startWidth,
                 interaction.startHeight
             );
+            transformAttachedRoomWallSnapshots(interaction, {
+                x, y, width: interaction.startWidth, height: interaction.startHeight
+            });
         }
 
         if (interaction.type === 'resize') {
@@ -3226,6 +3744,9 @@
                 width,
                 height
             );
+            transformAttachedRoomWallSnapshots(interaction, {
+                x: interaction.startX, y: interaction.startY, width, height
+            });
         }
     });
 
@@ -3273,7 +3794,8 @@
                 after.x,
                 after.y,
                 after.width,
-                after.height
+                after.height,
+                finishedInteraction
             );
             if (saved) {
                 pushRoomGeometryHistory({
@@ -3283,6 +3805,7 @@
                 });
             } else {
                 updateDigitalRoomVisual(group, before.x, before.y, before.width, before.height);
+                transformAttachedRoomWallSnapshots(finishedInteraction, before);
             }
         }
     });
@@ -3328,6 +3851,8 @@
         const text = group.querySelector('text');
         if (rect && text) fitRoomLabel(text, rect, text.textContent);
     });
+
+    applyFloorAndLayerFilters();
 
     document.querySelectorAll('.saved-digital-facility.digital-designable-element').forEach(group => {
         group.addEventListener('pointerdown', event => {
@@ -3386,6 +3911,32 @@
     const designUploadUrl = @json(route('admin.maps.digital.designs.store', $map));
     const designBatchUrl = @json(route('admin.maps.digital.designs.apply', $map));
     const digitalMapId = Number(@json($map->id));
+    // Halaman Rooms dapat mengubah Room dari tab lain. Terima geometri tersimpan
+    // melalui BroadcastChannel dan storage-event fallback; editor tidak reload.
+    const processedRoomSyncIds = new Set();
+    function receiveExternalRoomGeometry(message) {
+        if (!message || message.type !== 'room-geometry-saved') return;
+        if (Number(message.mapId) !== digitalMapId) {
+            if (status) status.textContent = `Ada perubahan dari Map #${message.mapId}, tetapi editor ini membuka Map #${digitalMapId}. Buka Map yang sama agar Wall ikut diperbarui.`;
+            return;
+        }
+        const syncId = String(message.syncId || '');
+        if (syncId && processedRoomSyncIds.has(syncId)) return;
+        if (syncId) {
+            processedRoomSyncIds.add(syncId);
+            if (processedRoomSyncIds.size > 40) processedRoomSyncIds.delete(processedRoomSyncIds.values().next().value);
+        }
+        applyExternalRoomGeometry(message);
+    }
+    if ('BroadcastChannel' in window) {
+        const roomSyncChannel = new BroadcastChannel('dsm-map-room-sync');
+        roomSyncChannel.addEventListener('message', event => receiveExternalRoomGeometry(event.data || {}));
+    }
+    window.addEventListener('storage', event => {
+        if (event.key !== 'dsm-map-room-sync-event' || !event.newValue) return;
+        try { receiveExternalRoomGeometry(JSON.parse(event.newValue)); }
+        catch (error) { console.warn('Pesan sinkronisasi Room tidak valid.', error); }
+    });
     const doorDesignUploadUrl = @json(route('admin.maps.digital.door-designs.store', $map));
     const designManagementUrl = @json(url('/admin/maps/' . $map->id . '/digital/designs'));
     const labelVisibilityUrl = @json(url('/admin/maps/' . $map->id . '/digital/labels'));

@@ -546,7 +546,9 @@ class AiOpeningAnalyzeTest extends TestCase
             ->assertJsonPath('diagnostics.room_id_missing_before_normalization', 1)
             ->assertJsonPath('diagnostics.room_id_missing_after_normalization', 0)
             ->assertJsonPath('diagnostics.room_ids_recovered', 1)
-            ->assertJsonPath('diagnostics.wall_id_missing_before_normalization', 0)
+            ->assertJsonPath('diagnostics.wall_id_missing_before_normalization', 1)
+            ->assertJsonPath('diagnostics.wall_id_missing_after_normalization', 0)
+            ->assertJsonPath('diagnostics.wall_ids_recovered', 1)
             ->assertJsonPath('openings.0.room_id', $roomId)
             ->assertJsonPath('coverage.gemini.request_processed', true)
             ->assertJsonPath('coverage.gemini.scope', 'full_source_image_request_only');
@@ -933,6 +935,44 @@ class AiOpeningAnalyzeTest extends TestCase
         Sleep::assertSleptTimes(1);
         Sleep::assertSlept(static fn ($duration): bool =>
             $duration->totalMilliseconds >= 1000 && $duration->totalMilliseconds <= 1500
+        );
+    }
+
+    public function test_groq_retries_itpm_429_using_retry_time_from_error_message(): void
+    {
+        Sleep::fake();
+        [$map, $roomId, $wallIds] = $this->createMapWithWalls(1);
+        config(['services.groq.key' => 'test-key']);
+        Log::spy();
+        Http::fake([
+            '*groq.com/openai/v1/chat/completions' => Http::sequence()
+                ->push([
+                    'error' => [
+                        'message' => 'Rate limit reached for model qwen in organization test on input tokens per minute (ITPM): Limit 7000, Used 6873, Requested 4578. Please try again in 38.151428571s.',
+                    ],
+                ], 429)
+                ->push($this->groqResponse($this->threeCandidates($roomId, $wallIds[0]))),
+        ]);
+
+        $response = $this->postJson(route('admin.maps.ai.openings.analyze', $map));
+
+        $response->assertOk()
+            ->assertJsonPath('diagnostics.raw_candidates', 3)
+            ->assertJsonPath('coverage.groq.failed_batches', 0)
+            ->assertJsonPath('coverage.groq.completed_batches', 1)
+            ->assertJsonPath('coverage.groq.status', 'complete');
+
+        Http::assertSentCount(2);
+        Sleep::assertSequence([Sleep::for(39152)->milliseconds()]);
+        Log::shouldHaveReceived('warning')->with(
+            'AI OPENING GROQ RATE LIMIT RETRY',
+            Mockery::on(static fn (array $context): bool =>
+                $context['rate_limit_classification'] === 'itpm_limit'
+                && $context['retry_after_source'] === 'provider_error_message'
+                && $context['retry_after_ms'] === 39152
+                && $context['global_cooldown_ms'] === 39152
+                && $context['decision'] === 'retry_batch'
+            )
         );
     }
 

@@ -85,6 +85,18 @@
             cursor: pointer; pointer-events: stroke;
         }
         .map-door-symbol { cursor: pointer; pointer-events: visiblePainted; }
+        .opening-editor-panel { border:1px solid #dbe4ef; border-radius:12px; background:#fff; padding:10px 12px; }
+        .opening-editor-panel.is-active { border-color:#93c5fd; background:#f8fbff; box-shadow:0 0 0 2px rgba(59,130,246,.08); }
+        .opening-editor-toggle { border:1px solid #cbd5e1; border-radius:9px; padding:7px 12px; background:#f8fafc; color:#334155; font-size:12px; font-weight:800; }
+        .opening-editor-toggle.is-active { border-color:#1d4ed8; background:#1d4ed8; color:#fff; }
+        .opening-editor-side-button { border:1px solid #cbd5e1; border-radius:8px; padding:5px 9px; background:#fff; color:#334155; font-size:11px; font-weight:750; }
+        .opening-editor-side-button:hover { border-color:#2563eb; color:#1d4ed8; background:#eff6ff; }
+        .map-door-symbol.opening-editor-selected { filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 4px rgba(15,23,42,.55)); }
+        .map-door-symbol.opening-editor-selected .map-door-gap { stroke:#111827 !important; stroke-width:8 !important; }
+        .opening-editor-move-handle { display:none; fill:#fff; stroke:#111827; stroke-width:1.6; pointer-events:none; }
+        .map-door-symbol.opening-editor-selected .opening-editor-move-handle { display:inline; }
+        #digital-map-container.opening-edit-mode .map-door-symbol[data-bulk-type="opening"] { cursor:grab; }
+        #digital-map-container.opening-edit-mode .map-door-symbol[data-bulk-type="opening"]:active { cursor:grabbing; }
         .map-door-gap { stroke: #fff; stroke-width: 5.5; stroke-linecap: butt; fill: none; pointer-events: stroke; }
         .map-door-leaf { stroke: #1f456c; stroke-width: 1.9; stroke-linecap: round; fill: none; pointer-events: stroke; }
         .map-door-symbol.is-opening .map-door-leaf,
@@ -814,7 +826,28 @@
                     <label class="inline-flex items-center gap-1.5"><input id="digital-snap-toggle" type="checkbox" checked> Snap grid 25</label>
                     <label class="inline-flex items-center gap-1.5"><input id="toggle-legacy-rooms" type="checkbox"> Tampilkan batas Room lama</label>
                 </div>
-                <p class="text-xs text-gray-400">Zoom dengan tombol − / + di kanan bawah. Geser denah: tahan Space lalu drag. Undo/Redo: Ctrl + Z / Ctrl + Y (termasuk penghapusan). Tampilan awal memperlihatkan seluruh lantai.</p>
+
+                <section id="digital-opening-editor-panel" class="opening-editor-panel flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" aria-label="Editor posisi pintu dan opening">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <strong class="text-sm text-slate-800">Editor Pintu / Opening</strong>
+                            <span id="digital-opening-editor-badge" class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">NONAKTIF</span>
+                        </div>
+                        <p id="digital-opening-editor-status" class="mt-0.5 text-xs text-slate-500">Aktifkan untuk memilih dan memindahkan pintu. Pintu akan menempel ke Wall Room terdekat.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="digital-opening-editor-toggle" type="button" class="opening-editor-toggle">Aktifkan Editor</button>
+                        <div id="digital-opening-editor-side-actions" class="hidden flex flex-wrap items-center gap-1.5">
+                            <span class="mr-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Pindah sisi</span>
+                            <button type="button" class="opening-editor-side-button" data-opening-side="top">Atas</button>
+                            <button type="button" class="opening-editor-side-button" data-opening-side="right">Kanan</button>
+                            <button type="button" class="opening-editor-side-button" data-opening-side="bottom">Bawah</button>
+                            <button type="button" class="opening-editor-side-button" data-opening-side="left">Kiri</button>
+                        </div>
+                    </div>
+                </section>
+
+                <p class="text-xs text-gray-400">Editor pintu: aktifkan mode, lalu seret simbol pintu ke sisi Room yang diinginkan. Atau klik Atas/Kanan/Bawah/Kiri. Posisi disimpan otomatis saat dilepas. Zoom dengan tombol − / + di kanan bawah; geser denah dengan Space + drag.</p>
             </div>
 
 
@@ -1212,6 +1245,7 @@
                                        data-layer="door" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}"
                                        data-bulk-type="opening" data-bulk-id="{{ $opening->id }}"
                                        data-map-id="{{ $map->id }}" data-record-id="{{ $opening->id }}"
+                                       data-room-id="{{ $opening->room_id ?? '' }}" data-room-name="{{ $opening->room?->name ?? '' }}" data-wall-id="{{ $opening->wall_id ?? '' }}"
                                        data-type="{{ $openingType }}" data-side="{{ $openingSide }}" data-swing="{{ strtolower((string) ($opening->swing ?? 'in')) }}"
                                        data-door-design="{{ in_array($opening->design ?? 'standard', ['standard','sliding','double','folding','gate','glass','shutter'], true) ? ($opening->design ?? 'standard') : 'standard' }}"
                                        data-door-design-asset-id="{{ $opening->design_asset_id ?? '' }}"
@@ -1256,6 +1290,9 @@
                                         <line class="map-door-hitarea" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
                                         <circle class="gate-rotate-handle" cx="{{ $openingRotateX }}" cy="{{ $openingRotateY }}" r="2.8">
                                             <title>Tarik titik ini untuk memutar bukaan</title>
+                                        </circle>
+                                        <circle class="opening-editor-move-handle" cx="{{ ($openingX1 + $openingX2) / 2 }}" cy="{{ ($openingY1 + $openingY2) / 2 }}" r="5.2">
+                                            <title>Seret untuk memindahkan pintu ke sisi Room lain</title>
                                         </circle>
                                     </g>
                                 <?php else: ?>
@@ -1735,6 +1772,15 @@
 <script>
     const svg = document.getElementById('digital-map');
     const status = document.getElementById('editor-status');
+    const openingEditorWalls = @json($openingEditorWalls);
+    const openingEditorPanel = document.getElementById('digital-opening-editor-panel');
+    const openingEditorToggle = document.getElementById('digital-opening-editor-toggle');
+    const openingEditorBadge = document.getElementById('digital-opening-editor-badge');
+    const openingEditorStatus = document.getElementById('digital-opening-editor-status');
+    const openingEditorSideActions = document.getElementById('digital-opening-editor-side-actions');
+    let openingEditorEnabled = false;
+    let openingEditorSelected = null;
+    let openingDragInteraction = null;
 
     // Pesan sync Room dipertahankan setelah refresh otomatis agar perubahan
     // desain/area hijau yang ikut Room langsung terlihat tanpa refresh manual.
@@ -2012,6 +2058,14 @@
 
         element.addEventListener('pointerdown', event => {
             if (activeTool !== null || event.target.closest('.gate-rotate-handle')) return;
+            if (openingEditorEnabled && element.dataset.bulkType === 'opening') {
+                event.preventDefault();
+                event.stopPropagation();
+                selectBulkMapElement(element, false, event);
+                setOpeningEditorSelection(element);
+                beginOpeningDrag(event, element);
+                return;
+            }
             event.preventDefault();
             event.stopPropagation();
             selectBulkMapElement(element, event.ctrlKey || event.metaKey, event);
@@ -2103,7 +2157,292 @@
         }
         group.dataset.side = side;
         group.dataset.swing = swing || 'in';
+        const moveHandle = group.querySelector('.opening-editor-move-handle');
+        if (moveHandle) {
+            moveHandle.setAttribute('cx', midX);
+            moveHandle.setAttribute('cy', midY);
+        }
     }
+
+    function setOpeningEditorSelection(group) {
+        document.querySelectorAll('.map-door-symbol.opening-editor-selected').forEach(node => {
+            node.classList.remove('opening-editor-selected');
+        });
+        openingEditorSelected = group || null;
+        if (openingEditorSelected) {
+            openingEditorSelected.classList.add('opening-editor-selected');
+            openingEditorSideActions?.classList.remove('hidden');
+            const label = openingEditorSelected.getAttribute('aria-label') || 'Opening';
+            const roomId = openingEditorSelected.dataset.roomId || 'tanpa Room';
+            if (openingEditorStatus) openingEditorStatus.textContent = `${label} dipilih (Room #${roomId}). Seret ke sisi tujuan atau gunakan tombol arah.`;
+        } else {
+            openingEditorSideActions?.classList.add('hidden');
+            if (openingEditorStatus) openingEditorStatus.textContent = openingEditorEnabled
+                ? 'Klik pintu yang ingin dipindahkan, lalu seret ke sisi Room yang diinginkan.'
+                : 'Aktifkan untuk memilih dan memindahkan pintu. Pintu akan menempel ke Wall Room terdekat.';
+        }
+    }
+
+    function setOpeningEditorMode(enabled) {
+        openingEditorEnabled = Boolean(enabled);
+        openingEditorPanel?.classList.toggle('is-active', openingEditorEnabled);
+        mapContainer?.classList.toggle('opening-edit-mode', openingEditorEnabled);
+        if (openingEditorToggle) {
+            openingEditorToggle.classList.toggle('is-active', openingEditorEnabled);
+            openingEditorToggle.textContent = openingEditorEnabled ? 'Nonaktifkan Editor' : 'Aktifkan Editor';
+            openingEditorToggle.setAttribute('aria-pressed', openingEditorEnabled ? 'true' : 'false');
+        }
+        if (openingEditorBadge) {
+            openingEditorBadge.textContent = openingEditorEnabled ? 'AKTIF' : 'NONAKTIF';
+            openingEditorBadge.className = openingEditorEnabled
+                ? 'rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700'
+                : 'rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600';
+        }
+        if (!openingEditorEnabled) {
+            if (openingDragInteraction) {
+                previewOpeningGeometry(openingDragInteraction.group, openingDragInteraction.start);
+                openingDragInteraction = null;
+            }
+            setOpeningEditorSelection(null);
+        } else if (openingEditorStatus) {
+            openingEditorStatus.textContent = 'Klik pintu yang ingin dipindahkan, lalu seret ke sisi Room yang diinginkan.';
+        }
+    }
+
+    function projectPointToWall(point, wall) {
+        const ax = Number(wall.x1) * 12;
+        const ay = Number(wall.y1) * 7;
+        const bx = Number(wall.x2) * 12;
+        const by = Number(wall.y2) * 7;
+        const dx = bx - ax;
+        const dy = by - ay;
+        const lengthSquared = dx * dx + dy * dy;
+        if (!Number.isFinite(lengthSquared) || lengthSquared < 0.0001) return null;
+        const rawT = ((point.x - ax) * dx + (point.y - ay) * dy) / lengthSquared;
+        const length = Math.sqrt(lengthSquared);
+        const clampedT = Math.max(0, Math.min(1, rawT));
+        const projected = { x: ax + dx * clampedT, y: ay + dy * clampedT };
+        return {
+            x: projected.x,
+            y: projected.y,
+            distance: Math.hypot(point.x - projected.x, point.y - projected.y),
+            length,
+            dx,
+            dy,
+            ax,
+            ay,
+            bx,
+            by,
+            rawT,
+        };
+    }
+
+    function getRoomEditorWalls(roomId) {
+        return (Array.isArray(openingEditorWalls) ? openingEditorWalls : []).filter(wall =>
+            Number(wall.room_id) === Number(roomId) && ['top', 'right', 'bottom', 'left'].includes(String(wall.side || '').toLowerCase())
+        );
+    }
+
+    function findOpeningWall(roomId, side = null, point = null) {
+        const roomWalls = getRoomEditorWalls(roomId);
+        if (!roomWalls.length) return null;
+        if (side) return roomWalls.find(wall => String(wall.side).toLowerCase() === side) || null;
+        if (!point) return null;
+        let best = null;
+        roomWalls.forEach(wall => {
+            const projection = projectPointToWall(point, wall);
+            if (!projection) return;
+            if (!best || projection.distance < best.projection.distance) best = { wall, projection };
+        });
+        return best;
+    }
+
+    function buildOpeningOnWall(group, wall, pointerPoint) {
+        const projection = projectPointToWall(pointerPoint, wall);
+        if (!projection) return null;
+        const initialX1 = Number(group.dataset.x1) * 12;
+        const initialY1 = Number(group.dataset.y1) * 7;
+        const initialX2 = Number(group.dataset.x2) * 12;
+        const initialY2 = Number(group.dataset.y2) * 7;
+        const currentSpan = Math.hypot(initialX2 - initialX1, initialY2 - initialY1);
+        const span = Math.max(9, Math.min(26, Number.isFinite(currentSpan) ? currentSpan : 16, projection.length));
+        const half = span / 2;
+        const tMargin = projection.length > 0 ? Math.min(0.49, half / projection.length) : 0;
+        const t = Math.max(tMargin, Math.min(1 - tMargin, projection.rawT));
+        const centerX = projection.ax + projection.dx * t;
+        const centerY = projection.ay + projection.dy * t;
+        const tangentX = projection.dx / projection.length;
+        const tangentY = projection.dy / projection.length;
+        const side = String(wall.side || 'custom').toLowerCase();
+        return {
+            x1: (centerX - tangentX * half) / 12,
+            y1: (centerY - tangentY * half) / 7,
+            x2: (centerX + tangentX * half) / 12,
+            y2: (centerY + tangentY * half) / 7,
+            side,
+            wallId: Number(wall.id),
+            roomId: Number(wall.room_id),
+        };
+    }
+
+    function openingUpdateUrl(group) {
+        const explicit = String(group.dataset.updateUrl || '').trim();
+        if (explicit && !explicit.includes('/undefined')) return explicit;
+        const mapId = Number(group.dataset.mapId || digitalMapId);
+        const recordId = Number(group.dataset.recordId || group.dataset.bulkId);
+        return `/admin/maps/${mapId}/openings/${recordId}`;
+    }
+
+    function previewOpeningGeometry(group, geometry) {
+        paintDoorSymbol(group,
+            geometry.x1 * 12, geometry.y1 * 7,
+            geometry.x2 * 12, geometry.y2 * 7,
+            geometry.side, group.dataset.swing || 'in'
+        );
+        group.dataset.x1 = Number(geometry.x1).toFixed(4);
+        group.dataset.y1 = Number(geometry.y1).toFixed(4);
+        group.dataset.x2 = Number(geometry.x2).toFixed(4);
+        group.dataset.y2 = Number(geometry.y2).toFixed(4);
+        group.dataset.side = geometry.side;
+        group.dataset.wallId = String(geometry.wallId);
+        group.dataset.roomId = String(geometry.roomId);
+    }
+
+    async function persistOpeningGeometry(group, geometry) {
+        const payload = {
+            x1: Number(geometry.x1.toFixed(4)),
+            y1: Number(geometry.y1.toFixed(4)),
+            x2: Number(geometry.x2.toFixed(4)),
+            y2: Number(geometry.y2.toFixed(4)),
+            wall_id: Number(geometry.wallId),
+            room_id: Number(geometry.roomId),
+            side: geometry.side,
+            type: group.dataset.type || 'door',
+            swing: group.dataset.swing || 'none',
+        };
+        await sendJson(openingUpdateUrl(group), 'PUT', payload);
+        previewOpeningGeometry(group, geometry);
+        const roomLabel = group.dataset.roomName || `Room #${geometry.roomId}`;
+        if (openingEditorStatus) openingEditorStatus.textContent = `Tersimpan: ${group.getAttribute('aria-label') || 'Opening'} dipindah ke sisi ${geometry.side} (${roomLabel}).`;
+        status.textContent = `Posisi ${group.getAttribute('aria-label') || 'Opening'} berhasil disimpan pada Wall #${geometry.wallId}.`;
+    }
+
+    function beginOpeningDrag(event, group) {
+        const roomId = Number(group.dataset.roomId || 0);
+        if (!roomId) {
+            if (openingEditorStatus) openingEditorStatus.textContent = 'Pintu ini belum terhubung ke Room. Hubungkan Room terlebih dahulu sebelum memindahkannya.';
+            return;
+        }
+        if (!getRoomEditorWalls(roomId).length) {
+            if (openingEditorStatus) openingEditorStatus.textContent = `Room #${roomId} belum memiliki Wall sisi top/right/bottom/left yang bisa dipakai untuk snap.`;
+            return;
+        }
+        const point = rawSvgPoint(event);
+        if (!point) return;
+        openingDragInteraction = {
+            group,
+            pointerId: event.pointerId,
+            start: {
+                x1: Number(group.dataset.x1), y1: Number(group.dataset.y1),
+                x2: Number(group.dataset.x2), y2: Number(group.dataset.y2),
+                side: group.dataset.side || 'top',
+                wallId: Number(group.dataset.wallId || 0),
+                roomId,
+            },
+            current: null,
+            moved: false,
+        };
+        try { svg.setPointerCapture(event.pointerId); } catch (_) {}
+        const nearest = findOpeningWall(roomId, null, point);
+        if (nearest) {
+            const geometry = buildOpeningOnWall(group, nearest.wall, point);
+            if (geometry) {
+                openingDragInteraction.current = geometry;
+                previewOpeningGeometry(group, geometry);
+            }
+        }
+    }
+
+    svg.addEventListener('pointermove', event => {
+        if (!openingDragInteraction) return;
+        const point = rawSvgPoint(event);
+        if (!point) return;
+        const state = openingDragInteraction;
+        const nearest = findOpeningWall(state.start.roomId, null, point);
+        if (!nearest) return;
+        const geometry = buildOpeningOnWall(state.group, nearest.wall, point);
+        if (!geometry) return;
+        state.current = geometry;
+        state.moved = true;
+        previewOpeningGeometry(state.group, geometry);
+        if (openingEditorStatus) openingEditorStatus.textContent = `Memindahkan ke sisi ${geometry.side}. Lepaskan untuk menyimpan.`;
+    }, true);
+
+    svg.addEventListener('pointerup', async event => {
+        if (!openingDragInteraction) return;
+        const state = openingDragInteraction;
+        openingDragInteraction = null;
+        try { svg.releasePointerCapture(event.pointerId); } catch (_) {}
+        if (!state.moved || !state.current) {
+            previewOpeningGeometry(state.group, state.start);
+            return;
+        }
+        try {
+            await persistOpeningGeometry(state.group, state.current);
+        } catch (error) {
+            previewOpeningGeometry(state.group, state.start);
+            if (openingEditorStatus) openingEditorStatus.textContent = error.message || 'Gagal menyimpan posisi pintu.';
+            status.textContent = error.message || 'Gagal menyimpan posisi pintu.';
+        }
+    }, true);
+
+    svg.addEventListener('pointercancel', event => {
+        if (!openingDragInteraction) return;
+        const state = openingDragInteraction;
+        openingDragInteraction = null;
+        previewOpeningGeometry(state.group, state.start);
+        try { svg.releasePointerCapture(event.pointerId); } catch (_) {}
+        if (openingEditorStatus) openingEditorStatus.textContent = 'Pemindahan dibatalkan.';
+    }, true);
+
+    async function moveSelectedOpeningToSide(side) {
+        const group = openingEditorSelected;
+        if (!openingEditorEnabled || !group?.isConnected) return;
+        const roomId = Number(group.dataset.roomId || 0);
+        const wall = findOpeningWall(roomId, side);
+        if (!wall) {
+            if (openingEditorStatus) openingEditorStatus.textContent = `Wall sisi ${side} tidak ditemukan untuk Room #${roomId}.`;
+            return;
+        }
+        const center = {
+            x: ((Number(group.dataset.x1) + Number(group.dataset.x2)) / 2) * 12,
+            y: ((Number(group.dataset.y1) + Number(group.dataset.y2)) / 2) * 7,
+        };
+        const original = {
+            x1: Number(group.dataset.x1), y1: Number(group.dataset.y1),
+            x2: Number(group.dataset.x2), y2: Number(group.dataset.y2),
+            side: group.dataset.side || 'top',
+            wallId: Number(group.dataset.wallId || 0),
+            roomId,
+        };
+        const geometry = buildOpeningOnWall(group, wall, center);
+        if (!geometry) return;
+        previewOpeningGeometry(group, geometry);
+        try {
+            await persistOpeningGeometry(group, geometry);
+        } catch (error) {
+            previewOpeningGeometry(group, original);
+            if (openingEditorStatus) openingEditorStatus.textContent = error.message || 'Gagal memindahkan pintu.';
+            status.textContent = error.message || 'Gagal memindahkan pintu.';
+        }
+    }
+
+    openingEditorToggle?.addEventListener('click', () => {
+        setOpeningEditorMode(!openingEditorEnabled);
+    });
+    openingEditorSideActions?.querySelectorAll('[data-opening-side]').forEach(button => {
+        button.addEventListener('click', () => moveSelectedOpeningToSide(button.dataset.openingSide));
+    });
 
     function bindGateRotation(group) {
         if (!group || group.dataset.rotatable !== '1' || group.dataset.rotationBound === '1') return;

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
+use App\Support\OpeningWallRecommendationBuilder;
 
 class AiOpeningController extends Controller
 {
@@ -68,6 +69,8 @@ class AiOpeningController extends Controller
                 'y' => (float) $room->y,
                 'w' => (float) $room->width,
                 'h' => (float) $room->height,
+                'function' => (string) ($room->function ?? ''),
+                'requires_door' => $room->requires_door,
             ])->values()->all();
 
             $wallData = $walls->map(fn ($wall) => [
@@ -79,7 +82,15 @@ class AiOpeningController extends Controller
                 'y1' => (float) $wall->y1,
                 'x2' => (float) $wall->x2,
                 'y2' => (float) $wall->y2,
+                'side' => $wall->side ? (string) $wall->side : null,
             ])->values()->all();
+
+            // Geometry suggestions are generated from saved Room/Wall relationships,
+            // independently from visual AI detections. They must remain visibly marked
+            // as recommendations and always require manual selection.
+            $roomWallRecommendationBuilder = new OpeningWallRecommendationBuilder();
+            $roomWallRecommendations = $roomWallRecommendationBuilder->build($roomData, $wallData);
+            $roomWallRecommendationDiagnostics = $roomWallRecommendationBuilder->diagnostics();
 
             $prompt = <<<'PROMPT'
 You are a careful visual detector of doors, openings, and gates in a school floor-plan image.
@@ -206,9 +217,13 @@ $roomsRequiringDoorCount = $rooms->filter(function ($room): bool {
         $description
     );
 })->count();
-$minimumExpected = $roomsRequiringDoorCount > 0
-    ? max(2, min(8, (int) ceil($roomsRequiringDoorCount * 0.08)))
-    : 2;
+// Align the reported expected Room count with the geometry builder, which now
+// includes any enclosed Room with four valid perimeter sides even if an old
+// requires_door=false flag was saved before this broader first-pass workflow.
+$roomsRequiringDoorCount = (int) ($roomWallRecommendationDiagnostics['rooms_requiring_door'] ?? $roomsRequiringDoorCount);
+// This is only a sparse visual-scan warning threshold, not an estimate
+// that a certain percentage of rooms must contain drawn door symbols.
+$minimumExpected = 2;
 $groqCoverage = [
     'status' => 'not_attempted',
     'planned_batches' => 0,
@@ -358,8 +373,8 @@ if (!is_array($data)) {
             $maxGroqAttempts = 3;
             // A8: allow normal ITPM Retry-After values (commonly 11-15s) while
             // keeping retries and each global cooldown bounded.
-            $maxGroqRetryWaitMs = 30000;
-            $maxGroqGlobalCooldownMs = 60000;
+            $maxGroqRetryWaitMs = 65000;
+            $maxGroqGlobalCooldownMs = 65000;
             $groqDailyQuotaExhausted = false;
             $groqCoverage['planned_batches'] = $totalBatches;
             $groqCoverage['status'] = 'in_progress';
@@ -484,7 +499,17 @@ if (!is_array($data)) {
                     }
 
                     $retryAfterMs = $this->retryAfterMilliseconds($response->header('Retry-After'));
-                    if ($retryAfterMs === null) {
+                    if ($quotaContext['classification'] === 'itpm_limit') {
+                        // The generic x-ratelimit-reset-tokens header can describe
+                        // a different token bucket and may misleadingly say 1ms.
+                        // For an input-token-per-minute 429, honor a useful Retry-After
+                        // or body hint; otherwise wait for a full rolling minute before
+                        // retrying instead of burning the next crop against the same cap.
+                        if ($retryAfterMs === null || $retryAfterMs < 5000) {
+                            $retryAfterMs = $this->providerRetryDelayFromMessage($this->providerErrorMessage($response))
+                                ?? 60000;
+                        }
+                    } elseif ($retryAfterMs === null) {
                         $retryAfterMs = $this->providerResetMilliseconds($response->header('x-ratelimit-reset-tokens'));
                     }
                     $remainingWaitMs = max(0, $maxGroqRetryWaitMs - $groqRetryWaitedMs);
@@ -1030,6 +1055,85 @@ if (!is_array($data) || !isset($data['openings']) || !is_array($data['openings']
         'room_count' => count($roomData),
         'wall_count' => count($wallData),
     ]);
+    if ($roomWallRecommendations !== []) {
+        $suggestions = array_map(static function (array $candidate) use ($batchId): array {
+            $candidate['ai_batch_id'] = $batchId;
+            $candidate['crop_id'] = 'room-wall-geometry';
+            return $candidate;
+        }, $roomWallRecommendations);
+        $providerFailureSummary = 'Provider AI tidak berhasil memeriksa gambar. Sistem tetap membuat saran posisi dari hubungan Room–Wall; saran ini bukan deteksi visual pintu.';
+        $coverage = [
+            'status' => 'provider_failed_room_wall_recommendations_only',
+            'provider_scan_complete' => false,
+            'detection_completeness' => 'not_assessed_provider_failed',
+            'provider' => 'room_wall_geometry_only',
+            'minimum_expected_for_review' => $minimumExpected,
+            'rooms_requiring_door' => $roomsRequiringDoorCount,
+            'raw_candidates' => 0,
+            'validated_candidates' => 0,
+            'room_wall_recommendations' => count($suggestions),
+            'visual_candidates' => 0,
+            'pixel_verified_candidates' => 0,
+            'unverified_candidates' => count($suggestions),
+            'duplicate_candidates_merged' => 0,
+            'review_required_candidates' => count($suggestions),
+            'areas' => [
+                'planned' => $groqCoverage['planned_areas'] ?? 0,
+                'completed' => $groqCoverage['completed_areas'] ?? 0,
+                'failed' => $groqCoverage['failed_areas'] ?? 0,
+                'unattempted' => $groqCoverage['unattempted_areas'] ?? 0,
+            ],
+            'suspiciously_sparse' => false,
+            'groq' => $groqCoverage,
+            'gemini' => $geminiCoverage,
+            'notes' => [$providerFailureSummary, ...$errors],
+        ];
+        $diagnostics = [
+            'raw_candidates' => 0,
+            'normalized_candidates' => 0,
+            'normalization_failed_candidates' => 0,
+            'room_id_missing_before_normalization' => 0,
+            'room_id_missing_after_normalization' => 0,
+            'wall_id_missing_before_normalization' => 0,
+            'wall_id_missing_after_normalization' => 0,
+            'room_ids_recovered' => 0,
+            'wall_ids_recovered' => 0,
+            'geometry_valid_candidates' => 0,
+            'geometry_rejected_candidates' => 0,
+            'room_wall_recommendations_generated' => count($suggestions),
+            'room_wall_recommendations_merged' => count($suggestions),
+            'visual_final_candidates' => 0,
+            'final_candidates' => count($suggestions),
+            'review_required_candidates' => count($suggestions),
+            'provider_localized_evidence_candidates' => 0,
+            'pixel_verified_candidates' => 0,
+            'unverified_candidates' => count($suggestions),
+            'planned_areas' => $groqCoverage['planned_areas'] ?? 0,
+            'completed_areas' => $groqCoverage['completed_areas'] ?? 0,
+            'failed_areas' => $groqCoverage['failed_areas'] ?? 0,
+            'unattempted_areas' => $groqCoverage['unattempted_areas'] ?? 0,
+            'rejected' => [],
+        ];
+
+        Log::warning('AI OPENING PROVIDERS FAILED; RETURNING ROOM WALL RECOMMENDATIONS ONLY', [
+            'map_id' => $map->id,
+            'batch_id' => $batchId,
+            'recommendation_count' => count($suggestions),
+            'provider_errors' => $errors,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $providerFailureSummary . ' ' . count($suggestions) . ' saran geometri tersedia untuk pemeriksaan manual.',
+            'batch_id' => $batchId,
+            'opening_count' => count($suggestions),
+            'openings' => array_values($suggestions),
+            'coverage' => $coverage,
+            'diagnostics' => $diagnostics,
+            'geometry_recommendation_diagnostics' => $roomWallRecommendationDiagnostics,
+        ]);
+    }
+
     throw new \RuntimeException('Semua provider AI gagal. ' . implode(' | ', $errors));
 }
 
@@ -1567,22 +1671,54 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 );
                 $unique[$index]['review_required'] = $reviewFlags !== [];
                 $unique[$index]['review_flags'] = $reviewFlags;
+                $unique[$index]['source'] = 'visual_ai_detection';
             }
 
+            // Add Room–Wall geometry recommendations without calling them visual
+            // detections. A recommendation close to an existing visual candidate
+            // on the same Room/Wall is suppressed to avoid duplicate previews.
+            $acceptedRoomWallRecommendations = [];
+            foreach ($roomWallRecommendations as $recommendation) {
+                $duplicateOfVisual = false;
+                foreach ($unique as $visualCandidate) {
+                    $visualRoomId = (int) ($visualCandidate['room_id'] ?? 0);
+                    $recommendationRoomId = (int) ($recommendation['room_id'] ?? 0);
+                    $visualWallId = (int) ($visualCandidate['wall_id'] ?? 0);
+                    $recommendationWallId = (int) ($recommendation['wall_id'] ?? 0);
+                    if ($visualRoomId !== $recommendationRoomId
+                        || ($visualWallId > 0 && $recommendationWallId > 0 && $visualWallId !== $recommendationWallId)) {
+                        continue;
+                    }
+                    if (hypot(
+                        (float) $visualCandidate['x'] - (float) $recommendation['x'],
+                        (float) $visualCandidate['y'] - (float) $recommendation['y']
+                    ) <= 1.5) {
+                        $duplicateOfVisual = true;
+                        break;
+                    }
+                }
+                if (!$duplicateOfVisual) {
+                    $recommendation['ai_batch_id'] = $batchId;
+                    $recommendation['crop_id'] = 'room-wall-geometry';
+                    $acceptedRoomWallRecommendations[] = $recommendation;
+                }
+            }
+
+            $responseOpenings = array_values(array_merge($unique, $acceptedRoomWallRecommendations));
             $rawOpeningCount = count($rawOpenings);
             $validatedOpeningCount = $geometryValidCandidates;
             $deduplicatedOpeningCount = count($unique);
             $reviewRequiredCount = count(array_filter(
-                $unique,
+                $responseOpenings,
                 static fn (array $opening): bool => ($opening['review_required'] ?? false) === true
             ));
             $localizedEvidenceCount = count(array_filter(
                 $unique,
-                static fn (array $opening): bool => $opening['visual_evidence_status'] === 'provider_reported_localized'
+                static fn (array $opening): bool => ($opening['visual_evidence_status'] ?? null) === 'provider_reported_localized'
             ));
             // Provider-localized evidence is still not pixel verification.
             // Until a pixel-level verifier exists, all candidates remain unverified.
-            $unverifiedCount = count($unique);
+            $unverifiedCount = count($responseOpenings);
             $duplicateMergedCount = $rejected['duplicate_same_wall'] + $rejected['duplicate_cross_wall'];
             $selectedPartialGroq = in_array($groqCoverage['status'], ['partial', 'failed', 'unavailable'], true)
                 || str_contains((string) $providerUsed, ':partial');
@@ -1621,6 +1757,8 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 'rooms_requiring_door' => $roomsRequiringDoorCount,
                 'raw_candidates' => $rawOpeningCount,
                 'validated_candidates' => $validatedOpeningCount,
+                'visual_candidates' => count($unique),
+                'room_wall_recommendations' => count($acceptedRoomWallRecommendations),
                 'provider_localized_evidence_candidates' => $localizedEvidenceCount,
                 'pixel_verified_candidates' => 0,
                 'unverified_candidates' => $unverifiedCount,
@@ -1678,7 +1816,10 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                     'invalid_wall_geometry', 'invalid_coordinates',
                 ])),
                 'deduplicated_candidates' => $deduplicatedOpeningCount,
-                'final_candidates' => count($unique),
+                'room_wall_recommendations_generated' => count($roomWallRecommendations),
+                'room_wall_recommendations_merged' => count($acceptedRoomWallRecommendations),
+                'visual_final_candidates' => count($unique),
+                'final_candidates' => count($responseOpenings),
                 'review_required_candidates' => $reviewRequiredCount,
                 'provider_localized_evidence_candidates' => $localizedEvidenceCount,
                 'pixel_verified_candidates' => 0,
@@ -1691,7 +1832,7 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 'rejected' => $rejected,
             ];
 
-            foreach ($unique as &$opening) {
+            foreach ($responseOpenings as &$opening) {
                 unset($opening['_source_crop_id']);
             }
             unset($opening);
@@ -1701,13 +1842,16 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 'batch_id' => $batchId,
                 'raw_count' => $rawOpeningCount,
                 'geometry_valid_count' => $validatedOpeningCount,
-                'final_count' => count($unique),
+                'final_count' => count($responseOpenings),
+                'visual_candidate_count' => count($unique),
+                'room_wall_recommendation_count' => count($acceptedRoomWallRecommendations),
                 'coverage_status' => $coverage['status'],
                 'coverage' => $coverage,
                 'diagnostics' => $diagnostics,
+                'geometry_recommendation_diagnostics' => $roomWallRecommendationDiagnostics,
             ]);
 
-            $resultMessage = count($unique) . ' opening berhasil dianalisis. ' . (
+            $resultMessage = count($unique) . ' kandidat visual + ' . count($acceptedRoomWallRecommendations) . ' saran posisi Room–Wall. ' . (
                 $coverageWarnings !== []
                     ? implode(' ', $coverageWarnings)
                     : 'Pemindaian provider selesai; tetap periksa hasil visual sebelum menerapkan.'
@@ -1717,10 +1861,11 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
                 'success' => true,
                 'message' => $resultMessage,
                 'batch_id' => $batchId,
-                'opening_count' => count($unique),
-                'openings' => array_values($unique),
+                'opening_count' => count($responseOpenings),
+                'openings' => $responseOpenings,
                 'coverage' => $coverage,
                 'diagnostics' => $diagnostics,
+                'geometry_recommendation_diagnostics' => $roomWallRecommendationDiagnostics,
             ]);
         } catch (\Throwable $e) {
             $safeMessage = $this->sanitizeProviderErrorMessage($e->getMessage());
@@ -2402,6 +2547,20 @@ Log::info('AI OPENING PROVIDER SUCCESS', [
             : (is_string($error) ? $error : $response->json('message'));
 
         return $this->sanitizeProviderErrorMessage($message);
+    }
+
+    /** Parse provider body hints such as "try again in 12.5s" or "try again in 1m5s". */
+    private function providerRetryDelayFromMessage(string $message): ?int
+    {
+        if (preg_match('/try\s+again\s+in\s+(?:(\d+(?:\.\d+)?)\s*m)?\s*(?:(\d+(?:\.\d+)?)\s*s)?/i', $message, $matches) !== 1) {
+            return null;
+        }
+
+        $minutes = isset($matches[1]) && $matches[1] !== '' ? (float) $matches[1] : 0.0;
+        $seconds = isset($matches[2]) && $matches[2] !== '' ? (float) $matches[2] : 0.0;
+        $milliseconds = (int) ceil((($minutes * 60.0) + $seconds) * 1000);
+
+        return $milliseconds > 0 ? $milliseconds : null;
     }
 
     /** Convert valid Retry-After delta-seconds or HTTP-date values to milliseconds. */

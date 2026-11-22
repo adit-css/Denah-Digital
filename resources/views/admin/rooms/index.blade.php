@@ -245,6 +245,21 @@
         cursor: pointer;
     }
 
+    /* AI Opening previews use black for consistent contrast on the floor plan. */
+    .opening-line.ai-preview {
+        stroke: #111111 !important;
+        stroke-width: 4.5 !important;
+        stroke-linecap: round;
+        filter: drop-shadow(0 0 2px rgba(255,255,255,.98)) drop-shadow(0 1px 2px rgba(0,0,0,.78));
+    }
+
+    /* A selected candidate stays black; only its thickness/halo changes. */
+    .opening-line.ai-preview.ai-preview-selected {
+        stroke: #000000 !important;
+        stroke-width: 6 !important;
+        filter: drop-shadow(0 0 2.5px rgba(255,255,255,1)) drop-shadow(0 1px 3px rgba(0,0,0,.9));
+    }
+
     .opening-line.selected {
         stroke: #7c3aed !important;
         stroke-width: 4 !important;
@@ -644,7 +659,7 @@
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
                 <h2 class="text-lg font-semibold text-gray-800">🚪 AI Door / Opening Analysis</h2>
-                <p class="text-sm text-gray-500 mt-1">Deteksi pintu, bukaan, dan gerbang dari gambar denah asli dengan wall sebagai referensi.</p>
+                <p class="text-sm text-gray-500 mt-1">Analisis pintu dari gambar, ditambah saran posisi berdasarkan hubungan Room dan Wall tersimpan.</p>
             </div>
             <button type="button" id="ai-opening-analyze-button" class="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition">
                 🚪 Analisis Door
@@ -653,9 +668,9 @@
         <div id="ai-opening-result-area" class="hidden mt-5 border-t border-gray-200 pt-5">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <div>
-                    <h3 class="font-semibold text-gray-800">Hasil Deteksi Door / Opening</h3>
+                    <h3 class="font-semibold text-gray-800">Hasil Analisis Door / Opening</h3>
                     <p id="ai-opening-result-message" class="text-sm text-gray-500 mt-1"></p>
-                    <p class="text-xs text-amber-700 mt-2">Periksa garis hijau pada denah. Pastikan bukaan menempel pada wall sebelum menerapkan hasil.</p>
+                    <p class="text-xs text-violet-700 mt-2">Preview Opening hitam = kandidat belum dipilih. Kandidat terpilih ditampilkan sedikit lebih tebal dengan halo putih. Saran geometri adalah posisi awal, bukan deteksi visual pintu.</p>
                 </div>
                 <button type="button" id="ai-opening-apply-button" class="hidden px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition">
                     ✓ Terapkan Opening
@@ -665,9 +680,9 @@
             <div id="ai-opening-review-confirmation" class="hidden mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <label class="flex items-start gap-2 text-sm text-amber-900">
                     <input id="ai-opening-review-ack" type="checkbox" class="mt-0.5 rounded border-amber-400 text-amber-700 focus:ring-amber-500">
-                    <span>Saya sudah memeriksa setiap garis kandidat berwarna hijau pada denah, memastikan tanda fisiknya benar-benar pintu/bukaan/gerbang, dan memahami cakupan pemindaian di atas.</span>
+                    <span>Saya memahami saran geometri dibuat sebagai posisi awal dari empat sisi Wall, bukan bukti visual pintu. Setelah diterapkan, saya akan memeriksa denah dan menghapus kandidat yang ternyata bukan pintu.</span>
                 </label>
-                <p class="mt-2 text-xs text-amber-800">AI belum melakukan verifikasi piksel otomatis. Hasil parsial atau kandidat yang masih meragukan tidak boleh diterapkan sebelum diperiksa secara visual.</p>
+                <p class="mt-2 text-xs text-amber-800">Satu kandidat awal dibuat untuk setiap Room yang memiliki empat sisi Wall. Ruangan yang ternyata tidak memiliki pintu dapat dihapus manual setelah diterapkan. Deteksi visual AI tetap perlu diperiksa terpisah.</p>
             </div>
             <p id="ai-opening-apply-status" class="mt-3 text-sm" aria-live="polite"></p>
             <div id="ai-opening-list" class="mt-4 space-y-2 max-h-64 overflow-y-auto"></div>
@@ -3006,6 +3021,12 @@
                     line.setAttribute('x2', x2);
                     line.setAttribute('y2', y2);
                     line.classList.add('opening-line');
+                    if (opening._aiPreview === true) {
+                        line.classList.add('ai-preview');
+                        if (opening._applySelected === true) {
+                            line.classList.add('ai-preview-selected');
+                        }
+                    }
                     line.dataset.openingIndex = index;
                     if (opening.id) {
                         line.dataset.bulkType = 'opening';
@@ -3378,6 +3399,26 @@
                 };
             }
 
+            function selectedAiOpeningCandidates() {
+                return aiDetectedOpenings.filter(opening => opening._applySelected === true);
+            }
+
+            function syncAiOpeningApplyControls() {
+                if (!aiOpeningApplyButton) return;
+                const selectedCount = selectedAiOpeningCandidates().length;
+                const acknowledged = aiOpeningReviewAck?.checked === true;
+                aiOpeningApplyButton.disabled = selectedCount === 0 || !acknowledged;
+                aiOpeningApplyButton.textContent = selectedCount === 0
+                    ? `Pilih kandidat Opening untuk diterapkan (${aiDetectedOpenings.length} tersedia)`
+                    : (acknowledged
+                        ? `✓ Terapkan ${selectedCount} Opening terpilih`
+                        : `✓ Konfirmasi ${selectedCount} Opening terpilih`);
+                aiOpeningApplyButton.classList.toggle('bg-green-600', acknowledged && selectedCount > 0);
+                aiOpeningApplyButton.classList.toggle('hover:bg-green-700', acknowledged && selectedCount > 0);
+                aiOpeningApplyButton.classList.toggle('bg-gray-400', !(acknowledged && selectedCount > 0));
+                aiOpeningApplyButton.classList.toggle('cursor-not-allowed', !(acknowledged && selectedCount > 0));
+            }
+
             if (aiOpeningAnalyzeButton) {
                 aiOpeningAnalyzeButton.addEventListener('click', async function () {
                     const csrfToken = aiAnalyzeForm?.querySelector('input[name="_token"]')?.value;
@@ -3413,19 +3454,28 @@
                             throw new Error(result.message || `Gagal menganalisis opening. HTTP ${response.status}`);
                         }
 
-                        aiDetectedOpenings = Array.isArray(result.openings) ? result.openings : [];
+                        aiDetectedOpenings = Array.isArray(result.openings)
+                            ? result.openings.map(opening => ({
+                                ...opening,
+                                // User requested a first-pass candidate for every
+                                // four-sided Room; geometry suggestions are selected
+                                // by default and can be unchecked before applying.
+                                _applySelected: opening.source === 'room_wall_recommendation',
+                            }))
+                            : [];
                         aiOpeningBatchId = result.batch_id || null;
                         if (aiOpeningResultMessage) {
                             const coverage = result.coverage || {};
                             const diagnostics = result.diagnostics || {};
                             const areas = coverage.areas || {};
-                            const coverageLabel = coverage.status === 'partial_provider_scan'
-                                ? 'Pemindaian provider parsial.'
-                                : (coverage.status === 'suspiciously_sparse_result'
-                                    ? 'Jumlah hasil mencurigakan sedikit; kelengkapan deteksi belum dapat dipastikan.'
-                                    : (coverage.status === 'provider_reported_gaps'
-                                        ? 'Provider melaporkan area yang belum terverifikasi.'
-                                        : 'Pemindaian provider selesai; deteksi tetap perlu ditinjau secara visual.'));
+                            const coverageLabels = {
+                                provider_failed_room_wall_recommendations_only: 'Provider AI gagal; yang tersedia hanya saran geometri Room–Wall.',
+                                partial_provider_scan: 'Pemindaian provider parsial.',
+                                suspiciously_sparse_result: 'Jumlah hasil mencurigakan sedikit; kelengkapan deteksi belum dapat dipastikan.',
+                                provider_reported_gaps: 'Provider melaporkan area yang belum terverifikasi.',
+                            };
+                            const coverageLabel = coverageLabels[coverage.status]
+                                || 'Pemindaian provider selesai; deteksi tetap perlu ditinjau secara visual.';
                             const coverageNotes = Array.isArray(coverage.notes)
                                 ? coverage.notes.filter(note => typeof note === 'string').join(' ')
                                 : '';
@@ -3440,21 +3490,60 @@
                                 }).join('; ')
                                 : '';
                             const openingGeometryNotes = `${recoveredWallCount ? `Wall yang berhasil dicocokkan ulang: ${recoveredWallCount}. ` : ''}${rejectedGeometryDetails ? `Contoh kandidat yang ditolak: ${rejectedGeometryDetails}. ` : ''}`;
-                            aiOpeningResultMessage.textContent = `${aiDetectedOpenings.length} kandidat pintu/bukaan. ${coverageLabel} ${coverageCounts} ${openingGeometryNotes}Klaim bukti visual berasal dari provider, bukan verifikasi piksel otomatis. ${coverageNotes} Hasil ditampilkan sebagai garis hijau pada denah.`;
+                            const visualCount = Number(diagnostics.visual_final_candidates ?? (aiDetectedOpenings.length - Number(coverage.room_wall_recommendations || 0)));
+                            const recommendationCount = Number(coverage.room_wall_recommendations ?? diagnostics.room_wall_recommendations_merged ?? 0);
+                            aiOpeningResultMessage.textContent = `${aiDetectedOpenings.length} kandidat tersedia: ${visualCount} deteksi visual + ${recommendationCount} kandidat geometri Room–Wall. Semua kandidat geometri dipilih otomatis; deteksi visual tetap perlu dipilih setelah diperiksa. ${coverageLabel} ${coverageCounts} ${openingGeometryNotes}${coverageNotes} Preview Opening hitam; kandidat terpilih tampil lebih tebal dengan halo putih.`;
                         }
                         if (aiOpeningList) {
                             aiOpeningList.innerHTML = '';
                             aiDetectedOpenings.forEach((opening, index) => {
                                 const item = document.createElement('div');
-                                item.className = 'border border-gray-200 rounded-lg p-3';
+                                const isGeometrySuggestion = opening.source === 'room_wall_recommendation';
+                                item.className = `border rounded-lg p-3 ${isGeometrySuggestion ? 'border-violet-200 bg-violet-50/30' : 'border-gray-200'}`;
+                                const selectionLabel = document.createElement('label');
+                                selectionLabel.className = 'flex items-center gap-2 mb-2 text-xs font-semibold text-gray-700 cursor-pointer';
+                                const selectionCheckbox = document.createElement('input');
+                                selectionCheckbox.type = 'checkbox';
+                                selectionCheckbox.checked = opening._applySelected === true;
+                                selectionCheckbox.className = 'rounded border-gray-300 text-teal-700 focus:ring-teal-600';
+                                const selectionText = document.createElement('span');
+                                selectionText.textContent = isGeometrySuggestion
+                                    ? 'Dipilih otomatis sebagai kandidat pintu awal (hapus centang bila tidak diperlukan)'
+                                    : 'Saya sudah memeriksa dan ingin menerapkan kandidat ini';
+                                selectionLabel.append(selectionCheckbox, selectionText);
+                                selectionCheckbox.addEventListener('change', function () {
+                                    opening._applySelected = selectionCheckbox.checked;
+                                    if (aiOpeningReviewAck) aiOpeningReviewAck.checked = false;
+                                    openings[index] = openingToEditorLine({ ...opening, _aiPreview: true });
+                                    renderOpenings(openings);
+                                    syncAiOpeningApplyControls();
+                                });
+
+                                const sourceBadge = document.createElement('p');
+                                sourceBadge.className = isGeometrySuggestion
+                                    ? 'text-xs font-bold text-violet-700 mb-1'
+                                    : 'text-xs font-bold text-teal-700 mb-1';
+                                sourceBadge.textContent = isGeometrySuggestion
+                                    ? (opening.recommendation_kind === 'floor2_double_wall'
+                                        ? 'Saran geometri: pasangan Wall lantai 2 ↔ lantai 1'
+                                        : (opening.recommendation_kind === 'nearby_outer_wall'
+                                            ? 'Saran geometri: Wall tetangga di luar Room'
+                                            : 'Saran geometri: pilihan sisi dari empat Wall Room'))
+                                    : 'Deteksi visual dari AI';
+
                                 const type = String(opening.type || 'door');
                                 const side = String(opening.side || 'custom');
                                 const room = opening.room_id
-                                    ? `Room ID ${opening.room_id} · ${opening.floor || 'lantai belum tercatat'}`
+                                    ? `${opening.room_label || `Room ID ${opening.room_id}`} · ${opening.floor || 'lantai belum tercatat'}`
                                     : 'Ruangan belum dipastikan';
-                                const confidence = Number.isFinite(Number(opening.confidence))
-                                    ? `${Math.round(Number(opening.confidence) * 100)}%` : '-';
-                                item.innerHTML = `<div class="flex items-center justify-between gap-3"><div><p class="text-sm font-semibold text-gray-800">${escapeHtml(type)} #${index + 1}</p><p class="text-xs text-gray-500 mt-1">${escapeHtml(room)} · sisi ${escapeHtml(side)}</p><p class="text-xs text-gray-500 mt-1">${escapeHtml(String(opening.reason || ''))}</p></div><span class="text-xs text-gray-500">Confidence ${confidence}</span></div>`;
+                                const hasConfidence = opening.confidence !== null && opening.confidence !== undefined
+                                    && Number.isFinite(Number(opening.confidence));
+                                const confidenceText = hasConfidence
+                                    ? `Confidence ${Math.round(Number(opening.confidence) * 100)}%`
+                                    : (isGeometrySuggestion ? 'Saran geometri' : 'Confidence tidak tersedia');
+                                const details = document.createElement('div');
+                                details.innerHTML = `<div class="flex items-center justify-between gap-3"><div><p class="text-sm font-semibold text-gray-800">${escapeHtml(type)} #${index + 1}</p><p class="text-xs text-gray-500 mt-1">${escapeHtml(room)} · sisi ${escapeHtml(side)}</p><p class="text-xs text-gray-500 mt-1">${escapeHtml(String(opening.reason || ''))}</p></div><span class="text-xs text-gray-500">${escapeHtml(confidenceText)}</span></div>`;
+                                item.append(selectionLabel, sourceBadge, details);
                                 if (opening.evidence_type || opening.evidence_description || (opening.evidence_x != null && opening.evidence_y != null)) {
                                     const evidence = document.createElement('p');
                                     evidence.className = 'text-xs text-slate-600 mt-1';
@@ -3474,7 +3563,11 @@
                                 if (opening.review_required === true) {
                                     const review = document.createElement('p');
                                     review.className = 'text-xs font-semibold text-amber-700 mb-2';
-                                    review.textContent = 'Perlu pemeriksaan visual';
+                                    review.textContent = isGeometrySuggestion
+                                        ? (opening.recommendation_kind === 'perimeter_default'
+                                            ? 'Perlu pemeriksaan sisi pintu awal'
+                                            : 'Perlu pemeriksaan posisi Room–Wall')
+                                        : 'Perlu pemeriksaan visual';
                                     item.prepend(review);
 
                                     const reviewFlags = Array.isArray(opening.review_flags) ? opening.review_flags : [];
@@ -3487,6 +3580,12 @@
                                     }
                                     if (reviewFlags.includes('room_floor_unknown_review_required')) {
                                         reviewDetails.push('Lantai room belum tercatat; periksa sebelum menerapkan.');
+                                    }
+                                    if (reviewFlags.includes('room_wall_geometry_suggestion')) {
+                                        reviewDetails.push('Posisi ini disarankan dari pasangan/kedekatan Wall. Sistem belum membuktikan bahwa pintu benar-benar ada pada gambar.');
+                                    }
+                                    if (reviewFlags.includes('four_sided_perimeter_initial_suggestion')) {
+                                        reviewDetails.push('Sisi ini dipilih sebagai posisi pintu awal dari empat Wall Room. Sistem belum membuktikan bahwa pintu terlihat pada denah; hapus manual bila tidak sesuai.');
                                     }
                                     if (reviewFlags.includes('pixel_verification_unavailable')) {
                                         reviewDetails.push('Bukti dari AI belum diverifikasi piksel; pastikan tanda fisiknya benar-benar pintu atau bukaan, bukan panah/teks/garis lain.');
@@ -3505,7 +3604,11 @@
                             });
                         }
                         // Overlay AI ditampilkan sementara; editor manual tetap bisa dipakai setelah preview.
-                        openings = aiDetectedOpenings.map(openingToEditorLine);
+                        openings = aiDetectedOpenings.map(opening => openingToEditorLine({
+                            ...opening,
+                            _aiPreview: true,
+                            _applySelected: opening._applySelected === true,
+                        }));
                         selectedOpeningIndex = null;
                         renderOpenings(openings);
                         updateOpeningControls();
@@ -3514,12 +3617,7 @@
                             aiOpeningApplyButton?.classList.remove('hidden');
                             aiOpeningReviewConfirmation?.classList.remove('hidden');
                             if (aiOpeningReviewAck) aiOpeningReviewAck.checked = false;
-                            if (aiOpeningApplyButton) {
-                                aiOpeningApplyButton.disabled = true;
-                                aiOpeningApplyButton.textContent = `✓ Periksa ${aiDetectedOpenings.length} Opening sebelum diterapkan`;
-                                aiOpeningApplyButton.classList.remove('bg-green-600', 'hover:bg-green-700');
-                                aiOpeningApplyButton.classList.add('bg-gray-400', 'cursor-not-allowed');
-                            }
+                            syncAiOpeningApplyControls();
                         }
                     } catch (error) {
                         console.error('AI OPENING ANALYSIS ERROR:', error);
@@ -3535,30 +3633,26 @@
             }
 
             if (aiOpeningReviewAck) {
-                aiOpeningReviewAck.addEventListener('change', function () {
-                    const acknowledged = aiOpeningReviewAck.checked;
-                    if (aiOpeningApplyButton) {
-                        aiOpeningApplyButton.disabled = !acknowledged;
-                        aiOpeningApplyButton.textContent = acknowledged
-                            ? `✓ Terapkan ${aiDetectedOpenings.length} Opening yang sudah diperiksa`
-                            : `✓ Periksa ${aiDetectedOpenings.length} Opening sebelum diterapkan`;
-                        aiOpeningApplyButton.classList.toggle('bg-green-600', acknowledged);
-                        aiOpeningApplyButton.classList.toggle('hover:bg-green-700', acknowledged);
-                        aiOpeningApplyButton.classList.toggle('bg-gray-400', !acknowledged);
-                        aiOpeningApplyButton.classList.toggle('cursor-not-allowed', !acknowledged);
-                    }
-                });
+                aiOpeningReviewAck.addEventListener('change', syncAiOpeningApplyControls);
             }
 
             if (aiOpeningApplyButton) {
                 aiOpeningApplyButton.addEventListener('click', async function () {
                     const csrfToken = aiAnalyzeForm?.querySelector('input[name="_token"]')?.value;
+                    const selectedOpenings = selectedAiOpeningCandidates();
                     if (!csrfToken || !aiOpeningBatchId || aiDetectedOpenings.length === 0) {
                         if (aiOpeningApplyStatus) {
                             aiOpeningApplyStatus.className = 'mt-3 text-sm font-semibold text-red-700';
                             aiOpeningApplyStatus.textContent = !csrfToken
                                 ? 'CSRF token tidak ditemukan. Muat ulang halaman sebelum mencoba lagi.'
                                 : 'Batch Opening tidak valid. Jalankan analisis ulang sebelum menerapkan.';
+                        }
+                        return;
+                    }
+                    if (selectedOpenings.length === 0) {
+                        if (aiOpeningApplyStatus) {
+                            aiOpeningApplyStatus.className = 'mt-3 text-sm font-semibold text-amber-700';
+                            aiOpeningApplyStatus.textContent = 'Centang setidaknya satu kandidat yang sudah diperiksa.';
                         }
                         return;
                     }
@@ -3571,7 +3665,7 @@
                     }
 
                     aiOpeningApplyButton.disabled = true;
-                    aiOpeningApplyButton.textContent = `⏳ Menyimpan ${aiDetectedOpenings.length} Opening...`;
+                    aiOpeningApplyButton.textContent = `⏳ Menyimpan ${selectedOpenings.length} Opening...`;
                     if (aiOpeningApplyStatus) {
                         aiOpeningApplyStatus.className = 'mt-3 text-sm text-gray-600';
                         aiOpeningApplyStatus.textContent = 'Menyimpan hasil Opening...';
@@ -3588,7 +3682,19 @@
                             body: JSON.stringify({
                                 batch_id: aiOpeningBatchId,
                                 review_confirmed: true,
-                                openings: aiDetectedOpenings,
+                                openings: selectedOpenings.map(opening => ({
+                                    room_id: opening.room_id ?? null,
+                                    wall_id: opening.wall_id ?? null,
+                                    x: opening.x,
+                                    y: opening.y,
+                                    width: opening.width,
+                                    height: opening.height,
+                                    type: opening.type,
+                                    side: opening.side,
+                                    swing: opening.swing,
+                                    confidence: opening.confidence,
+                                    reason: opening.reason,
+                                })),
                             }),
                         });
                         const result = await response.json();
@@ -3611,8 +3717,7 @@
                             aiOpeningApplyStatus.className = 'mt-3 text-sm font-semibold text-red-700';
                             aiOpeningApplyStatus.textContent = error.message || 'Gagal menerapkan opening.';
                         }
-                        aiOpeningApplyButton.disabled = !aiOpeningReviewAck?.checked;
-                        aiOpeningApplyButton.textContent = `✓ Terapkan ${aiDetectedOpenings.length} Opening yang sudah diperiksa`;
+                        syncAiOpeningApplyControls();
                     }
                 });
             }

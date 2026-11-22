@@ -88,6 +88,23 @@ class DigitalMapController extends Controller
             ->orderBy('id')
             ->get();
 
+        // Room-owned canonical Wall geometry is used by the Opening editor to
+        // snap a dragged door to the nearest side and update its wall_id.
+        $openingEditorWalls = $map->walls()
+            ->whereNotNull('room_id')
+            ->orderBy('id')
+            ->get(['id', 'room_id', 'x1', 'y1', 'x2', 'y2', 'side'])
+            ->map(fn ($wall) => [
+                'id' => (int) $wall->id,
+                'room_id' => (int) $wall->room_id,
+                'x1' => (float) $wall->x1,
+                'y1' => (float) $wall->y1,
+                'x2' => (float) $wall->x2,
+                'y2' => (float) $wall->y2,
+                'side' => (string) ($wall->side ?: 'custom'),
+            ])
+            ->values();
+
         $digitalDesigns = $map->digitalDesigns()
             ->orderBy('name')
             ->orderBy('id')
@@ -123,6 +140,7 @@ class DigitalMapController extends Controller
             'elements',
             'openings',
             'doors',
+            'openingEditorWalls',
             'digitalDesigns',
             'floors'
         ));

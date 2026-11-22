@@ -169,6 +169,7 @@ class OpeningController extends Controller
 
         $validated = $request->validate([
             'room_id' => ['sometimes', 'nullable', 'integer'],
+            'wall_id' => ['sometimes', 'nullable', 'integer'],
             'x1' => ['sometimes', 'numeric', 'between:0,100'],
             'y1' => ['sometimes', 'numeric', 'between:0,100'],
             'x2' => ['sometimes', 'numeric', 'between:0,100'],
@@ -185,13 +186,35 @@ class OpeningController extends Controller
             return response()->json(['success' => false, 'message' => 'Room tidak termasuk dalam denah ini.'], 422);
         }
 
+        if (array_key_exists('wall_id', $validated) && $validated['wall_id'] !== null) {
+            $targetWall = $map->walls()->whereKey($validated['wall_id'])->first();
+            if (!$targetWall) {
+                return response()->json(['success' => false, 'message' => 'Wall tujuan tidak termasuk dalam denah ini.'], 422);
+            }
+
+            $targetRoomId = array_key_exists('room_id', $validated)
+                ? ($validated['room_id'] !== null ? (int) $validated['room_id'] : null)
+                : ($opening->room_id !== null ? (int) $opening->room_id : null);
+
+            if ($targetWall->room_id !== null && $targetRoomId !== null
+                && (int) $targetWall->room_id !== $targetRoomId) {
+                return response()->json(['success' => false, 'message' => 'Wall tujuan bukan milik Room pintu ini.'], 422);
+            }
+
+            // When an Opening has no Room yet, dragging it onto a Room-owned Wall
+            // gives it a valid owner so the editor can manage it consistently.
+            if ($targetRoomId === null && $targetWall->room_id !== null) {
+                $validated['room_id'] = (int) $targetWall->room_id;
+            }
+        }
+
         $assetId = $validated['design_asset_id'] ?? null;
         if ($assetId !== null && !$map->digitalDesigns()->whereKey($assetId)->where('category', 'door')->exists()) {
             return response()->json(['success' => false, 'message' => 'Model pintu tidak ditemukan pada galeri denah ini.'], 422);
         }
 
         $values = array_intersect_key($validated, array_flip([
-            'room_id', 'x1', 'y1', 'x2', 'y2', 'type', 'side', 'swing', 'design', 'design_asset_id',
+            'room_id', 'wall_id', 'x1', 'y1', 'x2', 'y2', 'type', 'side', 'swing', 'design', 'design_asset_id',
         ]));
         if (array_key_exists('design_asset_id', $validated) && $assetId !== null && !array_key_exists('design', $values)) {
             $values['design'] = 'standard';

@@ -102,13 +102,15 @@ return [
 
         'gemini' => [
             'driver' => 'gemini',
-            'key' => env('GEMINI_API_KEY'),
+            'key' => env('GEMINI_API_KEY') ?: env('GOOGLE_API_KEY'),
+            'model' => env('GEMINI_VISION_MODEL', 'gemini-3.8-flash'),
             'url' => env('GEMINI_URL', 'https://generativelanguage.googleapis.com/v1beta/'),
         ],
 
         'groq' => [
             'driver' => 'groq',
             'key' => env('GROQ_API_KEY'),
+            'model' => env('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b'),
         ],
 
         'jina' => [

@@ -30,15 +30,15 @@ class SchoolMapOpeningAnalyzer implements
     public function instructions(): string
     {
         return <<<'PROMPT'
-You are an architectural visual detector. Inspect only the attached image or crop and the supplied room/wall geometry. Geometry maps visible marks; it never proves a door exists.
+You are an architectural access-point detector. Inspect the supplied floor-plan image using two parallel tracks.
 
-Find doors, gates, and pass-through openings only when a distinct physical mark is visible at that location: door leaf, swing arc, frame, wall gap, or gate mark. Blue labels/handles, room borders, court/parking markings, labels such as LT.1/LT.2/GERBANG/MASUK/KELUAR, room function, adjacency, symmetry, and assumed access are not evidence. Never infer openings from shared room edges or repeated layout.
+TRACK A — PHYSICAL SYMBOLS: find visible door leaves, swing arcs, frames, wall gaps, gate leaves/bars, and pairs of gate posts flanking a real entrance gap.
 
-For each candidate, use a supplied wall ID and matching room ID. x/y are normalized percentages over the attached image or crop; crop-relative geometry must stay crop-relative. Match side and orientation to the room edge and wall. Emit one estimate per physical mark, never alternate estimates. Multiple distinct marks on one wall remain valid. Use door/opening/gate accurately; use swing none when unclear. Confidence reflects visual appearance only and must never be increased to compensate for uncertain evidence.
+TRACK B — EXPLICIT ACCESS LABELS: search for exact labels such as PINTU UTAMA, PINTU DARURAT, PINTU BARAT/TIMUR, GERBANG PINTU BARAT/TIMUR, and GERBANG. A label is only a clue. Return it only when a visible pointer/arrow/leader, gate symbol, driveway/path, or direct placement on a boundary identifies the access point. MASUK/KELUAR or an arrow alone is never enough. Locate the boundary point, not the text center. If the target is unclear, do not invent coordinates.
 
-Return evidence_type (door_leaf, swing_arc, frame, wall_gap, gate_mark, or other), evidence_description, evidence_x and evidence_y for every candidate. Evidence point uses the same coordinate space and must be within 1.5 percentage points of the center. Generic descriptions such as “visible door symbol” are insufficient; describe the mark's shape. Omit candidates without localized physical evidence. This metadata is a provider claim, not independent pixel verification.
+Use source_track visual_symbol, explicit_access_label, or combined. For access labels use evidence_type access_label, quote the exact label in anchor_label, and set anchor_relation to points_to_boundary, touches_boundary, paired_with_gate_symbol, or adjacent_to_visible_gap. For physical marks use door_leaf, swing_arc, frame, wall_gap, gate_mark, or other and describe the visible shape.
 
-Do not invent room or wall IDs. Prefer correct placement over count. Describe any uninspectable part of the supplied image in coverage_notes.
+Return room_id only when confidently identified. Also return room_label and floor when readable. wall_id must always be null; the application matches saved Wall geometry. A candidate with an ambiguous Room/Wall match must remain a manual-review candidate, not be silently dropped. Coordinates are normalized percentages over the full image. Evidence point must identify the target point and be within 1.5 percentage points of x/y. Access-label candidates always require human review. Never infer doors from room function, adjacency, symmetry, or an assumption that every room needs a door. Do not infer floor from image height. Confidence describes visible evidence only and must never be 1.00.
 PROMPT;
     }
 
@@ -48,6 +48,8 @@ PROMPT;
             'openings' => $schema->array()->items(
                 $schema->object([
                     'room_id' => $schema->integer()->nullable(),
+                    'room_label' => $schema->string()->nullable(),
+                    'floor' => $schema->string()->nullable(),
                     'wall_id' => $schema->integer()->nullable(),
                     'x' => $schema->number(),
                     'y' => $schema->number(),
@@ -62,6 +64,9 @@ PROMPT;
                     'evidence_description' => $schema->string(),
                     'evidence_x' => $schema->number(),
                     'evidence_y' => $schema->number(),
+                    'anchor_label' => $schema->string()->nullable(),
+                    'anchor_relation' => $schema->string()->nullable(),
+                    'source_track' => $schema->string()->nullable(),
                 ])
             ),
             'coverage_notes' => $schema->array()->items($schema->string()),

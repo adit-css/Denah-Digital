@@ -149,21 +149,194 @@ class AiOpeningGeometryTest extends TestCase
         $this->assertSame(1, $absent['diagnostics']['normalization_failed_candidates']);
 
         $wallAmbiguous = $this->invoke('normalizeOpeningCandidateIdentifiers', [['room_id' => 7, 'x' => 30, 'y' => 90]], [$rooms[0]], $walls);
-        $this->assertSame(['ambiguous_wall_geometry_match'], $wallAmbiguous['candidates'][0]['_normalization_errors']);
+        $this->assertSame(['no_wall_geometry_match'], $wallAmbiguous['candidates'][0]['_normalization_errors']);
+        $this->assertSame(1, $wallAmbiguous['diagnostics']['normalized_candidates']);
+        $this->assertSame(1, $wallAmbiguous['diagnostics']['candidates_retained_for_manual_review']);
     }
 
-    public function test_supplied_wall_id_is_not_replaced_when_geometry_does_not_match(): void
+    public function test_provider_wall_id_is_ignored_and_candidate_is_not_attached_to_a_distant_wall(): void
     {
         $rooms = [['id' => 7, 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
         $walls = [['id' => 12, 'room_id' => 7, 'x1' => 10, 'y1' => 98.5, 'x2' => 90, 'y2' => 98.5]];
-        $result = $this->invoke('normalizeOpeningCandidateIdentifiers', [['room_id' => null, 'wall_id' => 12, 'x' => 30, 'y' => 89.8]], $rooms, $walls);
+        $result = $this->invoke('normalizeOpeningCandidateIdentifiers', [[
+            'room_id' => 7, 'wall_id' => 12, 'x' => 30, 'y' => 89.8,
+        ]], $rooms, $walls);
 
-        $this->assertSame(7, $result['candidates'][0]['room_id']);
-        $this->assertSame(12, $result['candidates'][0]['wall_id']);
+        $this->assertNull($result['candidates'][0]['wall_id']);
+        $this->assertSame(['no_wall_geometry_match'], $result['candidates'][0]['_normalization_errors']);
+        $this->assertSame(1, $result['diagnostics']['provider_wall_ids_ignored']);
         $this->assertSame('candidate_too_far_from_wall', $this->invoke('projectOpeningCenterToWall', 30.0, 89.8, 10.0, 98.5, 90.0, 98.5)['status']);
     }
 
-    public function test_six_overlapping_source_crops_keep_wall_geometry_and_unique_ids(): void
+    public function test_candidate_with_room_id_recovers_unique_wall_from_saved_geometry(): void
+    {
+        $rooms = [['id' => 7, 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
+        $walls = [
+            ['id' => 12, 'room_id' => 7, 'x1' => 10, 'y1' => 10, 'x2' => 90, 'y2' => 10],
+            ['id' => 13, 'room_id' => 7, 'x1' => 10, 'y1' => 90, 'x2' => 90, 'y2' => 90],
+        ];
+        $result = $this->invoke('normalizeOpeningCandidateIdentifiers', [[
+            'room_id' => 7, 'wall_id' => 99999, 'x' => 30, 'y' => 90,
+        ]], $rooms, $walls);
+
+        $this->assertSame(7, $result['candidates'][0]['room_id']);
+        $this->assertSame(13, $result['candidates'][0]['wall_id']);
+        $this->assertSame(1, $result['diagnostics']['wall_ids_recovered']);
+        $this->assertSame([], $result['candidates'][0]['_normalization_errors']);
+    }
+
+    public function test_candidate_without_ids_recovers_a_unique_room_and_wall_pair(): void
+    {
+        $rooms = [['id' => 7, 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
+        $walls = [['id' => 12, 'room_id' => 7, 'x1' => 10, 'y1' => 90, 'x2' => 90, 'y2' => 90]];
+        $result = $this->invoke('normalizeOpeningCandidateIdentifiers', [['x' => 30, 'y' => 90]], $rooms, $walls);
+
+        $this->assertSame(7, $result['candidates'][0]['room_id']);
+        $this->assertSame(12, $result['candidates'][0]['wall_id']);
+        $this->assertSame([], $result['candidates'][0]['_normalization_errors']);
+        $this->assertSame(1, $result['diagnostics']['room_ids_recovered']);
+        $this->assertSame(1, $result['diagnostics']['wall_ids_recovered']);
+    }
+
+    public function test_room_label_and_floor_recover_room_id_without_provider_room_id(): void
+    {
+        $rooms = [
+            ['id' => 7, 'name' => 'R. BK', 'code' => 'BK', 'floor' => 'LT.1', 'x' => 10, 'y' => 10, 'w' => 20, 'h' => 20],
+            ['id' => 8, 'name' => 'R. BK', 'code' => 'BK2', 'floor' => 'LT.2', 'x' => 10, 'y' => 10, 'w' => 20, 'h' => 20],
+        ];
+        $walls = [['id' => 12, 'room_id' => 7, 'x1' => 10, 'y1' => 30, 'x2' => 30, 'y2' => 30]];
+        $result = $this->invoke('normalizeOpeningCandidateIdentifiers', [[
+            'room_label' => 'R BK', 'floor' => 'Lantai 1', 'x' => 20, 'y' => 30,
+        ]], $rooms, $walls);
+
+        $this->assertSame(7, $result['candidates'][0]['room_id']);
+        $this->assertSame(12, $result['candidates'][0]['wall_id']);
+        $this->assertSame(1, $result['diagnostics']['room_ids_recovered_by_label']);
+    }
+
+
+    public function test_room_label_alias_and_floor_prevent_cross_floor_room_linking(): void
+    {
+        $rooms = [
+            ['id' => 7, 'name' => 'BK', 'code' => 'BK2', 'floor' => 'LT.2', 'x' => 10, 'y' => 10, 'w' => 20, 'h' => 20],
+            ['id' => 8, 'name' => 'BK', 'code' => 'BK1', 'floor' => 'LT.1', 'x' => 10, 'y' => 10, 'w' => 20, 'h' => 20],
+        ];
+        $walls = [
+            ['id' => 12, 'room_id' => 8, 'x1' => 10, 'y1' => 30, 'x2' => 30, 'y2' => 30],
+        ];
+
+        $result = $this->invoke('normalizeOpeningCandidateIdentifiers', [[
+            'room_id' => 7,
+            'room_label' => 'R. BK',
+            'floor' => 'Lantai 1',
+            'x' => 20,
+            'y' => 30,
+        ]], $rooms, $walls);
+
+        $this->assertSame(8, $result['candidates'][0]['room_id']);
+        $this->assertSame(12, $result['candidates'][0]['wall_id']);
+        $this->assertContains('room_floor_mismatch', $result['candidates'][0]['_normalization_errors']);
+        $this->assertSame(1, $result['diagnostics']['room_ids_recovered_by_label']);
+    }
+
+    public function test_manual_review_candidate_can_keep_a_unique_wall_when_room_is_unknown(): void
+    {
+        $candidate = [
+            'x' => 75.0, 'y' => 92.0, 'width' => 5.0, 'height' => 1.0,
+            'type' => 'gate', 'side' => 'bottom', 'swing' => 'none', 'confidence' => 0.9,
+            'reason' => 'Two black gate posts flank a visible gap at the site boundary.',
+            'evidence_type' => 'gate_mark',
+            'evidence_description' => 'Two black posts stand on either side of a visible entrance gap.',
+            'evidence_x' => 75.0, 'evidence_y' => 92.0,
+            'source_track' => 'visual_symbol',
+        ];
+
+        $manual = $this->invoke('buildManualReviewOpeningCandidate', $candidate, null, 15, null, ['no_room_geometry_match'], 'batch-test');
+
+        $this->assertNotNull($manual);
+        $this->assertNull($manual['room_id']);
+        $this->assertSame(15, $manual['wall_id']);
+        $this->assertContains('room_unresolved_manual_review', $manual['review_flags']);
+        $this->assertNotContains('wall_unresolved_manual_review', $manual['review_flags']);
+    }
+
+    public function test_explicit_access_label_requires_a_known_label_and_boundary_relation(): void
+    {
+        $valid = $this->invoke('openingVisualEvidenceStatus', [
+            'x' => 75.0, 'y' => 92.0, 'type' => 'gate', 'reason' => 'GERBANG PINTU TIMUR points to the site boundary',
+            'evidence_type' => 'access_label',
+            'evidence_description' => 'The visible GERBANG PINTU TIMUR label and marker point to the lower site boundary.',
+            'evidence_x' => 75.0, 'evidence_y' => 92.0,
+            'anchor_label' => 'GERBANG PINTU TIMUR', 'anchor_relation' => 'points_to_boundary',
+        ]);
+        $labelOnly = $this->invoke('openingVisualEvidenceStatus', [
+            'x' => 75.0, 'y' => 92.0, 'type' => 'gate', 'reason' => 'MASUK arrow appears nearby',
+            'evidence_type' => 'access_label',
+            'evidence_description' => 'MASUK text is visible near the lower area.',
+            'evidence_x' => 75.0, 'evidence_y' => 92.0,
+            'anchor_label' => 'MASUK', 'anchor_relation' => 'points_to_boundary',
+        ]);
+
+        $this->assertSame('provider_reported_access_label', $valid);
+        $this->assertSame('missing_or_generic', $labelOnly);
+    }
+
+    public function test_unresolved_access_label_is_kept_for_manual_review_not_auto_linked(): void
+    {
+        $candidate = [
+            'x' => 75.0, 'y' => 92.0, 'width' => 5.0, 'height' => 1.0,
+            'type' => 'gate', 'side' => 'bottom', 'swing' => 'none', 'confidence' => 0.85,
+            'reason' => 'GERBANG PINTU TIMUR label and directional marker identify the site boundary.',
+            'evidence_type' => 'access_label',
+            'evidence_description' => 'The GERBANG PINTU TIMUR label and marker point to the lower site boundary.',
+            'evidence_x' => 75.0, 'evidence_y' => 92.0,
+            'anchor_label' => 'GERBANG PINTU TIMUR', 'anchor_relation' => 'points_to_boundary',
+            'source_track' => 'explicit_access_label',
+        ];
+
+        $manual = $this->invoke('buildManualReviewOpeningCandidate', $candidate, null, null, null, ['no_room_geometry_match', 'no_wall_geometry_match'], 'batch-test');
+
+        $this->assertNotNull($manual);
+        $this->assertNull($manual['room_id']);
+        $this->assertNull($manual['wall_id']);
+        $this->assertTrue($manual['review_required']);
+        $this->assertContains('room_unresolved_manual_review', $manual['review_flags']);
+        $this->assertContains('wall_unresolved_manual_review', $manual['review_flags']);
+        $this->assertSame('provider_reported_access_label', $manual['visual_evidence_status']);
+    }
+
+    public function test_masuk_label_or_arrow_alone_is_not_retained_as_a_candidate(): void
+    {
+        $candidate = [
+            'x' => 75.0, 'y' => 92.0, 'width' => 5.0, 'height' => 1.0,
+            'type' => 'gate', 'side' => 'bottom', 'confidence' => 0.9,
+            'reason' => 'An arrow and MASUK label are visible.',
+            'evidence_type' => 'access_label', 'evidence_description' => 'MASUK label with arrow.',
+            'evidence_x' => 75.0, 'evidence_y' => 92.0,
+            'anchor_label' => 'MASUK', 'anchor_relation' => 'points_to_boundary',
+        ];
+
+        $manual = $this->invoke('buildManualReviewOpeningCandidate', $candidate, null, null, null, [], 'batch-test');
+        $this->assertNull($manual);
+    }
+
+    public function test_gate_evidence_alias_is_canonicalized_without_weakening_shape_checks(): void
+    {
+        $status = $this->invoke('openingVisualEvidenceStatus', [
+            'x' => 75.39,
+            'y' => 91.82,
+            'type' => 'gate',
+            'reason' => 'Visible black gate posts flank a clear gap in the boundary wall',
+            'evidence_type' => 'gate',
+            'evidence_description' => 'Two black gate posts stand on either side of the entrance gap',
+            'evidence_x' => 75.39,
+            'evidence_y' => 91.57,
+        ]);
+
+        $this->assertSame('provider_reported_localized', $status);
+    }
+
+    public function test_six_overlapping_source_crops_keep_room_floor_and_id_free_wall_geometry(): void
     {
         $image = imagecreatetruecolor(640, 360);
         ob_start();
@@ -175,7 +348,7 @@ class AiOpeningGeometryTest extends TestCase
             ['id' => 1, 'room_id' => 7, 'x1' => 10, 'y1' => 50, 'x2' => 90, 'y2' => 50],
             ['id' => 2, 'room_id' => 7, 'x1' => 50, 'y1' => 10, 'x2' => 50, 'y2' => 90],
         ];
-        $rooms = [['id' => 7, 'name' => 'Room', 'code' => '', 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
+        $rooms = [['id' => 7, 'name' => 'Room', 'code' => '', 'floor' => 'LT.1', 'x' => 10, 'y' => 10, 'w' => 80, 'h' => 80]];
         $plan = $this->invoke('buildOpeningAnalysisAreas', $contents, 'image/png', $walls, $rooms);
 
         $this->assertSame(6, $plan['planned_count']);
@@ -183,8 +356,9 @@ class AiOpeningGeometryTest extends TestCase
         $this->assertSame([], $plan['failed']);
         $this->assertCount(6, array_unique(array_column($plan['areas'], 'crop_id')));
         $allWallRows = array_merge(...array_column($plan['areas'], 'wall_records'));
-        $this->assertTrue((bool) array_filter($allWallRows, static fn (string $row): bool => str_starts_with($row, '1|7|')));
-        $this->assertTrue((bool) array_filter($allWallRows, static fn (string $row): bool => str_starts_with($row, '2|7|')));
+        $this->assertGreaterThanOrEqual(2, count(array_filter($allWallRows, static fn (string $row): bool => str_starts_with($row, '7|'))));
+        $allRoomRows = array_merge(...array_column($plan['areas'], 'room_records'));
+        $this->assertNotEmpty(array_filter($allRoomRows, static fn (string $row): bool => str_starts_with($row, '7|LT.1|Room|')));
     }
 
     public function test_crop_local_candidate_and_evidence_coordinates_map_back_to_full_image(): void

@@ -154,10 +154,24 @@ class RoomGeometrySynchronizer
 
             // Opening punya pusat/ukuran dan endpoint. Sinkronkan keduanya
             // agar renderer lama dan renderer berbasis garis memakai posisi sama.
-            $openings = Opening::query()
+            // Opening dapat terikat langsung ke Room melalui room_id, atau
+            // secara struktural melalui wall_id. Ambil kedua jalur relasi supaya
+            // Opening tetap menempel pada Wall ketika Room dipindahkan/di-resize.
+            $roomWallIds = Wall::query()
                 ->where('map_id', $room->map_id)
                 ->where('room_id', $room->id)
-                ->get();
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            $openingsQuery = Opening::query()->where('map_id', $room->map_id);
+            $openingsQuery->where(function ($query) use ($room, $roomWallIds): void {
+                $query->where('room_id', $room->id);
+                if ($roomWallIds !== []) {
+                    $query->orWhereIn('wall_id', $roomWallIds);
+                }
+            });
+            $openings = $openingsQuery->get();
 
             foreach ($openings as $opening) {
                 $openingChanges = [

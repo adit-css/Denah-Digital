@@ -20,7 +20,7 @@ class DigitalMapElementController extends Controller
     public function store(Request $request, Map $map)
     {
         $validated = $request->validate([
-            'type' => 'required|string|in:room,wall,door,corridor,stairs,facility,label',
+            'type' => 'required|string|in:room,wall,door,area,corridor,stairs,facility,label',
             'room_id' => 'nullable|integer|exists:rooms,id',
             'floor' => 'required|string|in:Lantai 1,Lantai 2',
             'name' => 'nullable|string|max:255',
@@ -202,7 +202,7 @@ class DigitalMapElementController extends Controller
         }
 
         $validated = $request->validate([
-            'type' => 'required|string|in:room,wall,door,corridor,stairs,facility,label',
+            'type' => 'required|string|in:room,wall,door,area,corridor,stairs,facility,label',
             'room_id' => 'nullable|integer|exists:rooms,id',
             'floor' => 'required|string|in:Lantai 1,Lantai 2',
             'name' => 'nullable|string|max:255',

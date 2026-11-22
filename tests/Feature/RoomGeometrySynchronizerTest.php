@@ -141,6 +141,77 @@ class RoomGeometrySynchronizerTest extends TestCase
         ], $counts);
     }
 
+    public function test_opening_attached_to_room_wall_by_wall_id_moves_even_when_opening_room_id_is_null(): void
+    {
+        $map = Map::create(['name' => 'Denah Opening Lewat Wall']);
+        $room = Room::create([
+            'map_id' => $map->id,
+            'name' => 'Ruang Uji Opening',
+            'floor' => 'Lantai 1',
+            'x' => 10,
+            'y' => 20,
+            'width' => 20,
+            'height' => 10,
+        ]);
+
+        MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'room',
+            'name' => $room->name,
+            'floor' => 'Lantai 1',
+            'x' => 120,
+            'y' => 140,
+            'width' => 240,
+            'height' => 70,
+        ]);
+
+        $wall = Wall::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'x1' => 10,
+            'y1' => 20,
+            'x2' => 30,
+            'y2' => 20,
+            'type' => 'room',
+            'side' => 'top',
+        ]);
+
+        $opening = Opening::create([
+            'map_id' => $map->id,
+            'room_id' => null,
+            'wall_id' => $wall->id,
+            'x' => 20,
+            'y' => 20,
+            'width' => 4,
+            'height' => 2,
+            'x1' => 18,
+            'y1' => 20,
+            'x2' => 22,
+            'y2' => 20,
+            'type' => 'door',
+            'side' => 'top',
+        ]);
+
+        $counts = app(RoomGeometrySynchronizer::class)->transform($room, [
+            'x' => 15,
+            'y' => 25,
+            'width' => 30,
+            'height' => 20,
+        ], 'Lantai 1');
+
+        $opening->refresh();
+        $this->assertNull($opening->room_id);
+        $this->assertSame($wall->id, $opening->wall_id);
+        $this->assertEquals(30.0, (float) $opening->x);
+        $this->assertEquals(25.0, (float) $opening->y);
+        $this->assertEquals(6.0, (float) $opening->width);
+        $this->assertEquals(4.0, (float) $opening->height);
+        $this->assertEquals(27.0, (float) $opening->x1);
+        $this->assertEquals(33.0, (float) $opening->x2);
+        $this->assertSame(1, $counts['openings']);
+    }
+
     public function test_room_owned_green_facility_elements_are_auto_bound_and_follow_room(): void
     {
         $map = Map::create(['name' => 'Denah Fasilitas']);

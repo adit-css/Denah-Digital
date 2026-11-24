@@ -4,7 +4,8 @@
     $width = max(1, (float) ($width ?? 80));
     $height = max(1, (float) ($height ?? 40));
     $assetSettings = is_array($designAsset->settings ?? null) ? $designAsset->settings : [];
-    $rotation = (float) ($assetSettings['rotation'] ?? 0) + (float) ($rotation ?? 0);
+    $assetBaseRotation = (float) ($assetSettings['rotation'] ?? 0);
+    $rotation = $assetBaseRotation + (float) ($rotation ?? 0);
     $scale = max(0.5, min(5.0, (float) ($assetSettings['scale'] ?? ($scale ?? 1))));
     $offsetX = max(-100, min(100, (float) ($assetSettings['offset_x'] ?? ($offsetX ?? 0))));
     $offsetY = max(-100, min(100, (float) ($assetSettings['offset_y'] ?? ($offsetY ?? 0))));
@@ -21,7 +22,7 @@
     $centerY = $y + ($height / 2);
     $clipId = 'digital-custom-clip-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($elementId ?? uniqid()));
 @endphp
-<svg class="digital-room-design-art digital-room-design-image" x="{{ $x }}" y="{{ $y }}" width="{{ $width }}" height="{{ $height }}" viewBox="0 0 100 {{ $viewHeight }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+<svg class="digital-room-design-art digital-room-design-image" data-base-rotation="{{ $assetBaseRotation }}" data-base-scale="{{ $scale }}" data-base-offset-x="{{ $offsetX }}" data-base-offset-y="{{ $offsetY }}" x="{{ $x }}" y="{{ $y }}" width="{{ $width }}" height="{{ $height }}" viewBox="0 0 100 {{ $viewHeight }}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <defs><clipPath id="{{ $clipId }}"><rect x="0" y="0" width="100" height="{{ $viewHeight }}" rx="3" /></clipPath></defs>
     <g clip-path="url(#{{ $clipId }})">
             <g class="digital-room-design-transform" transform="{{ $artTransform }}" opacity="{{ $opacity }}">

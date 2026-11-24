@@ -22,7 +22,7 @@ class RoomGeometrySynchronizer
      * @param array{x:int|float,y:int|float,width:int|float,height:int|float} $newGeometry
      * @return array{ai_walls:int,map_walls:int,map_elements:int,openings:int,doors:int}
      */
-    public function transform(Room $room, array $newGeometry, ?string $newFloor = null): array
+    public function transform(Room $room, array $newGeometry, ?string $newFloor = null, bool $fastRoomEdit = false): array
     {
         $old = [
             'x' => (float) $room->x,
@@ -42,34 +42,41 @@ class RoomGeometrySynchronizer
             ? trim($newFloor)
             : (($room->floor ?: 'Lantai 1'));
 
-        // Ikatkan elemen visual lama (facility/area/corridor/label) hanya jika
-        // containment atau overlap geometri yang kuat menunjuk satu Room unik.
-        // Elemen ambigu/shared tetap umum agar tidak ikut Room yang salah.
-        $map = Map::query()->findOrFail($room->map_id);
-        app(RoomAuxiliaryElementBinder::class)->bindForMap($map);
+        // Jalur normal (mis. halaman Rooms/AI) boleh menjalankan resolver
+        // seluruh denah untuk memperbaiki relasi lama. Saat drag di Digital Map,
+        // relasi sudah disiapkan saat halaman dibuka; mengulang resolver dan
+        // binder seluruh denah pada setiap pointerup membuat Undo/Redo terasa
+        // lambat, terutama pada denah dengan banyak Wall dan fasilitas.
+        $map = null;
+        if (!$fastRoomEdit) {
+            $map = Map::query()->findOrFail($room->map_id);
+            app(RoomAuxiliaryElementBinder::class)->bindForMap($map);
 
-        // Coba ikat Wall Editor lama yang belum memiliki room_id. Resolver hanya
-        // mengikat segmen yang mayoritas berada di satu Room; dinding bersama
-        // yang cocok ke lebih dari satu Room tetap tidak dimiliki siapa pun.
-        $roomsForWallBinding = $map->rooms()->orderBy('id')->get();
-        $wallOwnershipResolver = app(RoomWallOwnershipResolver::class);
-        $map->mapElements()
-            ->where('type', 'wall')
-            ->orderBy('id')
-            ->get()
-            ->each(function (MapElement $wallElement) use ($map, $roomsForWallBinding, $wallOwnershipResolver): void {
-                // Metadata AI lebih akurat daripada geometri untuk dinding
-                // perimeter bersama: room:<id>:<side> menunjuk pemiliknya.
-                $owner = $wallOwnershipResolver->resolveMapElementOwner($wallElement, $map, $roomsForWallBinding);
-                if ($owner && (int) ($wallElement->room_id ?? 0) !== (int) $owner->id) {
-                    $wallElement->forceFill([
-                        'room_id' => $owner->id,
-                        'floor' => $owner->floor ?: 'Lantai 1',
-                    ])->save();
-                } elseif ($owner && (string) $wallElement->floor !== (string) ($owner->floor ?: 'Lantai 1')) {
-                    $wallElement->forceFill(['floor' => $owner->floor ?: 'Lantai 1'])->save();
-                }
-            });
+            // Whole-area sports artwork (Lapangan Upacara/Basket) is a separate
+            // facility MapElement. Repair a previously detached artwork against
+            // its canonical Room bounds before calculating this drag's transform.
+            $this->alignRoomArtworkToRooms($map);
+
+            $roomsForWallBinding = $map->rooms()->orderBy('id')->get();
+            $wallOwnershipResolver = app(RoomWallOwnershipResolver::class);
+            $map->mapElements()
+                ->where('type', 'wall')
+                ->orderBy('id')
+                ->get()
+                ->each(function (MapElement $wallElement) use ($map, $roomsForWallBinding, $wallOwnershipResolver): void {
+                    // Metadata AI lebih akurat daripada geometri untuk dinding
+                    // perimeter bersama: room:<id>:<side> menunjuk pemiliknya.
+                    $owner = $wallOwnershipResolver->resolveMapElementOwner($wallElement, $map, $roomsForWallBinding);
+                    if ($owner && (int) ($wallElement->room_id ?? 0) !== (int) $owner->id) {
+                        $wallElement->forceFill([
+                            'room_id' => $owner->id,
+                            'floor' => $owner->floor ?: 'Lantai 1',
+                        ])->save();
+                    } elseif ($owner && (string) $wallElement->floor !== (string) ($owner->floor ?: 'Lantai 1')) {
+                        $wallElement->forceFill(['floor' => $owner->floor ?: 'Lantai 1'])->save();
+                    }
+                });
+        }
 
         $roomElement = $room->mapElements()
             ->where('map_id', $room->map_id)
@@ -210,13 +217,18 @@ class RoomGeometrySynchronizer
             // AI-managed MapElement walls are a mirror of the canonical `walls`
             // table. Do not independently scale a potentially stale copy here;
             // they are rebuilt from the transformed Wall coordinates below.
-            if ($this->isManagedWallMirror($attachedElement)) {
+            if ($this->isManagedWallMirror($attachedElement) && !$fastRoomEdit) {
                 continue;
             }
 
             $changes = ['floor' => $floor];
 
-            if ($canTransformCanvas) {
+            if ($this->isRoomFillingArtwork($attachedElement)) {
+                // These artwork types depict the complete sports area. Their
+                // frame must exactly match the Room rectangle, including after
+                // earlier saves left the two representations at different offsets.
+                $changes += $newCanvas;
+            } elseif ($canTransformCanvas) {
                 $points = $this->transformPoints($attachedElement->points, $oldCanvas, $newCanvas);
                 if ($points !== null) {
                     $changes['points'] = $points;
@@ -252,12 +264,20 @@ class RoomGeometrySynchronizer
         // Restore exact parity with the Rooms editor: its Wall layer is sourced
         // from `walls`, so every AI-managed Digital Map line must mirror those
         // coordinates rather than relying on an independent canvas transform.
-        app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
+        if (!$fastRoomEdit) {
+            app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
+        }
 
-        $attachedAfterSync = $room->mapElements()
-            ->where('map_id', $room->map_id)
-            ->where('type', '!=', 'room')
-            ->get();
+        // Jalur cepat untuk drag/Undo/Redo tetap mentransformasi semua objek
+        // yang sudah terikat pada Room, termasuk mirror AI Wall dan artwork
+        // lapangan yang dipaksa tepat ke newCanvas di atas. Resolver seluruh
+        // denah hanya diperlukan saat halaman dimuat atau penyuntingan non-editor.
+        $attachedAfterSync = $fastRoomEdit
+            ? $attachedElements
+            : $room->mapElements()
+                ->where('map_id', $room->map_id)
+                ->where('type', '!=', 'room')
+                ->get();
         $mapElementCount = $attachedAfterSync->count();
         $mapWallCount = $attachedAfterSync->where('type', 'wall')->count();
 
@@ -268,6 +288,121 @@ class RoomGeometrySynchronizer
             'openings' => $openingCount,
             'doors' => $doorCount,
         ];
+    }
+
+    /**
+     * Keep dedicated whole-room artwork exactly aligned with its owning Room.
+     * Courts and Padmasana are stored as separate `facility` rows so their
+     * design/rotation can be edited independently, but their outer frame
+     * belongs to the Room bounds. Ordinary facilities and furniture preserve
+     * their relative positions inside the Room.
+     *
+     * @return array{updated:int}
+     */
+    public function alignRoomArtworkToRooms(Map $map): array
+    {
+        $rooms = $map->rooms()
+            ->with(['mapElements' => fn ($query) => $query
+                ->where('map_id', $map->id)
+                ->where('type', 'room')
+                ->orderBy('id')])
+            ->orderBy('id')
+            ->get();
+        $roomsById = $rooms->keyBy('id');
+        $facilities = $map->mapElements()
+            ->where('type', 'facility')
+            ->orderBy('id')
+            ->get();
+        $updated = 0;
+
+        foreach ($facilities as $facility) {
+            if (!$this->isRoomFillingArtwork($facility)) {
+                continue;
+            }
+
+            $room = $facility->room_id !== null
+                ? $roomsById->get((int) $facility->room_id)
+                : null;
+
+            // Old imported designs sometimes lack room_id. An exact, unique
+            // name/code match is safe for these dedicated field/court elements.
+            if (!$room) {
+                $name = $this->normalizeArtworkName((string) ($facility->name ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $matches = $rooms->filter(function (Room $candidate) use ($name): bool {
+                    return $this->normalizeArtworkName((string) $candidate->name) === $name
+                        || $this->normalizeArtworkName((string) ($candidate->code ?? '')) === $name;
+                });
+                if ($matches->count() !== 1) {
+                    continue;
+                }
+                $room = $matches->first();
+            }
+
+            if (!$room) {
+                continue;
+            }
+
+            /** @var MapElement|null $roomElement */
+            $roomElement = $room->mapElements->first();
+            $bounds = $roomElement && $this->hasValidBounds([
+                'x' => $roomElement->x,
+                'y' => $roomElement->y,
+                'width' => $roomElement->width,
+                'height' => $roomElement->height,
+            ])
+                ? [
+                    'x' => (float) $roomElement->x,
+                    'y' => (float) $roomElement->y,
+                    'width' => (float) $roomElement->width,
+                    'height' => (float) $roomElement->height,
+                ]
+                : $this->toCanvasBounds([
+                    'x' => (float) $room->x,
+                    'y' => (float) $room->y,
+                    'width' => (float) $room->width,
+                    'height' => (float) $room->height,
+                ]);
+
+            if (!$this->hasValidBounds($bounds)) {
+                continue;
+            }
+
+            $facility->forceFill($bounds + [
+                'room_id' => $room->id,
+                'floor' => $room->floor ?: 'Lantai 1',
+            ]);
+            if ($facility->isDirty()) {
+                $facility->save();
+                $updated++;
+            }
+        }
+
+        return ['updated' => $updated];
+    }
+
+    private function isRoomFillingArtwork(MapElement $element): bool
+    {
+        if ($element->type !== 'facility') {
+            return false;
+        }
+
+        $design = $this->normalizeArtworkName((string) data_get($element->metadata, 'design', ''));
+        $name = $this->normalizeArtworkName((string) ($element->name ?? ''));
+
+        // Padmasana is also drawn as one artwork over its owning Room. Older
+        // imports contain a duplicate facility row without metadata.design,
+        // so use its unambiguous normalized name as a safe fallback.
+        return in_array($design, ['field', 'basketball', 'padmasana'], true)
+            || $name === 'padmasana';
+    }
+
+    private function normalizeArtworkName(string $value): string
+    {
+        $value = preg_replace('/[^\\pL\\pN]+/u', '', trim($value)) ?? '';
+        return mb_strtolower($value, 'UTF-8');
     }
 
     /**

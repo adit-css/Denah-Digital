@@ -120,6 +120,12 @@ class RoomController extends Controller
         ]);
 
         $oldPhotoPath = $room->photo_path;
+        $editorHistory = app(\App\Support\DigitalMapEditorHistoryStore::class)
+            ->validateOptional($request);
+        // Drag/Undo/Redo dari Digital Map memakai fast path. Binding relasi sudah
+        // dilakukan ketika halaman editor dibuka; fast path tetap mentransformasi
+        // semua elemen terikat dan mengembalikan geometri final dari server.
+        $fastEditorSave = $request->boolean('editor_fast_save');
 
         if ($request->has('facilities_text') || $request->has('facility_options')) {
             $submittedFacilities = array_merge(
@@ -140,7 +146,7 @@ class RoomController extends Controller
         // Posisi Room pada halaman Rooms menjadi sumber perubahan utama.
         // Transformasi Wall/area/fasilitas dilakukan SEBELUM nilai Room ditimpa,
         // agar koordinat lama masih tersedia sebagai dasar perhitungan.
-        $syncResult = DB::transaction(function () use ($map, $room, &$validated): array {
+        $syncResult = DB::transaction(function () use ($map, $room, &$validated, $editorHistory, $fastEditorSave): array {
             $lockedRoom = Room::query()
                 ->where('map_id', $map->id)
                 ->whereKey($room->id)
@@ -161,13 +167,33 @@ class RoomController extends Controller
             $roomSync = app(RoomGeometrySynchronizer::class)->transform(
                 $lockedRoom,
                 $geometry,
-                $validated['floor']
+                $validated['floor'],
+                $fastEditorSave
             );
 
             // Synchronizer sudah mengubah geometri/floor. Simpan juga informasi
             // Room (nama, kode, fasilitas, foto, deskripsi) dalam transaksi sama.
             $lockedRoom->fill($validated)->save();
             $freshRoom = $lockedRoom->fresh();
+
+            // `rooms.name` is the canonical label shown on the Digital Map.
+            // Keep the saved room MapElement copy in sync so fallback labels
+            // and edit tools never show the old code/name after a rename.
+            $lockedRoom->mapElements()
+                ->where('type', 'room')
+                ->update([
+                    'name' => $freshRoom->name,
+                    'floor' => $freshRoom->floor ?: 'Lantai 1',
+                    'updated_at' => now(),
+                ]);
+
+            if ($editorHistory !== null) {
+                app(\App\Support\DigitalMapEditorHistoryStore::class)->persist(
+                    $map,
+                    (int) auth()->id(),
+                    $editorHistory
+                );
+            }
 
             $roomElement = $map->mapElements()
                 ->where('type', 'room')
@@ -198,11 +224,14 @@ class RoomController extends Controller
                 ->values()
                 ->all();
 
+            // Kirim bounds akhir dan penanda artwork yang memenuhi seluruh Room.
+            // Tanpa penanda ini browser hanya menerapkan delta Room ke desain lama,
+            // sehingga offset lama pada Lapangan Basket/Upacara tetap terbawa.
             $syncedElements = $map->mapElements()
                 ->where('room_id', $freshRoom->id)
                 ->where('type', '!=', 'room')
                 ->orderBy('id')
-                ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
+                ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor', 'metadata'])
                 ->map(fn (MapElement $element) => [
                     'id' => (int) $element->id,
                     'room_id' => (int) $element->room_id,
@@ -212,6 +241,8 @@ class RoomController extends Controller
                     'width' => $element->width === null ? null : (float) $element->width,
                     'height' => $element->height === null ? null : (float) $element->height,
                     'points' => $element->points,
+                    'room_filling_artwork' => $element->type === 'facility'
+                        && in_array(strtolower((string) data_get($element->metadata, 'design', '')), ['field', 'basketball'], true),
                     'floor' => $freshRoom->floor ?: 'Lantai 1',
                 ])
                 ->values()
@@ -273,6 +304,7 @@ class RoomController extends Controller
                 'roomSync' => $syncResult['room_sync'],
                 'syncedElements' => $syncResult['synced_elements'],
                 'syncedAiWalls' => $syncResult['synced_ai_walls'],
+                'editorHistorySaved' => $editorHistory !== null,
             ]);
         }
 

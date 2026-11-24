@@ -513,4 +513,132 @@ class RoomGeometrySynchronizerTest extends TestCase
         $this->assertEquals([[180, 175], [540, 175]], $wall->points);
     }
 
+    public function test_field_facility_artwork_snaps_to_room_bounds_when_room_moves_or_resizes(): void
+    {
+        $map = Map::create(['name' => 'Denah Lapangan Upacara']);
+        $room = Room::create([
+            'map_id' => $map->id,
+            'name' => 'LAPANGAN UPACARA',
+            'floor' => 'Lantai 1',
+            'x' => 10,
+            'y' => 20,
+            'width' => 20,
+            'height' => 10,
+        ]);
+
+        MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'room',
+            'name' => $room->name,
+            'floor' => 'Lantai 1',
+            'x' => 120,
+            'y' => 140,
+            'width' => 240,
+            'height' => 70,
+        ]);
+
+        $field = MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'facility',
+            'name' => 'LAPANGAN UPACARA',
+            'floor' => 'Lantai 1',
+            // Simulasikan offset/ukuran lama yang membuat desain lepas dari Room.
+            'x' => 155,
+            'y' => 152,
+            'width' => 265,
+            'height' => 92,
+            'metadata' => ['design' => 'field', 'design_rotation' => 90],
+        ]);
+
+        $basketball = MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'facility',
+            'name' => 'LAPANGAN BASKET',
+            'floor' => 'Lantai 1',
+            'x' => 130,
+            'y' => 150,
+            'width' => 180,
+            'height' => 100,
+            'metadata' => ['design' => 'basketball'],
+        ]);
+
+        app(RoomGeometrySynchronizer::class)->transform($room, [
+            'x' => 15,
+            'y' => 25,
+            'width' => 30,
+            'height' => 20,
+        ], 'Lantai 1');
+
+        $field->refresh();
+        $basketball->refresh();
+        foreach ([$field, $basketball] as $artwork) {
+            $this->assertEquals(180.0, (float) $artwork->x);
+            $this->assertEquals(175.0, (float) $artwork->y);
+            $this->assertEquals(360.0, (float) $artwork->width);
+            $this->assertEquals(140.0, (float) $artwork->height);
+        }
+        $this->assertSame(90, (int) data_get($field->metadata, 'design_rotation'));
+    }
+
+    public function test_sports_field_repair_migration_aligns_artwork_and_resets_rotation(): void
+    {
+        $map = Map::create(['name' => 'Denah Uji Migrasi Lapangan']);
+        $room = Room::create([
+            'map_id' => $map->id,
+            'name' => 'LAPANGAN UPACARA',
+            'floor' => 'Lantai 1',
+            'x' => 78,
+            'y' => 19,
+            'width' => 16,
+            'height' => 58,
+        ]);
+
+        $field = MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'facility',
+            'name' => 'LAPANGAN UPACARA',
+            'floor' => 'Lantai 1',
+            'x' => 900,
+            'y' => 100,
+            'width' => 180,
+            'height' => 300,
+            'metadata' => ['design' => 'field', 'design_rotation' => 90, 'show_label' => true],
+        ]);
+
+        $basketball = MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'facility',
+            'name' => 'LAPANGAN BASKET',
+            'floor' => 'Lantai 1',
+            'x' => 910,
+            'y' => 110,
+            'width' => 170,
+            'height' => 290,
+            'metadata' => ['design' => 'basketball', 'show_label' => true],
+        ]);
+
+        $migration = require database_path(
+            'migrations/2026_11_23_000001_realign_sports_field_facilities_with_rooms.php'
+        );
+        $migration->up();
+
+        $field->refresh();
+        $basketball->refresh();
+
+        foreach ([$field, $basketball] as $artwork) {
+            $this->assertEquals(936.0, (float) $artwork->x);
+            $this->assertEquals(133.0, (float) $artwork->y);
+            $this->assertEquals(192.0, (float) $artwork->width);
+            $this->assertEquals(406.0, (float) $artwork->height);
+            $this->assertSame(true, (bool) data_get($artwork->metadata, 'show_label'));
+        }
+
+        $this->assertEquals(0.0, (float) data_get($field->metadata, 'design_rotation'));
+    }
+
 }

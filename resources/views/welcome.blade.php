@@ -228,6 +228,11 @@
         .map-fullscreen:fullscreen .visitor-map-viewport { min-height: calc(100vh - 95px); }
         .map-fullscreen:fullscreen #visitor-map { min-height: calc(100vh - 95px); }
         .visitor-footer { padding: 3px 22px 17px; color: #97a4b6; text-align: center; font-size: 9px; }
+        .visitor-panel, .visitor-map-card { transition: box-shadow .18s ease, border-color .18s ease; }
+        .visitor-panel:hover, .visitor-map-card:hover { border-color:#cfdbed; box-shadow:0 14px 34px rgba(30,55,90,.075); }
+        .visitor-room-item:focus-visible, .map-tool-button:focus-visible, .visitor-header-button:focus-visible { outline:3px solid rgba(59,130,246,.3); outline-offset:2px; }
+        .visitor-room-list::-webkit-scrollbar, .visitor-search-results::-webkit-scrollbar { width:7px; }
+        .visitor-room-list::-webkit-scrollbar-thumb, .visitor-search-results::-webkit-scrollbar-thumb { border-radius:99px; background:#d7e1ef; }
         @media (max-width: 1080px) {
             .visitor-main { grid-template-columns: 310px minmax(0,1fr); }
             .visitor-panel { padding: 15px; }
@@ -269,6 +274,9 @@
             .map-tool-button { width: 31px; min-width: 31px; height: 31px; padding: 0; }
             .map-card-actions { gap: 4px; }
             .visitor-map-viewport, #visitor-map { min-height: 390px; }
+            .visitor-map-card { padding:11px; }
+            .visitor-panel { max-height:none; }
+            .visitor-room-list { max-height:210px; }
             .visitor-zoom { right: 8px; bottom: 8px; }
             .visitor-zoom button { width: 31px; height: 31px; }
             .visitor-legend { gap: 9px 12px; font-size: 9px; }
@@ -283,8 +291,40 @@
             #visitor-map { min-height: 0; height: auto; }
         }
     </style>
+    <style>
+        body.visitor-page-body { background: radial-gradient(ellipse at 12% 0%,#e7efff 0,transparent 32rem),#f1f5fb; color:#152844; }
+        .visitor-shell { min-height:100vh; background:transparent; }
+        .visitor-header { padding:15px clamp(16px,3vw,42px); background:linear-gradient(112deg,#102f66 0%,#174aab 52%,#3474e8 100%); box-shadow:0 10px 30px rgba(20,54,115,.19); }
+        .visitor-brand-mark { width:48px;height:48px;border-radius:16px;background:rgba(255,255,255,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.16); }
+        .visitor-brand h1 { letter-spacing:-.035em;font-size:clamp(18px,2vw,22px); }
+        .visitor-main { width:min(1680px,100%);grid-template-columns:clamp(290px,23vw,360px) minmax(0,1fr);gap:18px;padding:clamp(14px,2vw,26px); }
+        .visitor-panel,.visitor-map-card { border:1px solid #dfe7f2;border-radius:22px;background:rgba(255,255,255,.97);box-shadow:0 14px 38px rgba(24,48,84,.075); }
+        .visitor-panel { padding:20px;max-height:calc(100vh - 112px); }
+        .panel-title { font-size:22px;letter-spacing:-.04em;color:#142b4e; }
+        .panel-subtitle { color:#71829a;font-size:12px; }
+        .visitor-search input,.visitor-select { border-radius:12px;background:#f9fbff;border-color:#dfe7f2; }
+        .visitor-search-submit { border-radius:12px;background:linear-gradient(135deg,#3275ed,#2055c7);box-shadow:0 7px 16px rgba(36,91,215,.18); }
+        .category-chip { border-radius:999px;transition:all .16s ease; }
+        .category-chip:hover,.visitor-room-item:hover { transform:translateY(-1px); }
+        .visitor-stat { border:1px solid #e4ebf5;border-radius:14px;background:linear-gradient(145deg,#f9fbff,#eef4ff); }
+        .visitor-room-list { scrollbar-color:#cad7ea transparent; }
+        .visitor-room-item { border:1px solid transparent;border-radius:13px;transition:all .16s ease; }
+        .visitor-room-item.active { border-color:#b7cdf4;background:#edf4ff;box-shadow:0 5px 14px rgba(41,91,175,.08); }
+        .visitor-map-card { padding:18px; }
+        .map-card-top { margin-bottom:13px; }
+        .map-heading-mark { border-radius:13px;box-shadow:0 5px 13px rgba(37,99,235,.12); }
+        .visitor-map-viewport { border:1px solid #dfe7f2;border-radius:17px;background:#f8fbff;box-shadow:inset 0 1px 3px rgba(21,43,76,.04); }
+        .map-canvas-caption { border-radius:10px;box-shadow:0 5px 14px rgba(22,45,80,.08); }
+        .visitor-zoom { border:1px solid #dce5f2;border-radius:13px;background:rgba(255,255,255,.97);box-shadow:0 8px 20px rgba(21,43,76,.12) !important; }
+        .visitor-zoom button { border-radius:9px; }
+        .visitor-legend { padding-top:12px;color:#72839a; }
+        .visitor-footer { padding:10px 20px 18px;color:#95a3b7;font-size:10px; }
+        @media(max-width:1080px) { .visitor-main { grid-template-columns:300px minmax(0,1fr); } }
+        @media(max-width:820px) { .visitor-main { grid-template-columns:1fr;padding:12px;gap:12px; } .visitor-panel { min-height:0;max-height:none; } .visitor-map-card { padding:14px; } }
+        @media(max-width:540px) { .visitor-header { gap:10px;padding:11px 12px; } .visitor-brand-mark { width:39px;height:39px;border-radius:12px;font-size:20px; } .visitor-header-actions { gap:5px; } .visitor-header-button { min-height:34px;padding:7px 9px;font-size:10px; } .visitor-main { padding:9px; } .visitor-panel,.visitor-map-card { border-radius:16px;padding:13px; } .visitor-map-viewport,#visitor-map { min-height:370px; } }
+    </style>
 </head>
-<body>
+<body class="visitor-page-body">
 @php
     $digitalDesignsById = collect($digitalDesigns ?? [])->keyBy('id');
 @endphp
@@ -393,7 +433,7 @@
                         @endif
                         <span class="room-item-copy">
                             <strong>{{ $room->name }}</strong>
-                            <small>{{ $room->code ?: ($room->function ?: 'Lokasi sekolah') }} · {{ $room->floor ?: 'Lantai 1' }}</small>
+                            <small>{{ $room->function ?: 'Lokasi sekolah' }} · {{ $room->floor ?: 'Lantai 1' }}</small>
                         </span>
                         <span class="room-item-arrow" aria-hidden="true">›</span>
                     </button>
@@ -440,7 +480,6 @@
                     <button id="detail-close" type="button" class="detail-close" aria-label="Tutup detail">×</button>
                 </div>
                 <div class="detail-grid">
-                    <div class="detail-cell"><small>Kode</small><strong id="detail-code">—</strong></div>
                     <div class="detail-cell"><small>Lantai</small><strong id="detail-floor">—</strong></div>
                     <div class="detail-cell"><small>Fungsi</small><strong id="detail-function">—</strong></div>
                     <div class="detail-cell"><small>Kapasitas</small><strong id="detail-capacity">—</strong></div>
@@ -511,7 +550,7 @@
                             <g class="visitor-legacy-room {{ $isOutdoor ? 'outdoor' : '' }}" data-room-shape data-room-id="{{ $room->id }}" data-floor="{{ $room->floor ?? 'Lantai 1' }}" tabindex="0" role="button" aria-label="{{ $room->name }}">
                                 <rect x="{{ $legacyX }}" y="{{ $legacyY }}" width="{{ $legacyWidth }}" height="{{ $legacyHeight }}" rx="4" />
                                 @if ($room->label_visible ?? true)
-                                    <text class="digital-map-label" x="{{ $legacyX + ($legacyWidth / 2) }}" y="{{ $legacyY + ($legacyHeight / 2) }}">{{ $room->code ?? $room->name }}</text>
+                                    <text class="digital-map-label" x="{{ $legacyX + ($legacyWidth / 2) }}" y="{{ $legacyY + ($legacyHeight / 2) }}">{{ $room->name }}</text>
                                 @endif
                             </g>
                         @endif
@@ -548,7 +587,7 @@
                                 </g>
                                 <rect class="design-outline" x="{{ $element->x ?? 0 }}" y="{{ $element->y ?? 0 }}" width="{{ $element->width ?? 100 }}" height="{{ $element->height ?? 60 }}" rx="4" fill="none" stroke="#2563eb" stroke-width="2" pointer-events="none" />
                                 @if ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true))
-                                    <text class="digital-map-label" x="{{ ($element->x ?? 0) + (($element->width ?? 100) / 2) }}" y="{{ ($element->y ?? 0) + (($element->height ?? 60) / 2) }}">{{ $element->room->code ?: $element->room->name }}</text>
+                                    <text class="digital-map-label" x="{{ ($element->x ?? 0) + (($element->width ?? 100) / 2) }}" y="{{ ($element->y ?? 0) + (($element->height ?? 60) / 2) }}">{{ $element->room->name }}</text>
                                 @endif
                             </g>
                         @elseif ($element->type === 'wall' && is_array($element->points) && count($element->points) >= 2)
@@ -802,6 +841,9 @@
                     @endforeach
                 </svg>
 
+
+            </div>
+            <div class="visitor-map-utility-row">
                 <div class="visitor-zoom" role="group" aria-label="Kontrol zoom denah">
                     <button type="button" id="visitor-zoom-out" aria-label="Perkecil" title="Perkecil">−</button>
                     <span id="visitor-zoom-level">100%</span>
@@ -1179,7 +1221,7 @@
             listItem.dataset.roomFloor = roomFloor;
             const small = listItem.querySelector('.room-item-copy small');
             if (small) {
-                const label = listItem.dataset.roomCode || listItem.dataset.roomFunction || 'Lokasi sekolah';
+                const label = listItem.dataset.roomFunction || 'Lokasi sekolah';
                 small.textContent = `${label} · ${roomFloor}`;
             }
         }
@@ -1271,7 +1313,6 @@
 
     function setDetail(item) {
         document.getElementById('detail-name').textContent = item.dataset.roomName || 'Ruangan';
-        document.getElementById('detail-code').textContent = item.dataset.roomCode || '—';
         document.getElementById('detail-floor').textContent = item.dataset.roomFloor || '—';
         document.getElementById('detail-function').textContent = item.dataset.roomFunction || '—';
         document.getElementById('detail-capacity').textContent = item.dataset.roomCapacity ? `${item.dataset.roomCapacity} orang` : '—';
@@ -1371,7 +1412,7 @@
                 const name = document.createElement('strong');
                 name.textContent = item.dataset.roomName || 'Ruangan';
                 const meta = document.createElement('small');
-                meta.textContent = [item.dataset.roomCode, item.dataset.roomFunction, item.dataset.roomFloor].filter(Boolean).join(' · ') || 'Lokasi sekolah';
+                meta.textContent = [item.dataset.roomFunction, item.dataset.roomFloor].filter(Boolean).join(' · ') || 'Lokasi sekolah';
                 label.append(name, meta);
 
                 const arrow = document.createElement('span');
@@ -1684,5 +1725,7 @@
     }
 })();
 </script>
+<link rel="stylesheet" href="{{ asset('css/site-refresh.css') }}?v=20261125-02">
+<link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261125-02">
 </body>
 </html>

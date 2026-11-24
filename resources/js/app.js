@@ -1,4 +1,3 @@
-
 let scale = 1;
 let translateX = 0;
 let translateY = 0;

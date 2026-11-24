@@ -9,6 +9,7 @@ use App\Models\Room;
 use App\Models\Wall;
 use App\Support\AiWallMapElementSynchronizer;
 use App\Support\RoomGeometrySynchronizer;
+use App\Support\RoomDigitalSetupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -146,12 +147,16 @@ class DigitalMapElementController extends Controller
                 ], $lockedRoom->floor);
 
                 $element = $map->mapElements()->create($validated);
+                $autoSetup = app(RoomDigitalSetupService::class)->ensure($lockedRoom);
 
+                // Return authoritative final geometry even on fast editor saves.
+                // The browser uses room_filling_artwork to realign field artwork
+                // from its prior bounds to the Room's exact final bounds.
                 $syncedElements = $map->mapElements()
                     ->where('room_id', $lockedRoom->id)
                     ->where('type', '!=', 'room')
                     ->orderBy('id')
-                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
+                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor', 'metadata'])
                     ->map(fn (MapElement $syncedElement) => [
                         'id' => (int) $syncedElement->id,
                         'room_id' => (int) $syncedElement->room_id,
@@ -161,6 +166,8 @@ class DigitalMapElementController extends Controller
                         'width' => $syncedElement->width === null ? null : (float) $syncedElement->width,
                         'height' => $syncedElement->height === null ? null : (float) $syncedElement->height,
                         'points' => $syncedElement->points,
+                        'room_filling_artwork' => $syncedElement->type === 'facility'
+                            && in_array(strtolower((string) data_get($syncedElement->metadata, 'design', '')), ['field', 'basketball'], true),
                         'floor' => $lockedRoom->floor ?: 'Lantai 1',
                     ])
                     ->values()
@@ -169,6 +176,7 @@ class DigitalMapElementController extends Controller
                 return [
                     'element' => $element->fresh()->load('room'),
                     'room_sync' => $roomSync,
+                    'auto_setup' => $autoSetup,
                     'synced_elements' => $syncedElements,
                 ];
             }, 3);
@@ -178,6 +186,7 @@ class DigitalMapElementController extends Controller
                 'element' => $syncResult['element'],
                 'room_sync' => $syncResult['room_sync'],
                 'synced_elements' => $syncResult['synced_elements'],
+                'auto_setup' => $syncResult['auto_setup'],
             ]);
         }
 
@@ -225,6 +234,13 @@ class DigitalMapElementController extends Controller
             'metadata.design_asset_id' => 'nullable|integer|exists:digital_map_designs,id',
             'metadata.design_rotation' => 'nullable|numeric|between:-360,360',
         ]);
+
+        $editorHistory = app(\App\Support\DigitalMapEditorHistoryStore::class)
+            ->validateOptional($request);
+        // Always run full relationship reconciliation when a Room is moved.
+        // The fast path previously skipped repair/binding and returned no final
+        // geometry for attached artwork, which could make the UI snap back.
+        $fastEditorSave = $request->boolean('editor_fast_save');
 
         $designAssetId = data_get($validated, 'metadata.design_asset_id');
         if ($designAssetId && !$map->digitalDesigns()->whereKey($designAssetId)->exists()) {
@@ -284,7 +300,7 @@ class DigitalMapElementController extends Controller
             // Digital Map memakai canvas 1200x700, sedangkan Room dan tabel
             // walls memakai koordinat 0-100. Resize dari Digital Map harus
             // memperbarui sumber data yang sama dengan halaman /rooms.
-            $syncResult = DB::transaction(function () use ($map, $element, $room, $validated): array {
+            $syncResult = DB::transaction(function () use ($map, $element, $room, $validated, $editorHistory, $fastEditorSave): array {
                 $lockedRoom = Room::query()
                     ->where('map_id', $map->id)
                     ->whereKey($room->id)
@@ -306,7 +322,7 @@ class DigitalMapElementController extends Controller
                     'y' => (float) $validated['y'] / 7.0,
                     'width' => (float) $validated['width'] / 12.0,
                     'height' => (float) $validated['height'] / 7.0,
-                ], $lockedRoom->floor);
+                ], $lockedRoom->floor, $fastEditorSave);
 
                 // Pertahankan metadata desain/rotasi Room yang mungkin ikut
                 // dikirim oleh toolbar desain Digital Map.
@@ -315,6 +331,16 @@ class DigitalMapElementController extends Controller
                 $elementChanges['floor'] = $lockedRoom->floor ?: 'Lantai 1';
                 $elementChanges['name'] = $lockedRoom->name;
                 $lockedElement->forceFill($elementChanges)->save();
+
+                // Posisi Room dan riwayat Undo/Redo dikomit dalam transaksi
+                // yang sama. Browser tidak perlu menunggu request history kedua.
+                $editorHistorySaved = $editorHistory !== null
+                    ? app(\App\Support\DigitalMapEditorHistoryStore::class)->persist(
+                        $map,
+                        (int) auth()->id(),
+                        $editorHistory
+                    )
+                    : false;
 
                 $freshElement = $map->mapElements()
                     ->where('type', 'room')
@@ -326,7 +352,7 @@ class DigitalMapElementController extends Controller
                     ->where('room_id', $lockedRoom->id)
                     ->where('type', '!=', 'room')
                     ->orderBy('id')
-                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
+                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor', 'metadata'])
                     ->map(fn (MapElement $syncedElement) => [
                         'id' => (int) $syncedElement->id,
                         'room_id' => (int) $syncedElement->room_id,
@@ -336,6 +362,8 @@ class DigitalMapElementController extends Controller
                         'width' => $syncedElement->width === null ? null : (float) $syncedElement->width,
                         'height' => $syncedElement->height === null ? null : (float) $syncedElement->height,
                         'points' => $syncedElement->points,
+                        'room_filling_artwork' => $syncedElement->type === 'facility'
+                            && in_array(strtolower((string) data_get($syncedElement->metadata, 'design', '')), ['field', 'basketball'], true),
                         'floor' => $lockedRoom->floor ?: 'Lantai 1',
                     ])
                     ->values()
@@ -367,6 +395,7 @@ class DigitalMapElementController extends Controller
                     'room_sync' => $roomSync,
                     'synced_elements' => $syncedElements,
                     'synced_ai_walls' => $syncedAiWalls,
+                    'editor_history_saved' => $editorHistorySaved,
                 ];
             }, 3);
 
@@ -376,6 +405,7 @@ class DigitalMapElementController extends Controller
                 'room_sync' => $syncResult['room_sync'],
                 'synced_elements' => $syncResult['synced_elements'],
                 'synced_ai_walls' => $syncResult['synced_ai_walls'],
+                'editor_history_saved' => $syncResult['editor_history_saved'],
             ]);
         }
 

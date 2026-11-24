@@ -1,72 +1,20 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+@extends('layouts.app')
 
-    <title>Kelola Denah - Digital School Map</title>
+@section('title', 'Kelola Denah - Digital School Map')
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-
-<body class="bg-gray-100 min-h-screen">
-
-    <main class="max-w-6xl mx-auto p-6">
-
-        <!-- Header Admin -->
-        <div class="bg-white rounded-2xl shadow-sm border p-6 mb-6">
-
-            <div class="flex flex-col md:flex-row
-                        md:items-center md:justify-between gap-4">
-
-                <!-- Judul -->
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-800">
-                        Kelola Denah
-                    </h1>
-
-                    <p class="text-sm text-gray-500 mt-1">
-                        Tambahkan dan kelola versi denah sekolah.
-                    </p>
-                </div>
-
-                <!-- Admin -->
-                <div class="flex items-center gap-4">
-
-                    <div class="text-right">
-                        <p class="text-sm font-semibold text-gray-700">
-                            {{ auth()->user()->name }}
-                        </p>
-
-                        <p class="text-xs text-gray-500">
-                            Administrator
-                        </p>
-                    </div>
-
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-
-                        <button
-                            type="submit"
-                            class="px-4 py-2 bg-red-600
-                                text-white rounded-lg
-                                text-sm font-semibold
-                                hover:bg-red-700
-                                transition"
-                        >
-                            Logout
-                        </button>
-                    </form>
-
-                </div>
-
+@section('content')
+<div class="admin-maps-page">
+    <div class="admin-maps-content">
+        <header class="admin-page-heading">
+            <div>
+                <span class="admin-page-kicker">ADMINISTRASI SEKOLAH</span>
+                <h1>Kelola Denah</h1>
+                <p>Atur versi denah, status publikasi, dan data geometri sekolah.</p>
             </div>
+            <div class="admin-page-heading-mark" aria-hidden="true">⌖</div>
+        </header>
 
-        </div>
-
-
-        <!-- Pesan sukses -->
+    <!-- Pesan sukses -->
         @if (session('success'))
             <div class="mb-6 px-4 py-3 bg-green-100
                         text-green-700 rounded-xl">
@@ -83,13 +31,14 @@
         @endif
 
 
-        <!-- Form Upload -->
-        <div class="bg-white rounded-2xl shadow-sm border p-6 mb-8">
-
-            <h3 class="text-lg font-bold text-gray-800 mb-5">
-                Tambah Denah Baru
-            </h3>
-
+        <!-- Form Upload: folded by default to keep the map list as the primary focus. -->
+        <details id="map-create-details" class="map-create-details mb-6" @if($errors->any()) open @endif>
+            <summary>
+                <span class="map-create-summary-icon" aria-hidden="true">＋</span>
+                <span class="map-create-summary-copy"><strong>Tambah Denah Baru</strong><small>Unggah versi denah sekolah yang baru.</small></span>
+                <span class="map-create-summary-action">Buka formulir <span aria-hidden="true">⌄</span></span>
+            </summary>
+            <div class="map-create-details-body">
             <form
                 action="{{ route('admin.maps.store') }}"
                 method="POST"
@@ -186,8 +135,8 @@
                 </button>
 
             </form>
-
-        </div>
+            </div>
+        </details>
 
 
         <!-- Daftar Denah -->
@@ -516,7 +465,7 @@
 
         </div>
 
-    </main>
+    </div>
 
     <script>
         function toggleEditMap(mapId) {
@@ -620,6 +569,5 @@
             });
         });
     </script>
-
-</body>
-</html>
+</div>
+@endsection

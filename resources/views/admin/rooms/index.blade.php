@@ -1,5 +1,7 @@
 @extends('layouts.app')
 
+@section('title', 'Kelola Ruangan - ' . $map->name)
+
 @section('content')
 
 <style>
@@ -388,10 +390,36 @@
     .opening-handle:active {
         cursor: grabbing;
     }
+
+    .admin-foldout { overflow:hidden; border:1px solid #dbe5f1; border-radius:18px; background:linear-gradient(145deg,#fff 0%,#f8fbff 100%); box-shadow:0 12px 30px rgba(22,45,80,.06); }
+    .admin-foldout-summary { display:flex; align-items:center; gap:13px; min-height:78px; padding:16px 18px; cursor:pointer; list-style:none; }
+    .admin-foldout-summary::-webkit-details-marker { display:none; }
+    .admin-foldout-icon { display:grid; place-items:center; width:42px; height:42px; flex:0 0 auto; border-radius:14px; color:#2857bc; background:#eaf1ff; font-size:20px; }
+    .admin-foldout-heading { display:flex; min-width:0; flex:1; flex-direction:column; gap:4px; }
+    .admin-foldout-heading strong { color:#1e3354; font-size:14px; font-weight:850; }
+    .admin-foldout-heading small { color:#7c8ca4; font-size:11px; line-height:1.45; }
+    .admin-foldout-action { display:inline-flex; align-items:center; gap:7px; padding:8px 11px; border:1px solid #d8e4f7; border-radius:10px; color:#315db6; background:#fff; font-size:11px; font-weight:800; white-space:nowrap; }
+    .admin-foldout[open] .admin-foldout-action span { transform:rotate(180deg); }
+    .admin-foldout-action span { display:inline-block; transition:transform .18s ease; }
+    .admin-foldout-body { display:grid; gap:13px; padding:0 15px 15px; }
+    .admin-foldout-body > div { margin:0 !important; border-radius:15px; box-shadow:0 5px 16px rgba(25,45,75,.045); }
+    .room-admin-page { padding-bottom:32px; }
+    .room-admin-page > .mb-6:first-child { padding:19px 21px; border:1px solid #e1e8f2; border-radius:18px; background:linear-gradient(110deg,#fff,#f4f8ff); box-shadow:0 10px 26px rgba(26,48,79,.055); }
+    .room-admin-page input:focus, .room-admin-page select:focus, .room-admin-page textarea:focus { outline:none; border-color:#82a6ed; box-shadow:0 0 0 3px rgba(59,130,246,.12); }
+    @media (max-width:640px) { .admin-foldout-summary { align-items:flex-start; padding:13px; gap:10px; } .admin-foldout-icon { width:36px;height:36px;border-radius:11px; } .admin-foldout-heading strong { font-size:13px; } .admin-foldout-action { padding:7px 8px; font-size:10px; } .admin-foldout-body { padding:0 9px 9px; } .room-admin-page { padding-left:10px !important; padding-right:10px !important; } }
+
+    /* Keep all drawing handles inside the room canvas stacking context. Without
+       isolation, the large z-index of Opening SVGs can paint above the sticky nav. */
+    .app-admin-nav { position:sticky !important; top:0 !important; z-index:2147483000 !important; isolation:isolate !important; }
+    .room-admin-page { position:relative; z-index:0; isolation:isolate; }
+    #room-editor, .room-editor { position:relative !important; z-index:0 !important; isolation:isolate !important; overflow:hidden !important; }
+    #room-editor .opening-layer { z-index:36 !important; overflow:hidden !important; }
+    #room-editor .door-layer { z-index:38 !important; overflow:hidden !important; }
+    #room-editor .ai-wall-layer { z-index:24 !important; }
 </style>
 
 
-<div class="max-w-7xl mx-auto px-4 py-6">
+<div class="room-admin-page max-w-7xl mx-auto px-4 py-6">
 
     {{-- =========================
          HEADER
@@ -410,36 +438,6 @@
                         · Tahun {{ $map->year }}
                     @endif
                 </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <a
-                    href="{{ route('admin.maps.digital.index', $map) }}"
-                    class="inline-flex items-center justify-center px-4 py-2 rounded-lg
-                           bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold
-                           transition"
-                >
-                    🗺️ Buka Digital Map
-                </a>
-
-                <a
-                    href="{{ route('admin.maps.door-mapping.index', $map) }}"
-                    class="inline-flex items-center justify-center px-4 py-2 rounded-lg
-                           bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold
-                           transition"
-                >
-                    🚪 Pemetaan Door
-                </a>
-
-
-                <a
-                    href="{{ route('admin.maps.index') }}"
-                    class="inline-flex items-center justify-center px-4 py-2 rounded-lg
-                           bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium
-                           transition"
-                >
-                    ← Kembali ke Maps
-                </a>
             </div>
 
         </div>
@@ -478,6 +476,16 @@
     @endif
 
 
+    <details id="ai-analysis-details" class="admin-foldout mb-6">
+        <summary class="admin-foldout-summary">
+            <span class="admin-foldout-icon" aria-hidden="true">✦</span>
+            <span class="admin-foldout-heading">
+                <strong>Analisis AI & otomatisasi</strong>
+                <small>Room · Wall · Door / Opening · Informasi ruangan</small>
+            </span>
+            <span class="admin-foldout-action">Buka fitur <span aria-hidden="true">⌄</span></span>
+        </summary>
+        <div class="admin-foldout-body">
     {{-- =========================
          AI MAP ANALYSIS
     ========================= --}}
@@ -727,6 +735,9 @@
             <div id="ai-room-info-suggestion-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-1"></div>
         </div>
     </div>
+
+        </div>
+    </details>
 
     {{-- =========================
         TAMBAH RUANGAN
@@ -1129,7 +1140,7 @@
 
                         {{-- LABEL --}}
                         <span class="saved-room-label">
-                            {{ $room->code ?: $room->name }}
+                            {{ $room->name }}
                         </span>
 
 
@@ -1151,13 +1162,21 @@
 
 
 
-        {{-- =========================
-             WALL EDITOR
-        ========================= --}}
-        <div
-            id="ai-wall-editor-panel"
-            class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4"
-        >
+        {{-- Wall editor is available on demand to keep the main room editor focused. --}}
+        <details id="wall-editor-foldout" class="admin-foldout mt-5">
+            <summary class="admin-foldout-summary">
+                <span class="admin-foldout-icon" aria-hidden="true">🧱</span>
+                <span class="admin-foldout-heading">
+                    <strong>Wall Editor</strong>
+                    <small>Pilih, geser endpoint, atau tambah Wall secara manual.</small>
+                </span>
+                <span class="admin-foldout-action">Buka editor <span aria-hidden="true">⌄</span></span>
+            </summary>
+            <div class="admin-foldout-body">
+                <div
+                    id="ai-wall-editor-panel"
+                    class="rounded-xl border border-gray-200 bg-gray-50 p-4"
+                >
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
                     <h3 class="font-semibold text-gray-800">
@@ -1262,15 +1281,25 @@
                 di ujung garis untuk mengubah posisi wall. Untuk membuat wall baru,
                 klik <strong>＋ Tambah Wall</strong>, lalu klik dua titik pada denah.
             </div>
-        </div>
+                </div>
+            </div>
+        </details>
 
-        {{-- =========================
-             DOOR / OPENING EDITOR
-        ========================= --}}
-        <div
-            id="opening-editor-panel"
-            class="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4"
-        >
+        {{-- Door/Opening editor is also folded by default. --}}
+        <details id="opening-editor-foldout" class="admin-foldout mt-3">
+            <summary class="admin-foldout-summary">
+                <span class="admin-foldout-icon" aria-hidden="true">🚪</span>
+                <span class="admin-foldout-heading">
+                    <strong>Door / Opening Editor</strong>
+                    <small>Tambah dan atur geometri pintu atau bukaan secara manual.</small>
+                </span>
+                <span class="admin-foldout-action">Buka editor <span aria-hidden="true">⌄</span></span>
+            </summary>
+            <div class="admin-foldout-body">
+                <div
+                    id="opening-editor-panel"
+                    class="rounded-xl border border-gray-200 bg-gray-50 p-4"
+                >
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
                     <h3 class="font-semibold text-gray-800">
@@ -1366,7 +1395,9 @@
             >
                 <strong>Tips:</strong> aktifkan editor, klik <strong>Tambah Door</strong>, lalu klik 2 titik di ujung bukaan. Setelah dipilih, endpoint dapat digeser.
             </div>
-        </div>
+                </div>
+            </div>
+        </details>
 
         {{-- =========================
              MAP LEGEND

@@ -9,7 +9,7 @@
     @vite(['resources/css/app.css'])
 </head>
 
-<body class="min-h-screen bg-gray-100 flex items-center justify-center">
+<body class="login-page min-h-screen bg-gray-100 flex items-center justify-center">
 
     <div class="w-full max-w-md px-6">
 
@@ -115,6 +115,7 @@
 
     </div>
 
+<link rel="stylesheet" href="{{ asset('css/site-refresh.css') }}?v=20261125-02">
 </body>
 </html>
 ```

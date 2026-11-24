@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\AiOpeningController;
 use App\Http\Controllers\Admin\AiRoomInfoController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\Admin\DigitalMapController;
+use App\Http\Controllers\Admin\DigitalMapRoomController;
 use App\Http\Controllers\Admin\DigitalMapBackgroundController;
 use App\Http\Controllers\Admin\DigitalMapElementController;
 use App\Http\Controllers\Admin\DigitalMapDesignController;
@@ -149,6 +150,24 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::get('/admin/maps/{map}/digital', [DigitalMapController::class, 'index'])
         ->name('admin.maps.digital.index');
+
+    Route::put('/admin/maps/{map}/digital/history', [DigitalMapController::class, 'updateHistory'])
+        ->name('admin.maps.digital.history.update');
+
+    Route::post('/admin/maps/{map}/digital/rooms', [DigitalMapRoomController::class, 'store'])
+        ->name('admin.maps.digital.rooms.store');
+
+    Route::put('/admin/maps/{map}/digital/rooms/bulk', [DigitalMapRoomController::class, 'bulkUpdate'])
+        ->name('admin.maps.digital.rooms.bulk-update');
+
+    Route::put('/admin/maps/{map}/digital/rooms/geometry/bulk', [DigitalMapRoomController::class, 'bulkGeometryUpdate'])
+        ->name('admin.maps.digital.rooms.geometry-bulk');
+
+    Route::put('/admin/maps/{map}/digital/rooms/{room}', [DigitalMapRoomController::class, 'update'])
+        ->name('admin.maps.digital.rooms.update');
+
+    Route::delete('/admin/maps/{map}/digital/rooms/{room}', [DigitalMapRoomController::class, 'destroy'])
+        ->name('admin.maps.digital.rooms.destroy');
 
     Route::post('/admin/maps/{map}/digital/validate', [DigitalMapController::class, 'validateGeometry'])
         ->name('admin.maps.digital.validate');

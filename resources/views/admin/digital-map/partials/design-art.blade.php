@@ -6,6 +6,7 @@
     $width = max(1, (float) ($width ?? 100));
     $height = max(1, (float) ($height ?? 60));
     $rotation = (float) ($rotation ?? 0);
+    $baseRotation = 0.0;
     $scale = min(5.0, max(0.5, (float) ($scale ?? 1)));
     $offsetX = max(-100, min(100, (float) ($offsetX ?? 0)));
     $offsetY = max(-100, min(100, (float) ($offsetY ?? 0)));
@@ -20,7 +21,8 @@
         $scale = min(5.0, max(0.5, (float) ($globalDesignSettings['scale'] ?? $scale)));
         $offsetX = max(-100, min(100, (float) ($globalDesignSettings['offset_x'] ?? $offsetX)));
         $offsetY = max(-100, min(100, (float) ($globalDesignSettings['offset_y'] ?? $offsetY)));
-        $rotation = (float) ($globalDesignSettings['rotation'] ?? $rotation);
+        $baseRotation = (float) ($globalDesignSettings['rotation'] ?? 0);
+        $rotation += $baseRotation;
         $opacity = max(0.15, min(1, (float) ($globalDesignSettings['opacity'] ?? $opacity)));
         $fit = in_array(($globalDesignSettings['fit'] ?? $fit), ['cover', 'contain', 'stretch'], true)
             ? ($globalDesignSettings['fit'] ?? $fit)
@@ -35,6 +37,8 @@
 @if ($design !== 'default')
     <svg
         class="digital-room-design-art"
+        data-base-rotation="{{ $baseRotation }}"
+        data-base-scale="{{ $scale }}" data-base-offset-x="{{ $offsetX }}" data-base-offset-y="{{ $offsetY }}"
         x="{{ $x }}" y="{{ $y }}"
         width="{{ $width }}" height="{{ $height }}"
         viewBox="0 0 100 100" preserveAspectRatio="{{ $preserveAspectRatio }}"

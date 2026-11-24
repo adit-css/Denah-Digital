@@ -1,16 +1,14 @@
 @extends('layouts.app')
 
+@section('title', 'Pemetaan Pintu - ' . $map->name)
+
 @section('content')
-<div class="mx-auto max-w-7xl space-y-6 px-4 py-6">
+<div class="door-mapping-page mx-auto max-w-7xl space-y-6 px-4 py-6">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <p class="text-xs font-bold uppercase tracking-[.16em] text-emerald-600">Room · Door Mapping</p>
             <h1 class="mt-1 text-2xl font-extrabold text-slate-900">Pemetaan Pintu Ruangan</h1>
             <p class="mt-1 text-sm text-slate-500">{{ $map->name }} · Hubungkan data Door dan Opening ke ruangan yang benar.</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('admin.maps.rooms.index', $map) }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">← Kelola Ruangan / AI Opening</a>
-            <a href="{{ route('admin.maps.digital.index', $map) }}" class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Buka Digital Map</a>
         </div>
     </div>
 

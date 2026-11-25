@@ -9,7 +9,7 @@ use App\Models\Room;
 use App\Models\Wall;
 use App\Support\AiWallMapElementSynchronizer;
 use App\Support\RoomGeometrySynchronizer;
-use App\Support\RoomDigitalSetupService;
+use App\Support\DigitalMapCanvasSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -20,16 +20,20 @@ class DigitalMapElementController extends Controller
      */
     public function store(Request $request, Map $map)
     {
+        $canvas = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = (float) $canvas['width'];
+        $canvasHeight = (float) $canvas['height'];
+
         $validated = $request->validate([
             'type' => 'required|string|in:room,wall,door,area,corridor,stairs,facility,label',
             'room_id' => 'nullable|integer|exists:rooms,id',
             'floor' => 'required|string|in:Lantai 1,Lantai 2',
             'name' => 'nullable|string|max:255',
 
-            'x' => 'nullable|numeric|min:0|max:1200',
-            'y' => 'nullable|numeric|min:0|max:700',
-            'width' => 'nullable|numeric|min:1|max:1200',
-            'height' => 'nullable|numeric|min:1|max:700',
+            'x' => ['nullable', 'numeric', 'min:0', 'max:' . $canvasWidth],
+            'y' => ['nullable', 'numeric', 'min:0', 'max:' . $canvasHeight],
+            'width' => ['nullable', 'numeric', 'min:1', 'max:' . $canvasWidth],
+            'height' => ['nullable', 'numeric', 'min:1', 'max:' . $canvasHeight],
 
             'points' => 'nullable|array',
 
@@ -44,6 +48,12 @@ class DigitalMapElementController extends Controller
             'metadata.design_asset_id' => 'nullable|integer|exists:digital_map_designs,id',
             'metadata.design_rotation' => 'nullable|numeric|between:-360,360',
         ]);
+
+        if (isset($validated['x'], $validated['y'], $validated['width'], $validated['height'])
+            && ((float) $validated['x'] + (float) $validated['width'] > $canvasWidth + 0.0001
+                || (float) $validated['y'] + (float) $validated['height'] > $canvasHeight + 0.0001)) {
+            return response()->json(['message' => 'Objek harus berada di dalam bidang denah yang aktif.'], 422);
+        }
 
         $designAssetId = data_get($validated, 'metadata.design_asset_id');
         if ($designAssetId && !$map->digitalDesigns()->whereKey($designAssetId)->exists()) {
@@ -72,8 +82,8 @@ class DigitalMapElementController extends Controller
                 $y = (float) $point[1];
 
                 if (
-                    $x < 0 || $x > 1200 ||
-                    $y < 0 || $y > 700
+                    $x < 0 || $x > $canvasWidth ||
+                    $y < 0 || $y > $canvasHeight
                 ) {
                     return response()->json([
                         'message' => 'Koordinat Wall berada di luar canvas.'
@@ -147,16 +157,12 @@ class DigitalMapElementController extends Controller
                 ], $lockedRoom->floor);
 
                 $element = $map->mapElements()->create($validated);
-                $autoSetup = app(RoomDigitalSetupService::class)->ensure($lockedRoom);
 
-                // Return authoritative final geometry even on fast editor saves.
-                // The browser uses room_filling_artwork to realign field artwork
-                // from its prior bounds to the Room's exact final bounds.
                 $syncedElements = $map->mapElements()
                     ->where('room_id', $lockedRoom->id)
                     ->where('type', '!=', 'room')
                     ->orderBy('id')
-                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor', 'metadata'])
+                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
                     ->map(fn (MapElement $syncedElement) => [
                         'id' => (int) $syncedElement->id,
                         'room_id' => (int) $syncedElement->room_id,
@@ -166,8 +172,6 @@ class DigitalMapElementController extends Controller
                         'width' => $syncedElement->width === null ? null : (float) $syncedElement->width,
                         'height' => $syncedElement->height === null ? null : (float) $syncedElement->height,
                         'points' => $syncedElement->points,
-                        'room_filling_artwork' => $syncedElement->type === 'facility'
-                            && in_array(strtolower((string) data_get($syncedElement->metadata, 'design', '')), ['field', 'basketball'], true),
                         'floor' => $lockedRoom->floor ?: 'Lantai 1',
                     ])
                     ->values()
@@ -176,7 +180,6 @@ class DigitalMapElementController extends Controller
                 return [
                     'element' => $element->fresh()->load('room'),
                     'room_sync' => $roomSync,
-                    'auto_setup' => $autoSetup,
                     'synced_elements' => $syncedElements,
                 ];
             }, 3);
@@ -186,7 +189,6 @@ class DigitalMapElementController extends Controller
                 'element' => $syncResult['element'],
                 'room_sync' => $syncResult['room_sync'],
                 'synced_elements' => $syncResult['synced_elements'],
-                'auto_setup' => $syncResult['auto_setup'],
             ]);
         }
 
@@ -210,16 +212,20 @@ class DigitalMapElementController extends Controller
             abort(404);
         }
 
+        $canvas = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = (float) $canvas['width'];
+        $canvasHeight = (float) $canvas['height'];
+
         $validated = $request->validate([
             'type' => 'required|string|in:room,wall,door,area,corridor,stairs,facility,label',
             'room_id' => 'nullable|integer|exists:rooms,id',
             'floor' => 'required|string|in:Lantai 1,Lantai 2',
             'name' => 'nullable|string|max:255',
 
-            'x' => 'nullable|numeric|min:0|max:1200',
-            'y' => 'nullable|numeric|min:0|max:700',
-            'width' => 'nullable|numeric|min:1|max:1200',
-            'height' => 'nullable|numeric|min:1|max:700',
+            'x' => ['nullable', 'numeric', 'min:0', 'max:' . $canvasWidth],
+            'y' => ['nullable', 'numeric', 'min:0', 'max:' . $canvasHeight],
+            'width' => ['nullable', 'numeric', 'min:1', 'max:' . $canvasWidth],
+            'height' => ['nullable', 'numeric', 'min:1', 'max:' . $canvasHeight],
 
             'points' => 'nullable|array',
 
@@ -235,12 +241,11 @@ class DigitalMapElementController extends Controller
             'metadata.design_rotation' => 'nullable|numeric|between:-360,360',
         ]);
 
-        $editorHistory = app(\App\Support\DigitalMapEditorHistoryStore::class)
-            ->validateOptional($request);
-        // Always run full relationship reconciliation when a Room is moved.
-        // The fast path previously skipped repair/binding and returned no final
-        // geometry for attached artwork, which could make the UI snap back.
-        $fastEditorSave = $request->boolean('editor_fast_save');
+        if (isset($validated['x'], $validated['y'], $validated['width'], $validated['height'])
+            && ((float) $validated['x'] + (float) $validated['width'] > $canvasWidth + 0.0001
+                || (float) $validated['y'] + (float) $validated['height'] > $canvasHeight + 0.0001)) {
+            return response()->json(['message' => 'Objek harus berada di dalam bidang denah yang aktif.'], 422);
+        }
 
         $designAssetId = data_get($validated, 'metadata.design_asset_id');
         if ($designAssetId && !$map->digitalDesigns()->whereKey($designAssetId)->exists()) {
@@ -297,10 +302,10 @@ class DigitalMapElementController extends Controller
                 }
             }
 
-            // Digital Map memakai canvas 1200x700, sedangkan Room dan tabel
+            // Digital Map memakai canvas yang dapat diperluas, sedangkan Room dan tabel
             // walls memakai koordinat 0-100. Resize dari Digital Map harus
             // memperbarui sumber data yang sama dengan halaman /rooms.
-            $syncResult = DB::transaction(function () use ($map, $element, $room, $validated, $editorHistory, $fastEditorSave): array {
+            $syncResult = DB::transaction(function () use ($map, $element, $room, $validated): array {
                 $lockedRoom = Room::query()
                     ->where('map_id', $map->id)
                     ->whereKey($room->id)
@@ -322,7 +327,7 @@ class DigitalMapElementController extends Controller
                     'y' => (float) $validated['y'] / 7.0,
                     'width' => (float) $validated['width'] / 12.0,
                     'height' => (float) $validated['height'] / 7.0,
-                ], $lockedRoom->floor, $fastEditorSave);
+                ], $lockedRoom->floor);
 
                 // Pertahankan metadata desain/rotasi Room yang mungkin ikut
                 // dikirim oleh toolbar desain Digital Map.
@@ -331,16 +336,6 @@ class DigitalMapElementController extends Controller
                 $elementChanges['floor'] = $lockedRoom->floor ?: 'Lantai 1';
                 $elementChanges['name'] = $lockedRoom->name;
                 $lockedElement->forceFill($elementChanges)->save();
-
-                // Posisi Room dan riwayat Undo/Redo dikomit dalam transaksi
-                // yang sama. Browser tidak perlu menunggu request history kedua.
-                $editorHistorySaved = $editorHistory !== null
-                    ? app(\App\Support\DigitalMapEditorHistoryStore::class)->persist(
-                        $map,
-                        (int) auth()->id(),
-                        $editorHistory
-                    )
-                    : false;
 
                 $freshElement = $map->mapElements()
                     ->where('type', 'room')
@@ -352,7 +347,7 @@ class DigitalMapElementController extends Controller
                     ->where('room_id', $lockedRoom->id)
                     ->where('type', '!=', 'room')
                     ->orderBy('id')
-                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor', 'metadata'])
+                    ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
                     ->map(fn (MapElement $syncedElement) => [
                         'id' => (int) $syncedElement->id,
                         'room_id' => (int) $syncedElement->room_id,
@@ -362,8 +357,6 @@ class DigitalMapElementController extends Controller
                         'width' => $syncedElement->width === null ? null : (float) $syncedElement->width,
                         'height' => $syncedElement->height === null ? null : (float) $syncedElement->height,
                         'points' => $syncedElement->points,
-                        'room_filling_artwork' => $syncedElement->type === 'facility'
-                            && in_array(strtolower((string) data_get($syncedElement->metadata, 'design', '')), ['field', 'basketball'], true),
                         'floor' => $lockedRoom->floor ?: 'Lantai 1',
                     ])
                     ->values()
@@ -395,7 +388,6 @@ class DigitalMapElementController extends Controller
                     'room_sync' => $roomSync,
                     'synced_elements' => $syncedElements,
                     'synced_ai_walls' => $syncedAiWalls,
-                    'editor_history_saved' => $editorHistorySaved,
                 ];
             }, 3);
 
@@ -405,7 +397,6 @@ class DigitalMapElementController extends Controller
                 'room_sync' => $syncResult['room_sync'],
                 'synced_elements' => $syncResult['synced_elements'],
                 'synced_ai_walls' => $syncResult['synced_ai_walls'],
-                'editor_history_saved' => $syncResult['editor_history_saved'],
             ]);
         }
 
@@ -431,7 +422,7 @@ class DigitalMapElementController extends Controller
                     if (!is_array($point) || count($point) !== 2 || !is_numeric($point[0]) || !is_numeric($point[1])) {
                         return response()->json(['message' => 'Format titik Wall AI tidak valid.'], 422);
                     }
-                    if ((float) $point[0] < 0 || (float) $point[0] > 1200 || (float) $point[1] < 0 || (float) $point[1] > 700) {
+                    if ((float) $point[0] < 0 || (float) $point[0] > $canvasWidth || (float) $point[1] < 0 || (float) $point[1] > $canvasHeight) {
                         return response()->json(['message' => 'Koordinat Wall AI berada di luar canvas.'], 422);
                     }
                 }

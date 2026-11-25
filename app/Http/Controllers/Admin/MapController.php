@@ -11,7 +11,11 @@ class MapController extends Controller
     public function index()
     {
         $maps = Map::withCount('rooms')
-            ->latest()
+            // Force the active version to the top before applying recency.
+            // The explicit CASE also handles legacy MySQL tinyint/string values consistently.
+            ->orderByRaw('CASE WHEN COALESCE(is_active, 0) = 1 THEN 0 ELSE 1 END ASC')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         return view('admin.maps.index', compact('maps'));

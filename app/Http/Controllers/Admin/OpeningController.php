@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\Opening;
+use App\Support\DigitalMapCanvasSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,9 @@ class OpeningController extends Controller
      */
     public function sync(Request $request, Map $map): JsonResponse
     {
+        $bounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxX = $bounds['max_x'];
+        $maxY = $bounds['max_y'];
         $openings = $request->input('openings', []);
         if (!is_array($openings) || count($openings) > 1000) {
             return response()->json([
@@ -28,7 +32,7 @@ class OpeningController extends Controller
         }
 
         try {
-            $result = DB::transaction(function () use ($map, $openings): array {
+            $result = DB::transaction(function () use ($map, $openings, $maxX, $maxY): array {
                 $created = 0;
                 $updated = 0;
 
@@ -37,10 +41,10 @@ class OpeningController extends Controller
                         continue;
                     }
 
-                    $x1 = $this->clampCoordinate($openingData['x1'] ?? null);
-                    $y1 = $this->clampCoordinate($openingData['y1'] ?? null);
-                    $x2 = $this->clampCoordinate($openingData['x2'] ?? null);
-                    $y2 = $this->clampCoordinate($openingData['y2'] ?? null);
+                    $x1 = $this->clampCoordinate($openingData['x1'] ?? null, $maxX);
+                    $y1 = $this->clampCoordinate($openingData['y1'] ?? null, $maxY);
+                    $x2 = $this->clampCoordinate($openingData['x2'] ?? null, $maxX);
+                    $y2 = $this->clampCoordinate($openingData['y2'] ?? null, $maxY);
                     if ($x1 === null || $y1 === null || $x2 === null || $y2 === null) {
                         continue;
                     }
@@ -167,13 +171,17 @@ class OpeningController extends Controller
             return response()->json(['success' => false, 'message' => 'Bukaan/pintu bukan milik denah ini.'], 404);
         }
 
+        $bounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxX = $bounds['max_x'];
+        $maxY = $bounds['max_y'];
+
         $validated = $request->validate([
             'room_id' => ['sometimes', 'nullable', 'integer'],
             'wall_id' => ['sometimes', 'nullable', 'integer'],
-            'x1' => ['sometimes', 'numeric', 'between:0,100'],
-            'y1' => ['sometimes', 'numeric', 'between:0,100'],
-            'x2' => ['sometimes', 'numeric', 'between:0,100'],
-            'y2' => ['sometimes', 'numeric', 'between:0,100'],
+            'x1' => ['sometimes', 'numeric', 'min:0', 'max:' . $maxX],
+            'y1' => ['sometimes', 'numeric', 'min:0', 'max:' . $maxY],
+            'x2' => ['sometimes', 'numeric', 'min:0', 'max:' . $maxX],
+            'y2' => ['sometimes', 'numeric', 'min:0', 'max:' . $maxY],
             'type' => ['sometimes', 'string', 'in:door,opening,gate'],
             'side' => ['sometimes', 'nullable', 'string', 'in:top,right,bottom,left,custom'],
             'swing' => ['sometimes', 'nullable', 'string', 'in:in,out,both,none'],
@@ -241,12 +249,12 @@ class OpeningController extends Controller
         ]);
     }
 
-    private function clampCoordinate(mixed $value): ?float
+    private function clampCoordinate(mixed $value, float $maximum): ?float
     {
         if (!is_numeric($value)) {
             return null;
         }
 
-        return round(max(0, min(100, (float) $value)), 4);
+        return round(max(0, min($maximum, (float) $value)), 4);
     }
 }

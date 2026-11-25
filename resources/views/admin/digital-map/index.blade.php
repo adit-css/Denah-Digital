@@ -540,7 +540,7 @@
         .digital-tools-trigger-copy small { color:#8695aa;font-size:10px;font-weight:600; }
         .digital-tools-trigger-caret { color:#7185a2;font-size:19px;transition:transform .18s ease; }
         .digital-tools-drawer[open] .digital-tools-trigger-caret { transform:rotate(180deg); }
-        .digital-tools-popover { position:absolute;top:calc(100% + 9px);left:0;z-index:1500;width:min(430px,calc(100vw - 32px));max-height:min(76vh,720px);overflow:auto;padding:18px;border:1px solid #dce6f3;border-radius:18px;background:rgba(255,255,255,.99);box-shadow:0 22px 60px rgba(18,39,72,.19); }
+        .digital-tools-popover { position:relative;top:auto;left:auto;z-index:20;width:min(760px,calc(100vw - 32px));max-height:min(70vh,680px);overflow:auto;margin-top:10px;padding:18px;border:1px solid #dce6f3;border-radius:18px;background:rgba(255,255,255,.99);box-shadow:0 22px 60px rgba(18,39,72,.19); }
         .digital-tools-popover > h2 { margin:0;color:#1d3659;font-size:15px !important;font-weight:850; }
         .digital-tools-popover > p { margin:3px 0 13px !important;color:#8291a7 !important;font-size:11px !important; }
         .digital-tools-quickbar { display:grid !important;grid-template-columns:minmax(105px,.7fr) minmax(0,1.3fr) !important;gap:12px !important;margin:0 0 14px !important;padding:12px !important;border:1px solid #e6edf6 !important;border-radius:14px !important;background:#f8faff !important; }
@@ -558,8 +558,8 @@
         .digital-tools-popover .editor-foldout-content { padding:0 12px 12px; }
         .digital-tools-popover .editor-status-card { margin-top:12px !important;padding:10px 12px !important;border-radius:12px !important;background:#f7f9fd !important; }
         .digital-editor-canvas { min-width:0;width:100%;border:1px solid #e0e8f3 !important;border-radius:21px !important;background:#fff !important;box-shadow:0 14px 38px rgba(22,42,76,.075) !important; }
-        #digital-map-container { overflow:hidden;border:1px solid #dce6f2 !important;border-radius:16px !important; }
-        @media(max-width:720px) { .digital-editor-page { padding:10px !important; } .digital-editor-header,.digital-editor-canvas { padding:14px !important;border-radius:16px !important; } .digital-tools-popover { width:min(430px,calc(100vw - 24px));max-height:72vh; } .digital-tools-quickbar { grid-template-columns:1fr !important; } .digital-editor-canvas-header { align-items:flex-start !important;flex-direction:column !important; } #digital-map-container { min-height:360px !important; } }
+        #digital-map-container { overflow:auto;border:1px solid #dce6f2 !important;border-radius:16px !important; }
+        @media(max-width:720px) { .digital-editor-page { padding:10px !important; } .digital-editor-header,.digital-editor-canvas { padding:14px !important;border-radius:16px !important; } .digital-tools-popover { width:100%;max-height:65vh; } .digital-tools-quickbar { grid-template-columns:1fr !important; } .digital-editor-canvas-header { align-items:flex-start !important;flex-direction:column !important; } #digital-map-container { min-height:360px !important; } }
     </style>
 
 <?php $digitalDesignsById = collect($digitalDesigns ?? [])->keyBy('id'); ?>
@@ -1002,42 +1002,49 @@
             </div>
 
 
+            <?php
+                $digitalBackgroundStyle = in_array($map->digital_background_style ?? 'plain', ['soft-grid', 'plain', 'blueprint', 'paper', 'image'], true)
+                    ? ($map->digital_background_style ?? 'soft-grid') : 'soft-grid';
+                $digitalBackgroundBase = match ($digitalBackgroundStyle) {
+                    'plain' => '#ffffff',
+                    'blueprint' => '#edf4ff',
+                    'paper' => '#fbf7ef',
+                    default => '#f8fafc',
+                };
+                $digitalBackgroundMinor = match ($digitalBackgroundStyle) {
+                    'blueprint' => '#d9e6f8',
+                    'paper' => '#eee6d8',
+                    default => '#e7edf5',
+                };
+                $digitalBackgroundMajor = match ($digitalBackgroundStyle) {
+                    'blueprint' => '#c6d8f0',
+                    'paper' => '#e4dac9',
+                    default => '#d9e2ee',
+                };
+            ?>
             <div
                 id="digital-map-container"
                 class="w-full overflow-auto rounded-xl border bg-gray-50"
+                data-background-style="{{ $digitalBackgroundStyle }}"
+                style="--digital-canvas-base: {{ $digitalBackgroundBase }};"
             >
-                <?php
-                    $digitalBackgroundStyle = in_array($map->digital_background_style ?? 'plain', ['soft-grid', 'plain', 'blueprint', 'paper', 'image'], true)
-                        ? ($map->digital_background_style ?? 'plain') : 'soft-grid';
-                    $digitalBackgroundBase = match ($digitalBackgroundStyle) {
-                        'plain' => '#ffffff',
-                        'blueprint' => '#edf4ff',
-                        'paper' => '#fbf7ef',
-                        default => '#f8fafc',
-                    };
-                    $digitalBackgroundMinor = match ($digitalBackgroundStyle) {
-                        'blueprint' => '#d9e6f8',
-                        'paper' => '#eee6d8',
-                        default => '#e7edf5',
-                    };
-                    $digitalBackgroundMajor = match ($digitalBackgroundStyle) {
-                        'blueprint' => '#c6d8f0',
-                        'paper' => '#e4dac9',
-                        default => '#d9e2ee',
-                    };
-                ?>
+                <div
+                    id="digital-map-workspace-plane"
+                    class="{{ in_array($digitalBackgroundStyle, ['soft-grid', 'blueprint', 'paper'], true) ? 'has-workspace-grid' : 'no-workspace-grid' }}"
+                    style="--digital-canvas-base: {{ $digitalBackgroundBase }}; --digital-grid-minor-color: {{ $digitalBackgroundMinor }}; --digital-grid-major-color: {{ $digitalBackgroundMajor }};"
+                >
                 <svg
                     id="digital-map"
                     data-map-id="{{ $map->id }}"
-                    viewBox="0 0 1200 700"
-                    width="1200"
-                    height="700"
+                    viewBox="0 0 {{ $canvasWidth }} {{ $canvasHeight }}"
+                    width="{{ $canvasWidth }}"
+                    height="{{ $canvasHeight }}"
                     xmlns="http://www.w3.org/2000/svg"
-                    class="block mx-auto"
+                    class="block" preserveAspectRatio="xMinYMin meet"
                 >
 
                     {{-- Background bersama: style dan gambar latar juga dipakai Mode Pengunjung. --}}
-                    <rect id="digital-canvas-background-base" x="0" y="0" width="1200" height="700" fill="{{ $digitalBackgroundBase }}" data-canvas-background="true" />
+                    <rect id="digital-canvas-background-base" x="0" y="0" width="{{ $canvasWidth }}" height="{{ $canvasHeight }}" fill="transparent" data-canvas-background="true" />
                     <?php if ($map->digital_background_image): ?>
                         <image id="digital-canvas-background-image" href="{{ asset('storage/' . $map->digital_background_image) }}" x="0" y="0" width="1200" height="700" preserveAspectRatio="xMidYMid slice" opacity="0.24" pointer-events="none" data-canvas-background="true" style="display:{{ $digitalBackgroundStyle === 'image' ? 'inline' : 'none' }}" />
                     <?php endif; ?>
@@ -1050,7 +1057,7 @@
                             <path id="digital-major-grid-path" d="M 125 0 L 0 0 0 125" fill="none" stroke="{{ $digitalBackgroundMajor }}" stroke-width="1" />
                         </pattern>
                     </defs>
-                    <rect id="digital-canvas-background-grid" x="0" y="0" width="1200" height="700" fill="url(#major-grid)" data-canvas-background="true" style="display:{{ in_array($digitalBackgroundStyle, ['soft-grid', 'blueprint', 'paper'], true) ? 'inline' : 'none' }}" />
+                    <rect id="digital-canvas-background-grid" x="0" y="0" width="{{ $canvasWidth }}" height="{{ $canvasHeight }}" fill="url(#major-grid)" data-canvas-background="true" style="display:none" />
 
                     {{-- Legacy rooms --}}
                     <g id="rooms-layer">
@@ -1599,6 +1606,7 @@
                     <g id="drawing-layer"></g>
 
                 </svg>
+                </div>
                 <div id="bulk-map-toolbar" class="hidden bulk-map-toolbar" role="toolbar" aria-label="Aksi item terpilih">
                     <button type="button" id="bulk-map-delete" aria-label="Hapus item terpilih" title="Hapus pilihan">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
@@ -1633,12 +1641,23 @@
                     <button id="digital-grid-zoom-out" type="button" title="Rapatkan grid" aria-label="Rapatkan grid">−</button>
                     <span id="digital-grid-zoom-level">100%</span>
                     <button id="digital-grid-zoom-in" type="button" title="Renggangkan grid" aria-label="Renggangkan grid">+</button>
+                    <span class="digital-zoom-divider" aria-hidden="true"></span>
+                    <span class="digital-grid-caption">Tambahan lebar</span>
+                    <button id="digital-canvas-width-out" type="button" title="Kurangi lebar bidang denah" aria-label="Kurangi lebar bidang denah">−</button>
+                    <span id="digital-canvas-width-level">{{ max(0, $canvasWidth - 1200) }} px</span>
+                    <button id="digital-canvas-width-in" type="button" title="Tambah lebar bidang denah" aria-label="Tambah lebar bidang denah">+</button>
+                    <span class="digital-zoom-divider" aria-hidden="true"></span>
+                    <span class="digital-grid-caption">Tambahan tinggi</span>
+                    <button id="digital-canvas-height-out" type="button" title="Kurangi tinggi bidang denah" aria-label="Kurangi tinggi bidang denah">−</button>
+                    <span id="digital-canvas-height-level">{{ max(0, $canvasHeight - 700) }} px</span>
+                    <button id="digital-canvas-height-in" type="button" title="Tambah tinggi bidang denah" aria-label="Tambah tinggi bidang denah">+</button>
                     <button id="digital-map-expand" type="button" title="Perluas kanvas" aria-label="Perluas kanvas" aria-pressed="false">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/><path d="M3 8l6-5M21 8l-6-5M3 16l6 5M21 16l-6 5"/></svg>
                         <span>Perluas kanvas</span>
                     </button>
                 </div>
             </div>
+            <p id="digital-canvas-help" class="digital-canvas-help">Ruang tambahan: {{ max(0, $canvasWidth - 1200) }} px ke samping dan {{ max(0, $canvasHeight - 700) }} px ke bawah. Nilai tambahan dapat dikurangi sampai 0 px. Area gambar utama 1200 × 700 px tetap dipertahankan; total canvas {{ $canvasWidth }} × {{ $canvasHeight }} px.</p>
 
             <div id="digital-design-modal" class="digital-design-modal hidden" role="dialog" aria-modal="true" aria-labelledby="digital-design-title" data-builtin-settings="{{ json_encode($map->digital_design_settings ?? [], JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP) }}">
                 <div class="digital-design-dialog">
@@ -2023,7 +2042,7 @@
     const roomInfoSaveButton = document.getElementById('room-info-save-button');
     const roomInfoDeleteButton = document.getElementById('room-info-delete-button');
     const roomInfoCloseButton = document.getElementById('room-info-close-button');
-    const roomInfoData = @json($roomInfo);
+    const roomInfoData = @json($roomInfo ?? []);
     const digitalHistoryUrl = @json(route('admin.maps.digital.history.update', $map));
     const digitalRoomsUrl = @json(url('/admin/maps/' . $map->id . '/digital/rooms'));
     const digitalRoomsBulkUrl = @json(route('admin.maps.digital.rooms.bulk-update', $map));
@@ -2364,43 +2383,171 @@
     const zoomOutButton = document.getElementById('digital-zoom-out');
     const zoomInButton = document.getElementById('digital-zoom-in');
     const zoomResetButton = document.getElementById('digital-zoom-reset');
-    const expandMapButton = document.getElementById('digital-map-expand');
     const digitalZoomLabel = document.getElementById('digital-zoom-level');
     const gridZoomOutButton = document.getElementById('digital-grid-zoom-out');
     const gridZoomInButton = document.getElementById('digital-grid-zoom-in');
     const gridZoomLabel = document.getElementById('digital-grid-zoom-level');
-    const editorCanvas = document.getElementById('digital-editor-canvas');
-    const SVG_BASE_WIDTH = 1200;
+    const workspacePlane = document.getElementById('digital-map-workspace-plane');
+    const canvasWidthOutButton = document.getElementById('digital-canvas-width-out');
+    const canvasWidthInButton = document.getElementById('digital-canvas-width-in');
+    const canvasWidthLabel = document.getElementById('digital-canvas-width-level');
+    const canvasHeightOutButton = document.getElementById('digital-canvas-height-out');
+    const canvasHeightInButton = document.getElementById('digital-canvas-height-in');
+    const canvasHeightLabel = document.getElementById('digital-canvas-height-level');
+    const digitalMapExpandButton = document.getElementById('digital-map-expand');
+    const SVG_BASE_WIDTH = 1200; // Legacy geometry conversion base; keep stable for existing records.
     const SVG_BASE_HEIGHT = 700;
+    const CANVAS_DEFAULT_WIDTH = 1400;
+    const CANVAS_DEFAULT_HEIGHT = 800;
+    const CANVAS_WIDTH_MIN = SVG_BASE_WIDTH; // 0 px tambahan berarti batas utama 1200 px.
+    const CANVAS_WIDTH_MAX = 4000;
+    const CANVAS_HEIGHT_MIN = SVG_BASE_HEIGHT; // 0 px tambahan berarti batas utama 700 px.
+    const CANVAS_HEIGHT_MAX = 3000;
+    const CANVAS_WIDTH_STEP = 100;
+    const CANVAS_HEIGHT_STEP = 100;
+    const canvasUpdateUrl = @json(route('admin.maps.digital.canvas.update', $map));
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     let digitalCanvasZoom = 1;
     let digitalGridZoom = 1;
+    let digitalCanvasWorkspaceWidth = Math.max(CANVAS_WIDTH_MIN, Math.min(CANVAS_WIDTH_MAX, Number(@json($canvasWidth)) || CANVAS_DEFAULT_WIDTH));
+    let digitalCanvasWorkspaceHeight = Math.max(CANVAS_HEIGHT_MIN, Math.min(CANVAS_HEIGHT_MAX, Number(@json($canvasHeight)) || CANVAS_DEFAULT_HEIGHT));
+    let canvasSaveQueue = Promise.resolve();
 
     function getDigitalMapFitScale() {
         if (!mapContainer) return 1;
-        const availableWidth = Math.max(320, mapContainer.clientWidth - 28);
-        const availableHeight = Math.max(240, mapContainer.clientHeight - 28);
-        return Math.max(0.1, Math.min(availableWidth / SVG_BASE_WIDTH, availableHeight / SVG_BASE_HEIGHT));
+        // Seluruh bidang SVG selalu dipaskan ke lebar preview, sama seperti
+        // halaman pengunjung. ViewBox mengikuti ukuran canvas saat ini, jadi
+        // denah lengkap tetap terlihat ketika bidang diperlebar/dipersempit.
+        // Zoom manual tetap menjadi faktor terpisah di atas skala fit ini.
+        const rect = mapContainer.getBoundingClientRect();
+        const measuredWidth = mapContainer.clientWidth || rect.width || window.innerWidth - 40;
+        const availableWidth = Math.max(320, measuredWidth - 8);
+        const logicalCanvasWidth = Math.max(SVG_BASE_WIDTH, digitalCanvasWorkspaceWidth);
+        return Math.max(0.1, Math.min(3, availableWidth / logicalCanvasWidth));
+    }
+
+    function updateSvgCanvasBounds() {
+        if (!svg) return;
+        svg.setAttribute('viewBox', `0 0 ${digitalCanvasWorkspaceWidth} ${digitalCanvasWorkspaceHeight}`);
+        svg.setAttribute('width', String(digitalCanvasWorkspaceWidth));
+        svg.setAttribute('height', String(digitalCanvasWorkspaceHeight));
+
+        const backgroundBase = document.getElementById('digital-canvas-background-base');
+        const backgroundGrid = document.getElementById('digital-canvas-background-grid');
+        [backgroundBase, backgroundGrid].forEach((rect) => {
+            if (!rect) return;
+            rect.setAttribute('width', String(digitalCanvasWorkspaceWidth));
+            rect.setAttribute('height', String(digitalCanvasWorkspaceHeight));
+        });
+        // The original raster drawing remains 1200x700; the new area is extra
+        // editable space around it, not a stretched copy of the source image.
+    }
+
+    function renderDigitalCanvasSurface() {
+        if (!mapContainer || !workspacePlane || !svg) return;
+        const scale = getDigitalMapFitScale() * digitalCanvasZoom;
+        const renderedWidth = Math.round(digitalCanvasWorkspaceWidth * scale);
+        const renderedHeight = Math.round(digitalCanvasWorkspaceHeight * scale);
+
+        workspacePlane.style.setProperty('width', `${renderedWidth}px`, 'important');
+        workspacePlane.style.setProperty('min-width', `${renderedWidth}px`, 'important');
+        workspacePlane.style.setProperty('height', `${renderedHeight}px`, 'important');
+        workspacePlane.style.setProperty('min-height', `${renderedHeight}px`, 'important');
+        workspacePlane.style.setProperty('flex', '0 0 auto', 'important');
+        workspacePlane.style.setProperty('justify-content', 'flex-start', 'important');
+        workspacePlane.style.setProperty('align-items', 'flex-start', 'important');
+
+        // Canvas and SVG always share the exact logical dimensions. The first
+        // 1200x700 remains the original drawing; added width/height is real
+        // SVG coordinate space where Room, Wall, Door and Opening can be moved.
+        svg.style.setProperty('display', 'block', 'important');
+        svg.style.setProperty('width', `${renderedWidth}px`, 'important');
+        svg.style.setProperty('height', `${renderedHeight}px`, 'important');
+        svg.style.setProperty('min-width', `${renderedWidth}px`, 'important');
+        svg.style.setProperty('min-height', `${renderedHeight}px`, 'important');
+        svg.style.setProperty('max-width', 'none', 'important');
+        svg.style.setProperty('flex', '0 0 auto', 'important');
+        svg.style.setProperty('margin', '0', 'important');
+    }
+
+    function refreshCanvasSizeControls() {
+        const extraWidth = Math.max(0, digitalCanvasWorkspaceWidth - SVG_BASE_WIDTH);
+        const extraHeight = Math.max(0, digitalCanvasWorkspaceHeight - SVG_BASE_HEIGHT);
+        if (canvasWidthLabel) canvasWidthLabel.textContent = `${extraWidth} px`;
+        if (canvasHeightLabel) canvasHeightLabel.textContent = `${extraHeight} px`;
+        const canvasHelp = document.getElementById('digital-canvas-help');
+        if (canvasHelp) {
+            canvasHelp.textContent = `Ruang tambahan: ${extraWidth} px ke samping dan ${extraHeight} px ke bawah. Nilai tambahan dapat dikurangi sampai 0 px. Area gambar utama ${SVG_BASE_WIDTH} × ${SVG_BASE_HEIGHT} px tetap dipertahankan; total canvas ${digitalCanvasWorkspaceWidth} × ${digitalCanvasWorkspaceHeight} px.`;
+        }
+        if (canvasWidthOutButton) canvasWidthOutButton.disabled = digitalCanvasWorkspaceWidth <= CANVAS_WIDTH_MIN;
+        if (canvasWidthInButton) canvasWidthInButton.disabled = digitalCanvasWorkspaceWidth >= CANVAS_WIDTH_MAX;
+        if (canvasHeightOutButton) canvasHeightOutButton.disabled = digitalCanvasWorkspaceHeight <= CANVAS_HEIGHT_MIN;
+        if (canvasHeightInButton) canvasHeightInButton.disabled = digitalCanvasWorkspaceHeight >= CANVAS_HEIGHT_MAX;
+    }
+
+    function persistDigitalCanvasSize(width, height) {
+        const snapshot = { width, height };
+        canvasSaveQueue = canvasSaveQueue.catch(() => {}).then(async () => {
+            const response = await fetch(canvasUpdateUrl, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify(snapshot),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.message || 'Ukuran bidang denah gagal disimpan.');
+            if (snapshot.width === digitalCanvasWorkspaceWidth && snapshot.height === digitalCanvasWorkspaceHeight && status) {
+                status.textContent = `Bidang denah tersimpan: ${snapshot.width} × ${snapshot.height} px. Denah lama tetap pada koordinatnya; ruang kosong bertambah di kanan/bawah.`;
+            }
+        }).catch((error) => {
+            if (status) status.textContent = error.message || 'Gagal menyimpan ukuran bidang denah.';
+        });
+        return canvasSaveQueue;
+    }
+
+    function applyDigitalWorkspaceSize(nextWidth = digitalCanvasWorkspaceWidth, nextHeight = digitalCanvasWorkspaceHeight, persist = true) {
+        if (!mapContainer || !workspacePlane || !svg) return;
+        const width = Math.max(CANVAS_WIDTH_MIN, Math.min(CANVAS_WIDTH_MAX, Math.round(Number(nextWidth) / CANVAS_WIDTH_STEP) * CANVAS_WIDTH_STEP));
+        const height = Math.max(CANVAS_HEIGHT_MIN, Math.min(CANVAS_HEIGHT_MAX, Math.round(Number(nextHeight) / CANVAS_HEIGHT_STEP) * CANVAS_HEIGHT_STEP));
+        if (width === digitalCanvasWorkspaceWidth && height === digitalCanvasWorkspaceHeight) return;
+
+        digitalCanvasWorkspaceWidth = width;
+        digitalCanvasWorkspaceHeight = height;
+        updateSvgCanvasBounds();
+        renderDigitalCanvasSurface();
+        refreshCanvasSizeControls();
+        applyDigitalGridZoom(digitalGridZoom);
+        if (persist) persistDigitalCanvasSize(width, height);
+    }
+
+    canvasWidthOutButton?.addEventListener('click', () => applyDigitalWorkspaceSize(digitalCanvasWorkspaceWidth - CANVAS_WIDTH_STEP, digitalCanvasWorkspaceHeight));
+    canvasWidthInButton?.addEventListener('click', () => applyDigitalWorkspaceSize(digitalCanvasWorkspaceWidth + CANVAS_WIDTH_STEP, digitalCanvasWorkspaceHeight));
+    canvasHeightOutButton?.addEventListener('click', () => applyDigitalWorkspaceSize(digitalCanvasWorkspaceWidth, digitalCanvasWorkspaceHeight - CANVAS_HEIGHT_STEP));
+    canvasHeightInButton?.addEventListener('click', () => applyDigitalWorkspaceSize(digitalCanvasWorkspaceWidth, digitalCanvasWorkspaceHeight + CANVAS_HEIGHT_STEP));
+
+    function centerDigitalSvgInViewport() {
+        if (!mapContainer) return;
+        requestAnimationFrame(() => {
+            mapContainer.scrollLeft = Math.min(mapContainer.scrollLeft, Math.max(0, mapContainer.scrollWidth - mapContainer.clientWidth));
+            mapContainer.scrollTop = Math.min(mapContainer.scrollTop, Math.max(0, mapContainer.scrollHeight - mapContainer.clientHeight));
+        });
     }
 
     function applyDigitalCanvasZoom(nextZoom, preserveCenter = true) {
         if (!svg || !mapContainer) return;
         const next = Math.max(0.5, Math.min(3.5, Math.round(Number(nextZoom) * 100) / 100));
-        const previousWidth = Math.max(1, svg.getBoundingClientRect().width || SVG_BASE_WIDTH * getDigitalMapFitScale() * digitalCanvasZoom);
-        const previousHeight = Math.max(1, svg.getBoundingClientRect().height || SVG_BASE_HEIGHT * getDigitalMapFitScale() * digitalCanvasZoom);
+        const previousWidth = Math.max(1, svg.getBoundingClientRect().width || digitalCanvasWorkspaceWidth * getDigitalMapFitScale() * digitalCanvasZoom);
+        const previousHeight = Math.max(1, svg.getBoundingClientRect().height || digitalCanvasWorkspaceHeight * getDigitalMapFitScale() * digitalCanvasZoom);
         const centerX = mapContainer.scrollLeft + (mapContainer.clientWidth / 2);
         const centerY = mapContainer.scrollTop + (mapContainer.clientHeight / 2);
         digitalCanvasZoom = next;
+        renderDigitalCanvasSurface();
 
-        const fitScale = getDigitalMapFitScale();
-        const renderedWidth = Math.round(SVG_BASE_WIDTH * fitScale * next);
-        const renderedHeight = Math.round(SVG_BASE_HEIGHT * fitScale * next);
-        svg.style.width = `${renderedWidth}px`;
-        svg.style.height = `${renderedHeight}px`;
-        svg.style.minWidth = '0px';
-        svg.style.maxWidth = 'none';
-        svg.style.flex = '0 0 auto';
-        svg.style.margin = 'auto';
-
+        const renderedWidth = Math.max(1, svg.getBoundingClientRect().width);
+        const renderedHeight = Math.max(1, svg.getBoundingClientRect().height);
         if (digitalZoomLabel) digitalZoomLabel.textContent = `${Math.round(next * 100)}%`;
         if (zoomOutButton) zoomOutButton.disabled = next <= 0.5;
         if (zoomInButton) zoomInButton.disabled = next >= 3.5;
@@ -2413,7 +2560,7 @@
                 mapContainer.scrollTop = Math.max(0, (centerY * ratioY) - (mapContainer.clientHeight / 2));
             });
         } else {
-            requestAnimationFrame(() => mapContainer.scrollTo({ left: 0, top: 0 }));
+            centerDigitalSvgInViewport();
         }
     }
 
@@ -2439,6 +2586,10 @@
             majorInnerRect.setAttribute('height', String(majorSize));
         }
         majorPath.setAttribute('d', `M ${majorSize} 0 L 0 0 0 ${majorSize}`);
+        const screenMinorSize = Math.max(4, 25 * getDigitalMapFitScale() * next);
+        const screenMajorSize = screenMinorSize * 5;
+        workspacePlane?.style.setProperty('--digital-grid-minor-size', `${screenMinorSize}px`);
+        workspacePlane?.style.setProperty('--digital-grid-major-size', `${screenMajorSize}px`);
         if (gridZoomLabel) gridZoomLabel.textContent = `${Math.round(next * 100)}%`;
         if (gridZoomOutButton) gridZoomOutButton.disabled = next <= 0.5;
         if (gridZoomInButton) gridZoomInButton.disabled = next >= 2.5;
@@ -2450,11 +2601,30 @@
     gridZoomOutButton?.addEventListener('click', () => applyDigitalGridZoom(digitalGridZoom - 0.1));
     gridZoomInButton?.addEventListener('click', () => applyDigitalGridZoom(digitalGridZoom + 0.1));
 
+    let canvasViewportFrame = 0;
+    function scheduleDigitalCanvasRender() {
+        if (canvasViewportFrame) cancelAnimationFrame(canvasViewportFrame);
+        canvasViewportFrame = requestAnimationFrame(() => {
+            canvasViewportFrame = 0;
+            renderDigitalCanvasSurface();
+            applyDigitalGridZoom(digitalGridZoom);
+        });
+    }
+
     if (mapContainer && typeof ResizeObserver !== 'undefined') {
-        const mapViewportObserver = new ResizeObserver(() => applyDigitalCanvasZoom(digitalCanvasZoom, false));
+        const mapViewportObserver = new ResizeObserver(scheduleDigitalCanvasRender);
         mapViewportObserver.observe(mapContainer);
     }
-    window.addEventListener('load', () => applyDigitalCanvasZoom(digitalCanvasZoom, false), { once: true });
+    window.addEventListener('resize', scheduleDigitalCanvasRender, { passive: true });
+
+    updateSvgCanvasBounds();
+    refreshCanvasSizeControls();
+    scheduleDigitalCanvasRender();
+    window.addEventListener('load', () => {
+        scheduleDigitalCanvasRender();
+        applyDigitalCanvasZoom(digitalCanvasZoom, false);
+        applyDigitalGridZoom(digitalGridZoom);
+    }, { once: true });
     applyDigitalCanvasZoom(1, false);
     applyDigitalGridZoom(1);
 
@@ -2842,13 +3012,13 @@
             const minY = Math.min(...geometry.points.map(point => point[1]));
             const maxY = Math.max(...geometry.points.map(point => point[1]));
             return {
-                x: Math.max(-minX, Math.min(1200 - maxX, dx)),
-                y: Math.max(-minY, Math.min(700 - maxY, dy)),
+                x: Math.max(-minX, Math.min(digitalCanvasWorkspaceWidth - maxX, dx)),
+                y: Math.max(-minY, Math.min(digitalCanvasWorkspaceHeight - maxY, dy)),
             };
         }
         return {
-            x: Math.max(-geometry.x, Math.min(1200 - (geometry.x + (geometry.width || 0)), dx)),
-            y: Math.max(-geometry.y, Math.min(700 - (geometry.y + (geometry.height || 0)), dy)),
+            x: Math.max(-geometry.x, Math.min(digitalCanvasWorkspaceWidth - (geometry.x + (geometry.width || 0)), dx)),
+            y: Math.max(-geometry.y, Math.min(digitalCanvasWorkspaceHeight - (geometry.y + (geometry.height || 0)), dy)),
         };
     }
 
@@ -4398,8 +4568,8 @@
     |--------------------------------------------------------------------------
     */
 
-    const storedDigitalHistory = @json($digitalHistoryState);
-    const editorHistoryStorageAvailable = @json($digitalHistoryAvailable);
+    const storedDigitalHistory = @json($digitalHistoryState ?? ['entries' => [], 'index' => -1]);
+    const editorHistoryStorageAvailable = @json($digitalHistoryAvailable ?? false);
     const roomGeometryHistory = Array.isArray(storedDigitalHistory?.entries)
         ? storedDigitalHistory.entries.filter(entry => entry && typeof entry === 'object')
         : [];
@@ -5924,9 +6094,9 @@
         }
 
         const minDx = Math.max(...state.rooms.map(room => -room.before.x));
-        const maxDx = Math.min(...state.rooms.map(room => 1200 - room.before.x - room.before.width));
+        const maxDx = Math.min(...state.rooms.map(room => digitalCanvasWorkspaceWidth - room.before.x - room.before.width));
         const minDy = Math.max(...state.rooms.map(room => -room.before.y));
-        const maxDy = Math.min(...state.rooms.map(room => 700 - room.before.y - room.before.height));
+        const maxDy = Math.min(...state.rooms.map(room => digitalCanvasWorkspaceHeight - room.before.y - room.before.height));
         dx = Math.max(minDx, Math.min(maxDx, dx));
         dy = Math.max(minDy, Math.min(maxDy, dy));
         state.deltaX = dx;
@@ -6144,8 +6314,8 @@
                 x = snapCoordinate(x);
                 y = snapCoordinate(y);
             }
-            x = Math.max(0, Math.min(x, 1200 - interaction.startWidth));
-            y = Math.max(0, Math.min(y, 700 - interaction.startHeight));
+            x = Math.max(0, Math.min(x, digitalCanvasWorkspaceWidth - interaction.startWidth));
+            y = Math.max(0, Math.min(y, digitalCanvasWorkspaceHeight - interaction.startHeight));
 
             updateDigitalRoomVisual(
                 group,
@@ -6171,12 +6341,12 @@
 
             width = Math.min(
                 width,
-                1200 - interaction.startX
+                digitalCanvasWorkspaceWidth - interaction.startX
             );
 
             height = Math.min(
                 height,
-                700 - interaction.startY
+                digitalCanvasWorkspaceHeight - interaction.startY
             );
 
             updateDigitalRoomVisual(
@@ -6355,9 +6525,17 @@
     });
 
     document.querySelectorAll('.saved-digital-facility, .saved-digital-corridor, .saved-digital-stairs').forEach(group => {
-        const rect = group.querySelector('rect');
-        const text = group.querySelector('text');
-        if (rect && text) fitRoomLabel(text, rect, text.textContent);
+        const rect = group.querySelector(':scope > rect, :scope > .digital-room-base-rect');
+        const text = group.querySelector(':scope > text.digital-map-label, :scope > text');
+        if (rect && text) fitRoomLabel(text, rect, text.dataset.fullLabel || text.textContent);
+    });
+
+    // A final pass catches legacy and custom facility labels regardless of
+    // their SVG nesting, keeping long names inside their own room rectangle.
+    document.querySelectorAll('#digital-map .digital-map-label').forEach(text => {
+        const group = text.closest('g');
+        const rect = group?.querySelector(':scope > .digital-room-base-rect, :scope > rect');
+        if (rect) fitRoomLabel(text, rect, text.dataset.fullLabel || text.textContent);
     });
 
     applyFloorAndLayerFilters();
@@ -7079,7 +7257,7 @@
                 y: vectorX * Math.sin(radians) + vectorY * Math.cos(radians),
             };
         };
-        const isInside = point => point.x >= 0 && point.x <= 1200 && point.y >= 0 && point.y <= 700;
+        const isInside = point => point.x >= 0 && point.x <= digitalCanvasWorkspaceWidth && point.y >= 0 && point.y <= digitalCanvasWorkspaceHeight;
         let appliedDegrees = requestedDegrees;
         let rotated = rotateVector(appliedDegrees);
         let endpoint = { x: hingeX + rotated.x, y: hingeY + rotated.y };
@@ -8050,8 +8228,17 @@
     };
     function previewBackgroundStyle(style) {
         const theme = backgroundThemes[style] || backgroundThemes['soft-grid'];
-        if (backgroundBaseRect) backgroundBaseRect.setAttribute('fill', theme.base);
-        if (backgroundGridRect) backgroundGridRect.style.display = theme.grid ? '' : 'none';
+        // Base/grid now live on the expandable workspace plane, not as a fixed 1200x700 SVG layer.
+        if (backgroundBaseRect) backgroundBaseRect.setAttribute('fill', 'transparent');
+        if (backgroundGridRect) backgroundGridRect.style.display = 'none';
+        if (workspacePlane) {
+            workspacePlane.style.setProperty('--digital-canvas-base', theme.base);
+            workspacePlane.style.setProperty('--digital-grid-minor-color', theme.minor);
+            workspacePlane.style.setProperty('--digital-grid-major-color', theme.major);
+            workspacePlane.classList.toggle('has-workspace-grid', Boolean(theme.grid));
+            workspacePlane.classList.toggle('no-workspace-grid', !theme.grid);
+        }
+        mapContainer?.style.setProperty('--digital-canvas-base', theme.base);
         if (backgroundImageLayer) backgroundImageLayer.style.display = style === 'image' ? '' : 'none';
         if (backgroundMinorPath) backgroundMinorPath.setAttribute('stroke', theme.minor);
         if (backgroundMajorPath) backgroundMajorPath.setAttribute('stroke', theme.major);

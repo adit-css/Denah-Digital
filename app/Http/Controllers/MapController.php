@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\DigitalMapCanvasSettings;
+
 use App\Models\Map;
 use App\Support\AiWallMapElementSynchronizer;
-use App\Support\RoomAuxiliaryElementBinder;
 use App\Support\RoomGeometrySynchronizer;
-use App\Support\RoomWallOwnershipResolver;
 use App\Support\RoomWallVisualDeduplicator;
 
 class MapController extends Controller
@@ -19,46 +19,17 @@ class MapController extends Controller
             ->orderByDesc('id')
             ->firstOrFail();
 
-        // Halaman pengunjung harus menyiapkan data geometri dengan aturan yang
-        // sama seperti editor admin. Jika binder/penyelarasan hanya dijalankan
-        // di editor, desain yang belum punya room_id atau masih menyimpan offset
-        // lama akan terlihat berbeda pada halaman publik.
-        app(RoomAuxiliaryElementBinder::class)->bindForMap($map);
-
-        $rooms = $map->rooms()->orderBy('name')->get();
-        $bindingRooms = $rooms->sortBy('id')->values();
-        $wallOwnership = app(RoomWallOwnershipResolver::class);
-        $map->mapElements()
-            ->where('type', 'wall')
-            ->orderBy('id')
-            ->get()
-            ->each(function ($wallElement) use ($bindingRooms, $wallOwnership, $map): void {
-                // Hanya garis dua titik yang dapat diikat otomatis. Polygon
-                // dekoratif/area tidak ditebak pemiliknya dari dua titik.
-                if (!is_array($wallElement->points) || count($wallElement->points) !== 2) {
-                    return;
-                }
-
-                $owner = $wallOwnership->resolveMapElementOwner($wallElement, $map, $bindingRooms);
-                if ($owner && ((int) ($wallElement->room_id ?? 0) !== (int) $owner->id
-                    || (string) $wallElement->floor !== (string) ($owner->floor ?: 'Lantai 1'))) {
-                    $wallElement->forceFill([
-                        'room_id' => $owner->id,
-                        'floor' => $owner->floor ?: 'Lantai 1',
-                    ])->save();
-                }
-            });
-
-        $geometrySynchronizer = app(RoomGeometrySynchronizer::class);
-        // Tabel rooms menjadi sumber geometri utama untuk kotak Room.
-        $geometrySynchronizer->alignDigitalRoomElementsToRooms($map);
-        // Artwork lapangan adalah MapElement terpisah; selaraskan bounds-nya
-        // pada halaman publik sama seperti yang dilakukan editor admin.
-        $geometrySynchronizer->alignRoomArtworkToRooms($map);
+        // Room MapElement lama mungkin pernah diubah tanpa memperbarui tabel
+        // rooms. Jadikan geometri halaman /rooms sebagai sumber utama.
+        app(RoomGeometrySynchronizer::class)->alignDigitalRoomElementsToRooms($map);
 
         // Repair the Digital Map copies from the same Wall records used by
         // /admin/maps/{map}/rooms. Only AI-managed mirrors are touched.
         app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
+
+        $rooms = $map->rooms()
+            ->orderBy('name')
+            ->get();
 
         // Tampilkan geometri Room yang benar-benar terhubung ke Room pada map aktif.
         // Elemen Room yatim disembunyikan, tetapi tidak dihapus dari database.
@@ -75,17 +46,6 @@ class MapController extends Controller
                 ->orderBy('id')
                 ->get()
         );
-        $roomsById = $rooms->keyBy('id');
-        $elements->each(function ($element) use ($roomsById): void {
-            if ($element->type !== 'room' || !$element->room_id) {
-                return;
-            }
-
-            $canonicalRoom = $roomsById->get((int) $element->room_id);
-            if ($canonicalRoom) {
-                $element->setAttribute('name', (string) $canonicalRoom->name);
-            }
-        });
 
         $openings = $map->openings()
             ->with('room')
@@ -101,6 +61,10 @@ class MapController extends Controller
             ->orderBy('name')
             ->orderBy('id')
             ->get();
+
+        $canvasDimensions = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = $canvasDimensions['width'];
+        $canvasHeight = $canvasDimensions['height'];
 
         $digitalRoomIds = $elements
             ->where('type', 'room')
@@ -129,7 +93,9 @@ class MapController extends Controller
             'openings',
             'doors',
             'floors',
-            'digitalDesigns'
+            'digitalDesigns',
+            'canvasWidth',
+            'canvasHeight'
         ));
     }
 }

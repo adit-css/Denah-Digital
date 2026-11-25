@@ -9,6 +9,7 @@ use App\Models\Opening;
 use App\Models\Room;
 use App\Models\Wall;
 use App\Support\AiWallMapElementSynchronizer;
+use App\Support\DigitalMapCanvasSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,16 +20,20 @@ class BulkMapPositionController extends Controller
 {
     /**
      * Geser beberapa Room, Wall, Opening, dan Door dalam satu transaksi.
-     * Nilai delta memakai satuan persen pada denah (0-100).
+     * Nilai delta memakai satuan koordinat Room ternormalisasi pada basis 1200x700; batas mengikuti ukuran bidang denah aktif.
      */
     public function update(Request $request, Map $map): JsonResponse
     {
+        $bounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxX = $bounds['max_x'];
+        $maxY = $bounds['max_y'];
+
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:2', 'max:200'],
             'items.*.type' => ['required', 'string', 'in:room,wall,opening,door'],
             'items.*.id' => ['required', 'integer', 'min:1'],
-            'delta.x' => ['required', 'numeric', 'between:-100,100'],
-            'delta.y' => ['required', 'numeric', 'between:-100,100'],
+            'delta.x' => ['required', 'numeric', 'min:-' . $maxX, 'max:' . $maxX],
+            'delta.y' => ['required', 'numeric', 'min:-' . $maxY, 'max:' . $maxY],
         ]);
 
         $items = collect($validated['items'])
@@ -59,7 +64,9 @@ class BulkMapPositionController extends Controller
             $dy,
             $openingHasEndpoints,
             $openingHasCenter,
-            &$moved
+            &$moved,
+            $maxX,
+            $maxY
         ): void {
             $models = [
                 'room' => Room::class,
@@ -92,9 +99,9 @@ class BulkMapPositionController extends Controller
                     $newX = $x + $dx;
                     $newY = $y + $dy;
 
-                    $this->assertInside($newX, 'Room melewati batas kiri/kanan denah.');
-                    $this->assertInside($newY, 'Room melewati batas atas/bawah denah.');
-                    if ($newX + $width > 100.0001 || $newY + $height > 100.0001) {
+                    $this->assertInside($newX, $maxX, 'Room melewati batas kiri/kanan denah.');
+                    $this->assertInside($newY, $maxY, 'Room melewati batas atas/bawah denah.');
+                    if ($newX + $width > $maxX + 0.0001 || $newY + $height > $maxY + 0.0001) {
                         throw ValidationException::withMessages([
                             'delta' => ['Geseran dibatalkan karena sebagian objek akan keluar dari denah.'],
                         ]);
@@ -113,8 +120,8 @@ class BulkMapPositionController extends Controller
 
                     $newX = $this->coordinate($record->x, 'Opening tidak memiliki koordinat X.') + $dx;
                     $newY = $this->coordinate($record->y, 'Opening tidak memiliki koordinat Y.') + $dy;
-                    $this->assertInside($newX, 'Opening akan keluar dari denah.');
-                    $this->assertInside($newY, 'Opening akan keluar dari denah.');
+                    $this->assertInside($newX, $maxX, 'Opening akan keluar dari denah.');
+                    $this->assertInside($newY, $maxY, 'Opening akan keluar dari denah.');
 
                     $record->forceFill([
                         'x' => round($newX, 4),
@@ -126,9 +133,10 @@ class BulkMapPositionController extends Controller
                     $x2 = $this->coordinate($record->x2, ucfirst($type) . ' tidak memiliki koordinat X2.') + $dx;
                     $y2 = $this->coordinate($record->y2, ucfirst($type) . ' tidak memiliki koordinat Y2.') + $dy;
 
-                    foreach ([$x1, $y1, $x2, $y2] as $coordinate) {
-                        $this->assertInside($coordinate, ucfirst($type) . ' akan keluar dari denah.');
-                    }
+                    $this->assertInside($x1, $maxX, ucfirst($type) . ' akan keluar dari denah.');
+                    $this->assertInside($x2, $maxX, ucfirst($type) . ' akan keluar dari denah.');
+                    $this->assertInside($y1, $maxY, ucfirst($type) . ' akan keluar dari denah.');
+                    $this->assertInside($y2, $maxY, ucfirst($type) . ' akan keluar dari denah.');
 
                     $record->forceFill([
                         'x1' => round($x1, 4),
@@ -166,9 +174,9 @@ class BulkMapPositionController extends Controller
         return (float) $value;
     }
 
-    private function assertInside(float $value, string $message): void
+    private function assertInside(float $value, float $maximum, string $message): void
     {
-        if ($value < -0.0001 || $value > 100.0001) {
+        if ($value < -0.0001 || $value > $maximum + 0.0001) {
             throw ValidationException::withMessages(['delta' => [$message]]);
         }
     }

@@ -194,12 +194,32 @@ main.digital-editor-main { width:100% !important; max-width:none !important; hei
 .opening-editor-toggle { min-height:31px !important; padding:6px 10px !important; border-radius:8px !important; font-size:10px !important; }
 .digital-editor-canvas > p.text-xs.text-gray-400 { display:none !important; }
 #digital-map-container {
-    display:flex !important; flex:1 1 0 !important; align-items:flex-start !important; justify-content:flex-start !important;
-    width:100% !important; min-height:180px !important; height:auto !important; max-height:none !important;
-    overflow:auto !important; overscroll-behavior:contain; scrollbar-gutter:stable; border:1px solid #dce7e0 !important;
-    border-radius:12px !important; background:#f5f9f6 !important; scrollbar-width:thin;
+    display:block !important; position:relative !important; flex:1 1 0 !important;
+    width:100% !important; height:0 !important; min-height:0 !important; max-height:none !important;
+    min-width:0 !important; overflow:auto !important; overscroll-behavior:contain !important;
+    scrollbar-gutter:stable; border:1px solid #dce7e0 !important; border-radius:12px !important;
+    background-color:var(--digital-canvas-base, #f5f9f6) !important; scrollbar-width:thin;
 }
-#digital-map { display:block !important; flex:0 0 auto !important; max-width:none !important; margin:auto !important; }
+#digital-map-workspace-plane {
+    position:relative !important; display:flex !important; flex:0 0 auto !important;
+    justify-content:flex-start !important; align-items:flex-start !important;
+    width:100%; min-width:100%; height:auto; min-height:0;
+    background-color:var(--digital-canvas-base, #f5f9f6);
+}
+#digital-map-workspace-plane.has-workspace-grid {
+    background-image:
+        linear-gradient(to right, var(--digital-grid-minor-color, #e7edf5) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--digital-grid-minor-color, #e7edf5) 1px, transparent 1px),
+        linear-gradient(to right, var(--digital-grid-major-color, #d9e2ee) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--digital-grid-major-color, #d9e2ee) 1px, transparent 1px);
+    background-size:
+        var(--digital-grid-minor-size, 24px) var(--digital-grid-minor-size, 24px),
+        var(--digital-grid-minor-size, 24px) var(--digital-grid-minor-size, 24px),
+        var(--digital-grid-major-size, 120px) var(--digital-grid-major-size, 120px),
+        var(--digital-grid-major-size, 120px) var(--digital-grid-major-size, 120px);
+}
+#digital-map { display:block !important; flex:0 0 auto !important; width:auto; height:auto; max-width:none !important; margin:0 !important; background:transparent !important; }
+.digital-canvas-help { flex:0 0 auto; margin:4px 2px 0; color:#819188; font-size:10px; line-height:1.45; }
 .digital-zoom-controls { display:flex !important; flex:0 0 auto; flex-wrap:wrap; align-items:center; gap:4px !important; margin:6px 0 0 auto !important; padding:4px 6px !important; border:1px solid #e0e9e3 !important; border-radius:11px !important; background:#fff !important; box-shadow:none !important; }
 .digital-zoom-controls button { min-width:29px !important; height:29px !important; border-radius:7px !important; color:#4d685e !important; font-size:16px !important; }
 .digital-zoom-controls button:hover:not(:disabled) { color:#0e6e5a !important; background:#edf6f0 !important; }
@@ -258,7 +278,7 @@ body.digital-map-expanded { overflow:hidden !important; }
     .digital-editor-header { min-height:54px !important; padding:9px 11px !important; }
     .digital-editor-header h1 { font-size:15px !important; }
     .digital-editor-canvas { min-height:620px !important; padding:9px !important; }
-    #digital-map-container { min-height:390px !important; height:55vh !important; flex:0 0 55vh !important; }
+    #digital-map-container { min-height:180px !important; height:0 !important; flex:1 1 0 !important; }
     .digital-zoom-controls { margin-top:6px !important; }
     .digital-grid-caption, .digital-zoom-divider { display:none; }
 }
@@ -417,3 +437,421 @@ main.digital-editor-main { flex:1 1 auto !important; }
     .digital-room-manager-panel { padding: 12px !important; }
 }
 
+
+/* Door symbol styling is shared by the visitor map and admin editor. */
+
+
+/* FINAL DESKTOP WORKSPACE FIX: keep the application frame fixed and give the SVG the remaining viewport height. */
+@media (min-width: 701px) {
+    html:has(body.digital-editor-body),
+    body.digital-editor-body {
+        width:100%; height:100dvh !important; min-height:0 !important;
+        overflow:hidden !important; display:flex !important; flex-direction:column !important;
+    }
+    body.digital-editor-body .app-admin-nav { flex:0 0 68px !important; height:68px !important; }
+    body.digital-editor-body main.digital-editor-main {
+        display:flex !important; flex:1 1 auto !important; flex-direction:column !important;
+        width:100% !important; height:calc(100dvh - 68px) !important; min-height:0 !important;
+        max-height:calc(100dvh - 68px) !important; margin:0 !important; overflow:hidden !important;
+    }
+    body.digital-editor-body .digital-editor-page {
+        display:flex !important; flex:1 1 auto !important; flex-direction:column !important;
+        width:100% !important; height:100% !important; min-height:0 !important; max-height:100% !important;
+        gap:6px !important; padding:6px 10px 8px !important; overflow:hidden !important;
+    }
+    body.digital-editor-body .digital-editor-header {
+        flex:0 0 44px !important; min-height:44px !important; height:44px !important;
+        margin:0 !important; padding:5px 11px !important; border-radius:12px !important;
+    }
+    body.digital-editor-body .digital-editor-header h1 { font-size:14px !important; line-height:1.15 !important; }
+    body.digital-editor-body .digital-editor-header p { margin-top:1px !important; font-size:9px !important; }
+    body.digital-editor-body .digital-editor-header .flex.flex-wrap { gap:6px !important; }
+    body.digital-editor-body .digital-editor-header .px-4.py-2 { padding:4px 8px !important; font-size:9px !important; }
+    body.digital-editor-body .digital-room-manager-foldout { flex:0 0 auto !important; margin:0 !important; }
+    body.digital-editor-body .digital-room-manager-summary {
+        min-height:38px !important; height:38px !important; padding:4px 9px !important; gap:8px !important;
+    }
+    body.digital-editor-body .digital-room-manager-summary-icon { width:27px !important; height:27px !important; flex-basis:27px !important; }
+    body.digital-editor-body .digital-room-manager-summary-copy { gap:0 !important; }
+    body.digital-editor-body .digital-room-manager-summary-copy strong { font-size:11px !important; }
+    body.digital-editor-body .digital-room-manager-summary-copy small { display:none !important; }
+    body.digital-editor-body .digital-room-manager-summary-count,
+    body.digital-editor-body .digital-room-manager-summary-action { padding:4px 7px !important; font-size:9px !important; }
+    body.digital-editor-body .digital-editor-shell { position:relative !important; display:flex !important; flex:1 1 0 !important; min-height:0 !important; gap:0 !important; }
+    body.digital-editor-body .digital-editor-sidebar { position:absolute !important; top:2px !important; right:8px !important; z-index:180 !important; }
+    body.digital-editor-body .digital-editor-canvas {
+        display:flex !important; flex:1 1 0 !important; flex-direction:column !important;
+        min-height:0 !important; height:100% !important; margin:0 !important; padding:7px 9px !important;
+        overflow:hidden !important; border-radius:13px !important;
+    }
+    body.digital-editor-body .digital-editor-canvas-header {
+        flex:0 0 23px !important; min-height:23px !important; margin:0 0 4px !important;
+        padding:0 190px 4px 1px !important;
+    }
+    body.digital-editor-body .digital-editor-canvas-header h2 { font-size:12px !important; line-height:1.2 !important; }
+    body.digital-editor-body .digital-editor-canvas-header p,
+    body.digital-editor-body .digital-editor-canvas-header > div:last-child { display:none !important; }
+    body.digital-editor-body .digital-editor-canvas > .mb-4.rounded-lg {
+        flex:0 0 auto !important; margin:0 0 4px !important; padding:5px 8px !important; font-size:9px !important;
+    }
+    body.digital-editor-body .digital-editor-canvas > .mb-4.space-y-3 {
+        flex:0 0 auto !important; margin:0 0 4px !important; gap:3px !important;
+    }
+    body.digital-editor-body .digital-editor-canvas > .mb-4.space-y-3 input,
+    body.digital-editor-body .digital-editor-canvas > .mb-4.space-y-3 select,
+    body.digital-editor-body .digital-editor-canvas > .mb-4.space-y-3 button { min-height:30px !important; padding-block:4px !important; font-size:10px !important; }
+    body.digital-editor-body .digital-editor-canvas > .mb-4.space-y-3 label > span { margin-bottom:2px !important; font-size:9px !important; }
+    body.digital-editor-body .digital-editor-canvas > .mb-4.space-y-3 .flex.items-end { align-items:end !important; }
+    body.digital-editor-body .editor-foldout { flex:0 0 auto !important; margin:0 0 4px !important; }
+    body.digital-editor-body .editor-foldout > summary { min-height:31px !important; padding:4px 8px !important; font-size:10px !important; }
+    body.digital-editor-body .editor-foldout > summary::after { width:21px !important; height:21px !important; }
+    body.digital-editor-body #digital-opening-editor-panel {
+        flex:0 0 auto !important; min-height:31px !important; margin:0 0 4px !important; padding:4px 8px !important;
+    }
+    body.digital-editor-body #digital-opening-editor-panel strong { font-size:9px !important; }
+    body.digital-editor-body #digital-opening-editor-status,
+    body.digital-editor-body .digital-editor-canvas > p.text-xs.text-gray-400 { display:none !important; }
+    body.digital-editor-body #digital-map-container {
+        display:block !important; position:relative !important; flex:1 1 0 !important;
+        width:100% !important; height:0 !important; min-height:0 !important; max-height:none !important;
+        overflow:auto !important; overscroll-behavior:contain !important; scrollbar-gutter:stable;
+    }
+    body.digital-editor-body #digital-map-workspace-plane {
+        display:flex !important; align-items:flex-start !important; justify-content:flex-start !important;
+        height:auto !important; min-height:0 !important;
+    }
+    body.digital-editor-body .digital-zoom-controls {
+        flex:0 0 auto !important; flex-wrap:wrap !important; margin:4px 0 0 auto !important;
+        gap:2px !important; padding:3px 4px !important;
+    }
+    body.digital-editor-body .digital-zoom-controls button { min-width:26px !important; height:26px !important; padding-inline:5px !important; }
+    body.digital-editor-body .digital-zoom-controls span { min-width:32px !important; padding-inline:3px !important; }
+    body.digital-editor-body .digital-editor-canvas > .mt-3.flex.flex-wrap { flex:0 0 auto !important; margin-top:3px !important; gap:7px !important; }
+    body.digital-editor-body .digital-canvas-help { font-size:9px; margin-top:2px; }
+}
+
+/* Share dialog on the public map: QR is visible and the action buttons have real feedback. */
+.visitor-share-modal { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; padding:18px; }
+.visitor-share-modal[hidden] { display:none !important; }
+.visitor-share-backdrop { position:absolute; inset:0; width:100%; height:100%; border:0; background:rgba(10,25,37,.58); cursor:pointer; }
+.visitor-share-dialog { position:relative; z-index:1; width:min(440px,100%); max-height:min(92dvh,760px); overflow:auto; padding:22px; border:1px solid #e1e9e5; border-radius:22px; background:#fff; box-shadow:0 28px 90px rgba(10,30,25,.28); }
+.visitor-share-dialog-header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.visitor-share-kicker { color:#147b67; font-size:9px; font-weight:950; letter-spacing:.16em; }
+.visitor-share-dialog-header h2 { margin-top:5px; color:#173b34; font-size:19px; font-weight:950; line-height:1.2; }
+.visitor-share-dialog-header p { margin-top:6px; color:#788b84; font-size:11px; line-height:1.5; }
+.visitor-share-close { display:grid; flex:0 0 34px; width:34px; height:34px; place-items:center; border:1px solid #e1e9e5; border-radius:10px; color:#536d62; background:#f7faf8; font-size:22px; cursor:pointer; }
+.visitor-share-qr-frame { display:grid; place-items:center; min-height:270px; margin-top:16px; padding:13px; border:1px solid #e6eee9; border-radius:17px; background:#f7faf8; }
+.visitor-share-qr { display:grid; min-width:250px; min-height:250px; place-items:center; padding:5px; border-radius:12px; background:#fff; }
+.visitor-share-qr img, .visitor-share-qr canvas { display:block; max-width:100%; height:auto; image-rendering:pixelated; }
+.visitor-share-qr-placeholder { max-width:220px; color:#84958e; font-size:11px; text-align:center; line-height:1.6; }
+.visitor-share-status { min-height:17px; margin:8px 0 12px; color:#59736a; font-size:10px; text-align:center; }
+.visitor-share-link-label { display:block; margin-bottom:5px; color:#536d62; font-size:10px; font-weight:850; }
+.visitor-share-url { width:100%; min-width:0; padding:10px 11px; border:1px solid #dce7e1; border-radius:10px; color:#455c53; background:#fbfdfb; font-size:11px; }
+.visitor-share-warning { margin-top:8px; padding:8px 10px; border:1px solid #f0d9a7; border-radius:9px; color:#8a5b16; background:#fff8e9; font-size:10px; line-height:1.5; }
+.visitor-share-warning[hidden] { display:none !important; }
+.visitor-share-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:13px; }
+.visitor-share-button { min-height:39px; padding:9px 11px; border:1px solid transparent; border-radius:10px; font-size:10px; font-weight:850; cursor:pointer; }
+.visitor-share-button-secondary { border-color:#dbe6df; color:#3f5e52; background:#f7faf8; }
+.visitor-share-button-primary { grid-column:1 / -1; color:#fff; background:#147b67; }
+body.visitor-share-open { overflow:hidden; }
+@media (max-width:520px) { .visitor-share-dialog { padding:17px; border-radius:17px; } .visitor-share-dialog-header h2 { font-size:17px; } .visitor-share-qr-frame { min-height:240px; } .visitor-share-qr { min-width:220px; min-height:220px; } }
+
+/* 2026-11-26: admin map follows the visitor map's full-width SVG flow.
+   The document may scroll vertically; the SVG preview itself is never height-clipped. */
+html:has(body.digital-editor-body) {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+body.digital-editor-body {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+}
+body.digital-editor-body .app-admin-nav {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    height: 68px !important;
+    flex: 0 0 68px !important;
+}
+body.digital-editor-body main.digital-editor-main {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: calc(100vh - 68px) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+}
+body.digital-editor-body .digital-editor-page {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: calc(100vh - 68px) !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 12px clamp(12px, 1.6vw, 24px) 22px !important;
+    gap: 10px !important;
+}
+body.digital-editor-body .digital-editor-header,
+body.digital-editor-body .digital-room-manager-foldout {
+    flex: 0 0 auto !important;
+}
+body.digital-editor-body .digital-editor-shell {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+body.digital-editor-body .digital-editor-canvas {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 12px !important;
+}
+body.digital-editor-body #digital-map-container {
+    display: block !important;
+    position: relative !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain !important;
+    scrollbar-gutter: stable;
+}
+body.digital-editor-body #digital-map-workspace-plane {
+    position: relative !important;
+    display: block !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+}
+body.digital-editor-body #digital-map {
+    display: block !important;
+    flex: 0 0 auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+body.digital-editor-body .digital-zoom-controls {
+    flex: 0 0 auto !important;
+    margin: 8px 0 0 auto !important;
+}
+body.digital-editor-body .digital-editor-canvas > .mt-3.flex.flex-wrap {
+    flex: 0 0 auto !important;
+    margin-top: 8px !important;
+}
+
+@media (max-width: 720px) {
+    body.digital-editor-body .digital-editor-page {
+        min-height: 0 !important;
+        padding: 10px !important;
+    }
+    body.digital-editor-body .digital-editor-canvas {
+        padding: 9px !important;
+    }
+    body.digital-editor-body #digital-map-container {
+        min-height: 0 !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+    }
+    body.digital-editor-body .digital-zoom-controls {
+        justify-content: flex-start !important;
+        margin-left: 0 !important;
+    }
+}
+
+
+/* 2026-11-26 hotfix: keep the editor tools panel inside the viewport and restore normal page scrolling. */
+html:has(body.digital-editor-body) {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto !important;
+}
+body.digital-editor-body {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto !important;
+}
+body.digital-editor-body .app-admin-nav {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 100 !important;
+    height: 68px !important;
+    flex: 0 0 68px !important;
+}
+body.digital-editor-body main.digital-editor-main {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: calc(100vh - 68px) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+}
+body.digital-editor-body .digital-editor-page {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: calc(100vh - 68px) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 12px clamp(12px, 1.6vw, 24px) 28px !important;
+    overflow: visible !important;
+}
+body.digital-editor-body .digital-editor-shell {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+body.digital-editor-body .digital-editor-sidebar {
+    position: absolute !important;
+    top: 2px !important;
+    right: 8px !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 300 !important;
+    width: max-content !important;
+    max-width: calc(100vw - 32px) !important;
+    margin: 0 !important;
+    overflow: visible !important;
+}
+body.digital-editor-body .digital-tools-drawer {
+    position: relative !important;
+    display: block !important;
+    width: max-content !important;
+    max-width: calc(100vw - 32px) !important;
+    margin-left: auto !important;
+    overflow: visible !important;
+}
+body.digital-editor-body .digital-tools-trigger {
+    display: inline-flex !important;
+    width: auto !important;
+    max-width: calc(100vw - 32px) !important;
+}
+body.digital-editor-body .digital-tools-popover {
+    position: absolute !important;
+    top: calc(100% + 8px) !important;
+    right: 0 !important;
+    left: auto !important;
+    z-index: 1000 !important;
+    width: min(640px, calc(100vw - 32px)) !important;
+    max-width: calc(100vw - 32px) !important;
+    max-height: min(68dvh, 640px) !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: auto !important;
+    scrollbar-gutter: stable;
+}
+body.digital-editor-body .digital-editor-canvas {
+    display: flex !important;
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+}
+body.digital-editor-body #digital-map-container {
+    display: block !important;
+    position: relative !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    overscroll-behavior: auto !important;
+    scrollbar-gutter: auto !important;
+}
+body.digital-editor-body #digital-map-workspace-plane {
+    position: relative !important;
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+}
+body.digital-editor-body #digital-map {
+    display: block !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+body.digital-editor-body .digital-zoom-controls {
+    position: static !important;
+    flex: 0 0 auto !important;
+    margin: 8px 0 0 auto !important;
+}
+
+@media (max-width: 700px) {
+    body.digital-editor-body .digital-editor-sidebar {
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 0 8px !important;
+    }
+    body.digital-editor-body .digital-tools-drawer {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    body.digital-editor-body .digital-tools-trigger {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    body.digital-editor-body .digital-tools-popover {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: none !important;
+        margin-top: 8px !important;
+        overflow: visible !important;
+    }
+    body.digital-editor-body .digital-editor-canvas {
+        padding: 9px !important;
+    }
+    body.digital-editor-body .digital-zoom-controls {
+        justify-content: flex-start !important;
+        margin-left: 0 !important;
+        max-width: 100% !important;
+        flex-wrap: wrap !important;
+    }
+}

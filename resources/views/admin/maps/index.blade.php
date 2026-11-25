@@ -271,6 +271,16 @@
                                     ✏️ Edit Denah Digital
                                 </a>
 
+                                @if ($map->is_active)
+                                    <button
+                                        type="button"
+                                        data-open-public-qr
+                                        data-map-name="{{ $map->name }}"
+                                        class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+                                    >
+                                        ▦ QR Pengunjung
+                                    </button>
+                                @endif
 
                                 <!-- Jadikan Aktif -->
                                 @if (!$map->is_active)
@@ -467,12 +477,161 @@
 
     </div>
 
+
+    <div id="public-qr-modal" class="fixed inset-0 z-[3000] hidden items-center justify-center bg-slate-950/55 p-4" role="dialog" aria-modal="true" aria-labelledby="public-qr-title">
+        <section class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <header class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-emerald-700">Akses pengunjung</p>
+                    <h2 id="public-qr-title" class="mt-1 text-xl font-extrabold text-slate-900">QR Code Denah Sekolah</h2>
+                    <p id="public-qr-map-name" class="mt-1 text-xs text-slate-500">Pindai untuk membuka denah aktif.</p>
+                </div>
+                <button type="button" id="public-qr-close" class="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200" aria-label="Tutup QR">×</button>
+            </header>
+            <label class="mt-4 block text-xs font-bold text-slate-600" for="public-qr-url">Alamat halaman pengunjung</label>
+            <input id="public-qr-url" type="url" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100" spellcheck="false" inputmode="url">
+            <p id="public-qr-local-warning" class="mt-2 hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+                Alamat localhost, domain .test, atau Quick Tunnel hanya cocok untuk pengujian. QR untuk pengunjung sebaiknya dibuat setelah website memakai domain hosting permanen yang dapat dibuka dari HP tanpa verifikasi khusus.
+            </p>
+            <div class="mt-4 flex min-h-[290px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div id="public-qr-output" class="grid min-h-[260px] min-w-[260px] place-items-center rounded-xl bg-white p-3" aria-live="polite">
+                    <p class="max-w-[220px] text-center text-xs text-slate-400">QR akan dibuat ketika panel dibuka.</p>
+                </div>
+            </div>
+            <p id="public-qr-status" class="mt-2 min-h-4 text-center text-[11px] text-slate-500" aria-live="polite"></p>
+            <div class="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" id="public-qr-copy" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Salin tautan</button>
+                <button type="button" id="public-qr-download" class="rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-800">Unduh QR PNG</button>
+            </div>
+            <p class="mt-3 text-[10px] leading-relaxed text-slate-400">QR membuka halaman utama Digital School Map. Denah yang berstatus Aktif akan ditampilkan otomatis.</p>
+        </section>
+    </div>
+
     <script>
         function toggleEditMap(mapId) {
             const form = document.getElementById('edit-map-' + mapId);
             if (!form) return;
             form.classList.toggle('hidden');
         }
+
+
+        (() => {
+            const modal = document.getElementById('public-qr-modal');
+            const output = document.getElementById('public-qr-output');
+            const urlInput = document.getElementById('public-qr-url');
+            const status = document.getElementById('public-qr-status');
+            const localWarning = document.getElementById('public-qr-local-warning');
+            const mapName = document.getElementById('public-qr-map-name');
+            const closeButton = document.getElementById('public-qr-close');
+            const copyButton = document.getElementById('public-qr-copy');
+            const downloadButton = document.getElementById('public-qr-download');
+            if (!modal || !output || !urlInput) return;
+
+            let qrLibraryPromise = null;
+            let qrCodeInstance = null;
+
+            function needsPublicDomainWarning(value) {
+                try {
+                    const host = new URL(value).hostname.toLowerCase();
+                    return host === 'localhost'
+                        || host === '127.0.0.1'
+                        || host === '::1'
+                        || host.endsWith('.test')
+                        || host.endsWith('.trycloudflare.com');
+                } catch (_) { return true; }
+            }
+
+            function loadQrLibrary() {
+                if (window.QRCode) return Promise.resolve();
+                if (qrLibraryPromise) return qrLibraryPromise;
+                qrLibraryPromise = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+                    script.async = true;
+                    script.onload = () => window.QRCode ? resolve() : reject(new Error('Library QR tidak tersedia.'));
+                    script.onerror = () => reject(new Error('Library QR gagal dimuat. Periksa koneksi internet browser.'));
+                    document.head.appendChild(script);
+                });
+                return qrLibraryPromise;
+            }
+
+            async function renderQr() {
+                const target = urlInput.value.trim();
+                if (!target) return;
+                localWarning?.classList.toggle('hidden', !needsPublicDomainWarning(target));
+                output.replaceChildren();
+                status.textContent = 'Membuat QR Code...';
+                try {
+                    await loadQrLibrary();
+                    output.replaceChildren();
+                    qrCodeInstance = new window.QRCode(output, {
+                        text: target,
+                        width: 260,
+                        height: 260,
+                        colorDark: '#123b35',
+                        colorLight: '#ffffff',
+                        correctLevel: window.QRCode.CorrectLevel.H,
+                    });
+                    status.textContent = 'QR siap dipindai. Coba pindai dengan kamera HP untuk memastikan tautannya benar.';
+                } catch (error) {
+                    const fallback = document.createElement('p');
+                    fallback.className = 'max-w-[220px] text-center text-xs leading-relaxed text-rose-600';
+                    fallback.textContent = `${error.message} Kamu tetap bisa menyalin tautan di bawah.`;
+                    output.appendChild(fallback);
+                    status.textContent = 'QR belum berhasil dibuat.';
+                }
+            }
+
+            document.querySelectorAll('[data-open-public-qr]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const publicUrl = new URL('/', window.location.href).toString();
+                    urlInput.value = publicUrl;
+                    if (mapName) mapName.textContent = `Pindai untuk membuka denah aktif: ${button.dataset.mapName || 'Denah sekolah'}`;
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                    renderQr();
+                });
+            });
+
+            closeButton?.addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+            modal.addEventListener('click', event => {
+                if (event.target === modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            });
+            urlInput.addEventListener('change', renderQr);
+            urlInput.addEventListener('keydown', event => { if (event.key === 'Enter') renderQr(); });
+
+            copyButton?.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(urlInput.value.trim());
+                    status.textContent = 'Tautan berhasil disalin.';
+                } catch (_) {
+                    urlInput.select();
+                    status.textContent = 'Tekan Ctrl+C untuk menyalin tautan.';
+                }
+            });
+
+            downloadButton?.addEventListener('click', () => {
+                const canvas = output.querySelector('canvas');
+                const image = output.querySelector('img');
+                const dataUrl = canvas?.toDataURL('image/png') || image?.src || '';
+                if (!dataUrl.startsWith('data:image/')) {
+                    status.textContent = 'QR belum siap diunduh. Pastikan QR berhasil dibuat.';
+                    return;
+                }
+                const anchor = document.createElement('a');
+                anchor.href = dataUrl;
+                anchor.download = 'qr-denah-digital-school-map.png';
+                document.body.appendChild(anchor);
+                anchor.click();
+                anchor.remove();
+            });
+        })();
 
         document.querySelectorAll('[data-geometry-toggle]').forEach(button => {
             button.addEventListener('click', () => {

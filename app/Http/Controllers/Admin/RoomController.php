@@ -8,6 +8,8 @@ use App\Models\Room;
 use App\Models\MapElement;
 use App\Models\Wall;
 use App\Support\RoomGeometrySynchronizer;
+use App\Support\DigitalMapCanvasSettings;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +49,10 @@ class RoomController extends Controller
 
     public function store(Request $request, Map $map)
     {
+        $canvasBounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxX = $canvasBounds['max_x'];
+        $maxY = $canvasBounds['max_y'];
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:50',
@@ -55,10 +61,10 @@ class RoomController extends Controller
             'capacity' => 'nullable|integer|min:0',
 
             // Posisi boleh kosong ketika pertama dibuat
-            'x' => 'nullable|numeric|min:0|max:100',
-            'y' => 'nullable|numeric|min:0|max:100',
-            'width' => 'nullable|numeric|min:0|max:100',
-            'height' => 'nullable|numeric|min:0|max:100',
+            'x' => ['nullable', 'numeric', 'min:0', 'max:' . $maxX],
+            'y' => ['nullable', 'numeric', 'min:0', 'max:' . $maxY],
+            'width' => ['nullable', 'numeric', 'min:0', 'max:' . $maxX],
+            'height' => ['nullable', 'numeric', 'min:0', 'max:' . $maxY],
 
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
@@ -85,6 +91,13 @@ class RoomController extends Controller
         $validated['width'] = $validated['width'] ?? 10;
         $validated['height'] = $validated['height'] ?? 8;
 
+        if ((float) $validated['x'] + (float) $validated['width'] > $maxX + 0.0001
+            || (float) $validated['y'] + (float) $validated['height'] > $maxY + 0.0001) {
+            throw ValidationException::withMessages([
+                'x' => ['Posisi dan ukuran Room harus berada di dalam bidang denah.'],
+            ]);
+        }
+
         $map->rooms()->create($validated);
 
         return redirect()
@@ -99,6 +112,10 @@ class RoomController extends Controller
             abort(404);
         }
 
+        $canvasBounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxX = $canvasBounds['max_x'];
+        $maxY = $canvasBounds['max_y'];
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:50',
@@ -106,10 +123,10 @@ class RoomController extends Controller
             'function' => 'nullable|string|max:255',
             'capacity' => 'nullable|integer|min:0',
 
-            'x' => 'required|numeric|min:0|max:100',
-            'y' => 'required|numeric|min:0|max:100',
-            'width' => 'required|numeric|min:0|max:100',
-            'height' => 'required|numeric|min:0|max:100',
+            'x' => ['required', 'numeric', 'min:0', 'max:' . $maxX],
+            'y' => ['required', 'numeric', 'min:0', 'max:' . $maxY],
+            'width' => ['required', 'numeric', 'min:0', 'max:' . $maxX],
+            'height' => ['required', 'numeric', 'min:0', 'max:' . $maxY],
 
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
@@ -119,13 +136,14 @@ class RoomController extends Controller
             'remove_photo' => 'sometimes|boolean',
         ]);
 
+        if ((float) $validated['x'] + (float) $validated['width'] > $maxX + 0.0001
+            || (float) $validated['y'] + (float) $validated['height'] > $maxY + 0.0001) {
+            throw ValidationException::withMessages([
+                'x' => ['Posisi dan ukuran Room harus berada di dalam bidang denah.'],
+            ]);
+        }
+
         $oldPhotoPath = $room->photo_path;
-        $editorHistory = app(\App\Support\DigitalMapEditorHistoryStore::class)
-            ->validateOptional($request);
-        // Drag/Undo/Redo dari Digital Map memakai fast path. Binding relasi sudah
-        // dilakukan ketika halaman editor dibuka; fast path tetap mentransformasi
-        // semua elemen terikat dan mengembalikan geometri final dari server.
-        $fastEditorSave = $request->boolean('editor_fast_save');
 
         if ($request->has('facilities_text') || $request->has('facility_options')) {
             $submittedFacilities = array_merge(
@@ -146,7 +164,7 @@ class RoomController extends Controller
         // Posisi Room pada halaman Rooms menjadi sumber perubahan utama.
         // Transformasi Wall/area/fasilitas dilakukan SEBELUM nilai Room ditimpa,
         // agar koordinat lama masih tersedia sebagai dasar perhitungan.
-        $syncResult = DB::transaction(function () use ($map, $room, &$validated, $editorHistory, $fastEditorSave): array {
+        $syncResult = DB::transaction(function () use ($map, $room, &$validated): array {
             $lockedRoom = Room::query()
                 ->where('map_id', $map->id)
                 ->whereKey($room->id)
@@ -167,33 +185,13 @@ class RoomController extends Controller
             $roomSync = app(RoomGeometrySynchronizer::class)->transform(
                 $lockedRoom,
                 $geometry,
-                $validated['floor'],
-                $fastEditorSave
+                $validated['floor']
             );
 
             // Synchronizer sudah mengubah geometri/floor. Simpan juga informasi
             // Room (nama, kode, fasilitas, foto, deskripsi) dalam transaksi sama.
             $lockedRoom->fill($validated)->save();
             $freshRoom = $lockedRoom->fresh();
-
-            // `rooms.name` is the canonical label shown on the Digital Map.
-            // Keep the saved room MapElement copy in sync so fallback labels
-            // and edit tools never show the old code/name after a rename.
-            $lockedRoom->mapElements()
-                ->where('type', 'room')
-                ->update([
-                    'name' => $freshRoom->name,
-                    'floor' => $freshRoom->floor ?: 'Lantai 1',
-                    'updated_at' => now(),
-                ]);
-
-            if ($editorHistory !== null) {
-                app(\App\Support\DigitalMapEditorHistoryStore::class)->persist(
-                    $map,
-                    (int) auth()->id(),
-                    $editorHistory
-                );
-            }
 
             $roomElement = $map->mapElements()
                 ->where('type', 'room')
@@ -224,14 +222,11 @@ class RoomController extends Controller
                 ->values()
                 ->all();
 
-            // Kirim bounds akhir dan penanda artwork yang memenuhi seluruh Room.
-            // Tanpa penanda ini browser hanya menerapkan delta Room ke desain lama,
-            // sehingga offset lama pada Lapangan Basket/Upacara tetap terbawa.
             $syncedElements = $map->mapElements()
                 ->where('room_id', $freshRoom->id)
                 ->where('type', '!=', 'room')
                 ->orderBy('id')
-                ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor', 'metadata'])
+                ->get(['id', 'room_id', 'type', 'x', 'y', 'width', 'height', 'points', 'floor'])
                 ->map(fn (MapElement $element) => [
                     'id' => (int) $element->id,
                     'room_id' => (int) $element->room_id,
@@ -241,8 +236,6 @@ class RoomController extends Controller
                     'width' => $element->width === null ? null : (float) $element->width,
                     'height' => $element->height === null ? null : (float) $element->height,
                     'points' => $element->points,
-                    'room_filling_artwork' => $element->type === 'facility'
-                        && in_array(strtolower((string) data_get($element->metadata, 'design', '')), ['field', 'basketball'], true),
                     'floor' => $freshRoom->floor ?: 'Lantai 1',
                 ])
                 ->values()
@@ -304,7 +297,6 @@ class RoomController extends Controller
                 'roomSync' => $syncResult['room_sync'],
                 'syncedElements' => $syncResult['synced_elements'],
                 'syncedAiWalls' => $syncResult['synced_ai_walls'],
-                'editorHistorySaved' => $editorHistory !== null,
             ]);
         }
 

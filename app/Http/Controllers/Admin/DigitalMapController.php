@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\DigitalMapCanvasSettings;
+
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\Room;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use App\Models\Door;
 use App\Models\Opening;
 use App\Support\AiWallMapElementSynchronizer;
@@ -16,6 +14,10 @@ use App\Support\RoomAuxiliaryElementBinder;
 use App\Support\RoomGeometrySynchronizer;
 use App\Support\RoomWallOwnershipResolver;
 use App\Support\RoomWallVisualDeduplicator;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DigitalMapController extends Controller
 {
@@ -62,9 +64,6 @@ class DigitalMapController extends Controller
         // Repair Room bounds left behind by older Digital Map resize requests.
         // Geometry on the Rooms page is the source of truth.
         app(RoomGeometrySynchronizer::class)->alignDigitalRoomElementsToRooms($map);
-        // Sports field artwork is separate from its Room rectangle. Repair any
-        // old offset on page load so every Room starts from an aligned state.
-        app(RoomGeometrySynchronizer::class)->alignRoomArtworkToRooms($map);
 
         // Keep saved AI Wall lines in exact parity with the `walls` table used
         // by the Rooms editor. Manual/unmanaged lines are not changed.
@@ -75,6 +74,57 @@ class DigitalMapController extends Controller
             ->orderBy('id')
             ->get();
 
+        // Data Room untuk panel informasi serta editor massal di Digital Map.
+        // Key berbentuk string agar dapat diakses stabil dari JavaScript.
+        $roomInfo = $rooms->mapWithKeys(function (Room $room): array {
+            $facilities = is_array($room->facilities) ? $room->facilities : [];
+
+            return [(string) $room->id => [
+                'id' => (int) $room->id,
+                'name' => (string) $room->name,
+                'code' => $room->code,
+                'x' => (float) ($room->x ?? 0),
+                'y' => (float) ($room->y ?? 0),
+                'width' => (float) ($room->width ?? 0),
+                'height' => (float) ($room->height ?? 0),
+                'floor' => $room->floor ?: 'Lantai 1',
+                'function' => $room->function,
+                'capacity' => $room->capacity,
+                'description' => $room->description,
+                'facilities_text' => implode("\n", array_filter(
+                    $facilities,
+                    fn ($item) => is_scalar($item) && trim((string) $item) !== ''
+                )),
+                'requires_door' => $room->requires_door === null
+                    ? preg_match('/lapangan|parkir|taman|halaman|area luar|gerbang|tugu|upacara|sepeda|padmasana|basket|futsal|voli/i', (string) ($room->name . ' ' . $room->function)) !== 1
+                    : (bool) $room->requires_door,
+            ]];
+        })->all();
+
+        // Riwayat Undo/Redo dibaca dari database jika migration sudah tersedia.
+        // Jika tabel belum ada, halaman tetap dapat dibuka dan tombol riwayat
+        // akan dinonaktifkan oleh editor tanpa menggagalkan render Blade.
+        $digitalHistoryAvailable = auth()->check() && Schema::hasTable('digital_map_editor_states');
+        $digitalHistoryState = ['entries' => [], 'index' => -1];
+        if ($digitalHistoryAvailable) {
+            $storedHistory = DB::table('digital_map_editor_states')
+                ->where('map_id', $map->id)
+                ->where('user_id', auth()->id())
+                ->first(['history_entries', 'history_index']);
+
+            if ($storedHistory) {
+                $decodedEntries = json_decode((string) ($storedHistory->history_entries ?? '[]'), true);
+                $entries = is_array($decodedEntries)
+                    ? array_values(array_filter($decodedEntries, 'is_array'))
+                    : [];
+                $index = (int) ($storedHistory->history_index ?? -1);
+                $digitalHistoryState = [
+                    'entries' => array_slice($entries, 0, 50),
+                    'index' => max(-1, min($index, count($entries) - 1)),
+                ];
+            }
+        }
+
         // Tampilkan seluruh elemen digital pada denah.
         $elements = app(RoomWallVisualDeduplicator::class)->forRendering(
             $map->mapElements()
@@ -83,21 +133,6 @@ class DigitalMapController extends Controller
                 ->orderBy('id')
                 ->get()
         );
-        // Room.name is canonical. Older digital MapElement rows may still
-        // contain the former Room code as their cached name.
-        $roomsById = $rooms->keyBy('id');
-        $elements->each(function ($element) use ($roomsById): void {
-            if ($element->type !== 'room' || !$element->room_id) {
-                return;
-            }
-
-            $canonicalRoom = $roomsById->get((int) $element->room_id);
-            if ($canonicalRoom) {
-                // Always use rooms.name for labels; MapElement.name may be an
-                // old cached code such as R1 after the Room was renamed to 9.1.
-                $element->setAttribute('name', (string) $canonicalRoom->name);
-            }
-        });
 
         // Ambil data pintu/opening dari tabel openings untuk ditampilkan di SVG.
         $openings = Opening::where('map_id', $map->id)
@@ -133,6 +168,10 @@ class DigitalMapController extends Controller
             ->orderBy('id')
             ->get();
 
+        $canvasDimensions = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = $canvasDimensions['width'];
+        $canvasHeight = $canvasDimensions['height'];
+
         // Room yang sudah memiliki geometry digital tidak perlu digambar
         // lagi sebagai legacy room.
         $digitalRoomIds = $elements
@@ -142,51 +181,6 @@ class DigitalMapController extends Controller
             ->toArray();
 
         $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds);
-
-        // Data panel informasi Room pada editor Digital Map. Informasi ini
-        // berasal dari tabel `rooms`, bukan salinan metadata SVG.
-        $roomInfo = $rooms->mapWithKeys(function (Room $room): array {
-            return [(string) $room->id => [
-                'id' => (int) $room->id,
-                'name' => (string) $room->name,
-                'code' => $room->code,
-                'x' => (float) ($room->x ?? 0),
-                'y' => (float) ($room->y ?? 0),
-                'width' => (float) ($room->width ?? 0),
-                'height' => (float) ($room->height ?? 0),
-                'floor' => $room->floor ?: 'Lantai 1',
-                'function' => $room->function,
-                'capacity' => $room->capacity,
-                'description' => $room->description,
-                'facilities_text' => is_array($room->facilities)
-                    ? implode("\n", $room->facilities)
-                    : '',
-                'requires_door' => $room->requires_door === null
-                    ? preg_match('/lapangan|parkir|taman|halaman|area luar|gerbang|tugu|upacara|sepeda|padmasana|basket|futsal|voli/i', (string) ($room->name . ' ' . $room->function)) !== 1
-                    : (bool) $room->requires_door,
-            ]];
-        })->all();
-
-        // Riwayat editor disimpan per Map dan admin di database sehingga
-        // tidak hilang ketika tab/browser di-refresh.
-        $digitalHistoryAvailable = auth()->check() && Schema::hasTable('digital_map_editor_states');
-        $digitalHistoryState = ['entries' => [], 'index' => -1];
-        if ($digitalHistoryAvailable) {
-            $storedHistory = DB::table('digital_map_editor_states')
-                ->where('map_id', $map->id)
-                ->where('user_id', auth()->id())
-                ->first(['history_entries', 'history_index']);
-
-            if ($storedHistory) {
-                $decodedEntries = json_decode((string) ($storedHistory->history_entries ?? '[]'), true);
-                $entries = is_array($decodedEntries) ? array_values(array_filter($decodedEntries, 'is_array')) : [];
-                $index = (int) ($storedHistory->history_index ?? -1);
-                $digitalHistoryState = [
-                    'entries' => array_slice($entries, 0, 50),
-                    'index' => max(-1, min($index, count($entries) - 1)),
-                ];
-            }
-        }
 
         $floors = collect()
             ->merge($rooms->pluck('floor'))
@@ -204,21 +198,22 @@ class DigitalMapController extends Controller
             'map',
             'visitorActiveMap',
             'rooms',
+            'roomInfo',
+            'digitalHistoryState',
+            'digitalHistoryAvailable',
             'legacyRooms',
             'elements',
             'openings',
             'doors',
             'openingEditorWalls',
             'digitalDesigns',
-            'floors',
-            'roomInfo',
-            'digitalHistoryState',
-            'digitalHistoryAvailable'
+            'canvasWidth',
+            'canvasHeight',
+            'floors'
         ));
     }
 
-
-    /** Persist the current Undo/Redo stack after each confirmed database save. */
+    /** Persist the current Undo/Redo stack after a confirmed geometry save. */
     public function updateHistory(Request $request, Map $map): JsonResponse
     {
         abort_unless(auth()->check(), 403);
@@ -226,29 +221,28 @@ class DigitalMapController extends Controller
         if (!Schema::hasTable('digital_map_editor_states')) {
             return response()->json([
                 'success' => false,
-                'message' => 'Tabel riwayat editor belum tersedia. Jalankan php artisan migrate untuk mengaktifkan Undo/Redo permanen.',
+                'message' => 'Tabel riwayat editor belum tersedia. Jalankan migration terlebih dahulu.',
             ], 503);
         }
 
         $validated = $request->validate([
-            'entries' => 'required|array|max:50',
-            'entries.*' => 'required|array',
-            'index' => 'required|integer|min:-1',
+            'entries' => ['required', 'array', 'max:50'],
+            'entries.*' => ['required', 'array'],
+            'index' => ['required', 'integer', 'min:-1'],
         ]);
 
         $entries = array_values($validated['entries']);
         $index = (int) $validated['index'];
-        if ($index >= count($entries) || ($index < -1)) {
+        if ($index >= count($entries)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Posisi riwayat Undo/Redo tidak valid.',
             ], 422);
         }
 
-        $userId = (int) auth()->id();
         $now = now();
         DB::table('digital_map_editor_states')->updateOrInsert(
-            ['map_id' => $map->id, 'user_id' => $userId],
+            ['map_id' => $map->id, 'user_id' => auth()->id()],
             [
                 'history_entries' => json_encode($entries, JSON_THROW_ON_ERROR),
                 'history_index' => $index,

@@ -4,12 +4,45 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Map;
+use App\Support\DigitalMapCanvasSettings;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class DigitalMapBackgroundController extends Controller
 {
+    /** Persist the editable SVG work-surface dimensions without altering any geometry. */
+    public function updateCanvasSize(Request $request, Map $map): JsonResponse
+    {
+        $validated = $request->validate([
+            'width' => ['required', 'integer', 'min:' . DigitalMapCanvasSettings::MIN_WIDTH, 'max:' . DigitalMapCanvasSettings::MAX_WIDTH],
+            'height' => ['required', 'integer', 'min:' . DigitalMapCanvasSettings::MIN_HEIGHT, 'max:' . DigitalMapCanvasSettings::MAX_HEIGHT],
+        ]);
+
+        if (((int) $validated['width'] % 100) !== 0 || ((int) $validated['height'] % 100) !== 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ruang tambahan canvas harus diubah dalam kelipatan 100 px; area gambar utama 1200 × 700 px tetap dipertahankan.',
+            ], 422);
+        }
+
+        $settings = is_array($map->digital_design_settings) ? $map->digital_design_settings : [];
+        $settings['canvas'] = [
+            'width' => (int) $validated['width'],
+            'height' => (int) $validated['height'],
+        ];
+
+        $map->digital_design_settings = $settings;
+        $map->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ukuran bidang denah berhasil disimpan.',
+            'canvas' => $settings['canvas'],
+        ]);
+    }
+
     public function update(Request $request, Map $map): RedirectResponse
     {
         $validated = $request->validate([

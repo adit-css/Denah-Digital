@@ -175,6 +175,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::put('/admin/maps/{map}/digital/background', [DigitalMapBackgroundController::class, 'update'])
         ->name('admin.maps.digital.background.update');
 
+    Route::put('/admin/maps/{map}/digital/canvas', [DigitalMapBackgroundController::class, 'updateCanvasSize'])
+        ->name('admin.maps.digital.canvas.update');
+
     Route::post('/admin/maps/{map}/digital/elements', [DigitalMapElementController::class, 'store'])
         ->name('admin.maps.digital.elements.store');
 

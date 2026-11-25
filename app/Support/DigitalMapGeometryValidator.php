@@ -6,6 +6,7 @@ use App\Models\Map;
 use App\Models\MapElement;
 use App\Models\Opening;
 use App\Models\Door;
+use App\Support\DigitalMapCanvasSettings;
 
 /**
  * Pemeriksaan geometri non-destruktif untuk membantu admin menemukan
@@ -13,13 +14,18 @@ use App\Models\Door;
  */
 class DigitalMapGeometryValidator
 {
-    private const CANVAS_WIDTH = 1200.0;
-    private const CANVAS_HEIGHT = 700.0;
     private const WALL_JOIN_TOLERANCE = 14.0;
     private const OPENING_WALL_TOLERANCE = 24.0;
 
     public function validate(Map $map): array
     {
+        $canvas = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = (float) $canvas['width'];
+        $canvasHeight = (float) $canvas['height'];
+        $normalizedBounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxRoomX = $normalizedBounds['max_x'];
+        $maxRoomY = $normalizedBounds['max_y'];
+
         $rooms = $map->rooms()->orderBy('id')->get();
         $elements = $map->mapElements()->with('room')->orderBy('id')->get();
         $roomElements = $elements->where('type', 'room')->values();
@@ -47,9 +53,9 @@ class DigitalMapGeometryValidator
                 continue;
             }
 
-            if ($x < 0 || $y < 0 || ($x + $width) > self::CANVAS_WIDTH || ($y + $height) > self::CANVAS_HEIGHT) {
+            if ($x < 0 || $y < 0 || ($x + $width) > $canvasWidth || ($y + $height) > $canvasHeight) {
                 $this->addIssue($issues, 'warning', 'room_outside_canvas', 'Room melewati batas denah',
-                    "Sebagian area {$name} berada di luar kanvas 1200 × 700.", 'map_element', $element->id, $floor);
+                    "Sebagian area {$name} berada di luar kanvas {$canvasWidth} × {$canvasHeight}.", 'map_element', $element->id, $floor);
             }
 
             $roomBoxes[] = [
@@ -80,7 +86,7 @@ class DigitalMapGeometryValidator
 
             $name = $room->name ?: 'Room #' . $room->id;
             $floor = $room->floor ?: 'Lantai 1';
-            if ($legacyX < 0 || $legacyY < 0 || ($legacyX + $legacyWidth) > 100 || ($legacyY + $legacyHeight) > 100) {
+            if ($legacyX < 0 || $legacyY < 0 || ($legacyX + $legacyWidth) > $maxRoomX || ($legacyY + $legacyHeight) > $maxRoomY) {
                 $this->addIssue($issues, 'warning', 'legacy_room_outside_canvas', 'Posisi Room lama melewati batas denah',
                     "Posisi lama {$name} berada sebagian di luar area denah.", 'room', $room->id, $floor);
             }
@@ -137,7 +143,7 @@ class DigitalMapGeometryValidator
             }
 
             foreach ($points as $point) {
-                if ($point[0] < 0 || $point[0] > self::CANVAS_WIDTH || $point[1] < 0 || $point[1] > self::CANVAS_HEIGHT) {
+                if ($point[0] < 0 || $point[0] > $canvasWidth || $point[1] < 0 || $point[1] > $canvasHeight) {
                     $this->addIssue($issues, 'warning', 'wall_outside_canvas', 'Wall melewati batas denah',
                         "Sebagian koordinat Wall #{$element->id} berada di luar kanvas.",
                         'map_element', $element->id, $floor);

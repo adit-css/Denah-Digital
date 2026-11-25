@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Door;
 use App\Models\Map;
+use App\Support\DigitalMapCanvasSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,10 @@ class DoorController extends Controller
      */
     public function store(Request $request, Map $map): JsonResponse
     {
+        $bounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxX = $bounds['max_x'];
+        $maxY = $bounds['max_y'];
+
         $validated = $request->validate([
             'room_id' => [
                 'nullable',
@@ -39,29 +44,10 @@ class DoorController extends Controller
                 'exists:rooms,id',
             ],
 
-            'x1' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
-
-            'y1' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
-
-            'x2' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
-
-            'y2' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
+            'x1' => ['required', 'numeric', 'min:0', 'max:' . $maxX],
+            'y1' => ['required', 'numeric', 'min:0', 'max:' . $maxY],
+            'x2' => ['required', 'numeric', 'min:0', 'max:' . $maxX],
+            'y2' => ['required', 'numeric', 'min:0', 'max:' . $maxY],
 
             'type' => [
                 'nullable',
@@ -79,7 +65,7 @@ class DoorController extends Controller
                 'nullable',
                 'numeric',
                 'min:0',
-                'max:100',
+                'max:' . max($maxX, $maxY),
             ],
 
             'reason' => [
@@ -136,6 +122,10 @@ class DoorController extends Controller
         Map $map,
         Door $door
     ): JsonResponse {
+        $bounds = DigitalMapCanvasSettings::normalizedBounds($map);
+        $maxX = $bounds['max_x'];
+        $maxY = $bounds['max_y'];
+
         if ((int) $door->map_id !== (int) $map->id) {
             return response()->json([
                 'success' => false,
@@ -150,29 +140,10 @@ class DoorController extends Controller
                 'exists:rooms,id',
             ],
 
-            'x1' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
-
-            'y1' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
-
-            'x2' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
-
-            'y2' => [
-                'required',
-                'numeric',
-                'between:0,100',
-            ],
+            'x1' => ['required', 'numeric', 'min:0', 'max:' . $maxX],
+            'y1' => ['required', 'numeric', 'min:0', 'max:' . $maxY],
+            'x2' => ['required', 'numeric', 'min:0', 'max:' . $maxX],
+            'y2' => ['required', 'numeric', 'min:0', 'max:' . $maxY],
 
             'type' => [
                 'nullable',
@@ -190,7 +161,7 @@ class DoorController extends Controller
                 'nullable',
                 'numeric',
                 'min:0',
-                'max:100',
+                'max:' . max($maxX, $maxY),
             ],
 
             'reason' => [

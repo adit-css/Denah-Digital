@@ -179,6 +179,16 @@
         .visitor-facility text, .visitor-corridor text, .visitor-stairs text { fill: #30425d; font-weight: 700; }
         .visitor-opening { stroke: #159957; stroke-width: 5; stroke-linecap: round; }
         .map-door-symbol { cursor: default; pointer-events: visiblePainted; }
+        .digital-door-wood-icon { display:none; pointer-events:none; }
+        .digital-door-wood-icon .door-wood-body { fill:#b7793f; stroke:#70451f; stroke-width:1.35; }
+        .digital-door-wood-icon .door-wood-inset { fill:#d39a5c; stroke:#8b572d; stroke-width:.7; }
+        .digital-door-wood-icon .door-wood-knob { fill:#f8d58a; stroke:#70451f; stroke-width:.55; }
+        .map-door-symbol:not(.is-opening)[data-door-design="standard"] .digital-door-wood-icon { display:inline; }
+        .map-door-symbol:not(.is-opening)[data-door-design="standard"] .map-door-gap,
+        .map-door-symbol:not(.is-opening)[data-door-design="standard"] .map-door-arc,
+        .map-door-symbol:not(.is-opening)[data-door-design="standard"] .map-door-leaf,
+        .map-door-symbol:not(.is-opening)[data-door-design="standard"] .map-door-handle { display:none; }
+        .map-door-symbol.has-custom-door-art .digital-door-wood-icon { display:none !important; }
         .map-door-custom-art { pointer-events:none; }
         .map-door-symbol.has-custom-door-art .map-door-gap,
         .map-door-symbol.has-custom-door-art .map-door-arc,
@@ -191,9 +201,12 @@
         .map-door-symbol.has-custom-door-art .digital-door-extra { display:none !important; }
         .map-door-symbol.has-custom-door-art .map-door-custom-art { display:inline; }
         .map-door-gap { stroke: #fff; stroke-width: 5.5; stroke-linecap: butt; fill: none; pointer-events: stroke; }
+        .map-door-leaf { stroke: #8b5a2b; stroke-width: 2.5; stroke-linecap: square; fill: none; pointer-events: stroke; filter: drop-shadow(0 0 .45px rgba(60,35,12,.45)); }
         .map-door-symbol.is-opening .map-door-leaf,
         .map-door-symbol.is-opening .map-door-arc { stroke: #159957; }
         .map-door-symbol.is-opening .map-door-handle { fill: #159957; }
+        .map-door-arc { fill: none; stroke: #b7793f; stroke-width: 1.45; stroke-dasharray: 2.5 2; opacity: .98; pointer-events: stroke; }
+        .map-door-handle { fill: #a66a32; stroke: #fff7ed; stroke-width: .8; pointer-events: all; }
         .digital-door-secondary-leaf, .digital-door-secondary-arc,
         .digital-door-extra, .digital-door-sliding-a, .digital-door-sliding-b { display: none; }
         .map-door-symbol[data-door-design="double"] .digital-door-secondary-leaf,
@@ -210,13 +223,11 @@
         .map-door-symbol[data-door-design="sliding"] .digital-door-sliding-b,
         .map-door-symbol[data-door-design="folding"] .digital-door-extra { display: inline; }
         .map-door-symbol[data-door-design="glass"] .map-door-leaf { stroke: #0ea5e9; stroke-width: 2.6; }
+        .map-door-symbol[data-door-design="glass"] .map-door-arc { stroke: #38bdf8; stroke-dasharray: 1 2; }
         .map-door-symbol[data-door-design="shutter"] .map-door-arc,
         .map-door-symbol[data-door-design="shutter"] .map-door-leaf,
         .map-door-symbol[data-door-design="shutter"] .map-door-handle { display: none; }
         .map-door-symbol[data-door-design="shutter"] .digital-door-extra { display: inline; stroke: #64748b; stroke-width: 2.2; stroke-dasharray: 2 1; }
-        .map-door-leaf { stroke: #1f456c; stroke-width: 1.9; stroke-linecap: round; fill: none; pointer-events: stroke; }
-        .map-door-arc { fill: none; stroke: #1682c4; stroke-width: 1.35; stroke-dasharray: 2.5 2; opacity: .95; pointer-events: stroke; }
-        .map-door-handle { fill: #1682c4; stroke: #fff; stroke-width: .8; pointer-events: all; }
         .labels-hidden .visitor-room-shape text, .labels-hidden .visitor-legacy-room text,
         .labels-hidden .visitor-facility text, .labels-hidden .visitor-corridor text,
         .labels-hidden .visitor-stairs text, .labels-hidden .visitor-label text { display: none; }
@@ -498,7 +509,7 @@
 
             <div class="visitor-map-viewport" id="visitor-map-viewport">
                 <div class="map-canvas-caption"><i></i><span id="canvas-caption-text">Pilih salah satu ruangan untuk melihat lokasinya</span></div>
-                <svg id="visitor-map" viewBox="0 0 1200 700" role="img" aria-label="Denah digital sekolah">
+                <svg id="visitor-map" viewBox="0 0 {{ $canvasWidth }} {{ $canvasHeight }}" role="img" aria-label="Denah digital sekolah">
                     @php
                         $visitorBackgroundStyle = in_array($map->digital_background_style ?? 'plain', ['soft-grid', 'plain', 'blueprint', 'paper', 'image'], true)
                             ? ($map->digital_background_style ?? 'plain') : 'soft-grid';
@@ -519,7 +530,7 @@
                             default => '#d9e2ee',
                         };
                     @endphp
-                    <rect x="0" y="0" width="1200" height="700" fill="{{ $visitorBackgroundBase }}" />
+                    <rect x="0" y="0" width="{{ $canvasWidth }}" height="{{ $canvasHeight }}" fill="{{ $visitorBackgroundBase }}" />
                     @if ($visitorBackgroundStyle === 'image' && $map->digital_background_image)
                         <image href="{{ asset('storage/' . $map->digital_background_image) }}" x="0" y="0" width="1200" height="700" preserveAspectRatio="xMidYMid slice" opacity="0.24" pointer-events="none" />
                     @endif
@@ -533,7 +544,7 @@
                                 <path d="M 125 0 L 0 0 0 125" fill="none" stroke="{{ $visitorBackgroundMajor }}" stroke-width="1.1" />
                             </pattern>
                         </defs>
-                        <rect x="0" y="0" width="1200" height="700" fill="url(#visitor-major-grid)" />
+                        <rect x="0" y="0" width="{{ $canvasWidth }}" height="{{ $canvasHeight }}" fill="url(#visitor-major-grid)" />
                     @endif
 
                     {{-- Room lama yang belum memiliki geometri digital --}}
@@ -677,7 +688,7 @@
                                 $doorDx = $openingX2 - $openingX1;
                                 $doorDy = $openingY2 - $openingY1;
                                 $doorLength = max(0.001, hypot($doorDx, $doorDy));
-                                $doorSymbolLength = min($doorLength, min($openingType === 'gate' ? 24 : 17, $doorLength * 0.58));
+                                $doorSymbolLength = min($doorLength * 0.44, $openingType === 'gate' ? 13 : 11);
                                 $doorPerpX = -$doorDy / $doorLength;
                                 $doorPerpY = $doorDx / $doorLength;
                                 if (abs($doorDx) >= abs($doorDy)) {
@@ -704,8 +715,11 @@
                                 $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
                                 $doorMidX = ($openingX1 + $openingX2) / 2;
                                 $doorMidY = ($openingY1 + $openingY2) / 2;
-                                $doorDoubleLeafX = $openingX2 + ($doorNormalX * $doorSymbolLength);
-                                $doorDoubleLeafY = $openingY2 + ($doorNormalY * $doorSymbolLength);
+                                $openingDoorIconWidth = max(14, min(26, $doorLength * 0.88));
+                                $openingDoorIconHeight = max(9, min(15, $openingDoorIconWidth * 0.52));
+                                $openingDoorIconAngle = rad2deg(atan2($doorDy, $doorDx));
+                                $doorDoubleLeafX = $openingX2 - ($doorTangentX * $doorSymbolLength) + ($doorNormalX * $doorSymbolLength);
+                                $doorDoubleLeafY = $openingY2 - ($doorTangentY * $doorSymbolLength) + ($doorNormalY * $doorSymbolLength);
                                 $doorArcStartX2 = $openingX2 - ($doorTangentX * $doorSymbolLength);
                                 $doorArcStartY2 = $openingY2 - ($doorTangentY * $doorSymbolLength);
                                 $doorCross2 = ((-$doorTangentX) * ($doorDoubleLeafY - $openingY2)) - ((-$doorTangentY) * ($doorDoubleLeafX - $openingX2));
@@ -741,15 +755,21 @@
                         @endphp
                         @if ($openingX1 !== null)
                             @if ($isDoorSymbol)
-                                <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} {{ $openingDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ $opening->design ?? 'standard' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
+                                <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} {{ $openingDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ in_array($opening->design ?? 'standard', ['standard','sliding','double','folding','gate','glass','shutter'], true) ? ($opening->design ?? 'standard') : 'standard' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
                                     <title>{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }}{{ $opening->room?->name ? ' — ' . $opening->room->name : '' }}</title>
                                     @if ($openingDesignAsset)
                                         <image class="map-door-custom-art" href="{{ asset('storage/' . $openingDesignAsset->path) }}" x="{{ $openingMidX - ($openingImageWidth / 2) }}" y="{{ $openingMidY - ($openingImageHeight / 2) }}" width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="{{ $openingAssetPreserve }}" opacity="{{ $openingAssetOpacity }}" transform="{{ $openingAssetTransform }}" />
                                     @endif
+                                    {{-- Keep the visitor marker identical to the default door icon in the admin SVG. --}}
+                                    <g class="digital-door-wood-icon" transform="translate({{ $doorMidX }} {{ $doorMidY }}) rotate({{ $openingDoorIconAngle }})" aria-hidden="true">
+                                        <rect class="door-wood-body" x="{{ -$openingDoorIconWidth / 2 }}" y="{{ -$openingDoorIconHeight / 2 }}" width="{{ $openingDoorIconWidth }}" height="{{ $openingDoorIconHeight }}" rx="1.8" />
+                                        <rect class="door-wood-inset" x="{{ -$openingDoorIconWidth / 2 + 2 }}" y="{{ -$openingDoorIconHeight / 2 + 1.5 }}" width="{{ max(5, $openingDoorIconWidth - 4) }}" height="{{ max(4, $openingDoorIconHeight - 3) }}" rx="1" />
+                                        <circle class="door-wood-knob" cx="{{ $openingDoorIconWidth / 2 - 3 }}" cy="0" r="1.15" />
+                                    </g>
                                     <line class="map-door-gap" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $openingX2 }}" y2="{{ $openingY2 }}" />
                                     <path class="map-door-arc" d="{{ $doorArc }}" />
                                     <line class="map-door-leaf" x1="{{ $openingX1 }}" y1="{{ $openingY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
-                                    <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                                    <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="1.5" />
                                     <line class="digital-door-secondary-leaf" x1="{{ $openingX2 }}" y1="{{ $openingY2 }}" x2="{{ $doorDoubleLeafX }}" y2="{{ $doorDoubleLeafY }}" />
                                     <path class="digital-door-secondary-arc" d="{{ $doorArc2 }}" />
                                     <line class="digital-door-sliding-a" x1="{{ $doorSlideAX1 }}" y1="{{ $doorSlideAY1 }}" x2="{{ $doorSlideAX2 }}" y2="{{ $doorSlideAY2 }}" />
@@ -772,15 +792,21 @@
                             $doorDx = $doorX2 - $doorX1;
                             $doorDy = $doorY2 - $doorY1;
                             $doorLength = max(0.001, hypot($doorDx, $doorDy));
-                            $doorSymbolLength = min($doorLength * 0.42, strtolower((string) ($door->type ?? 'door')) === 'gate' ? 13 : 11);
+                            $doorSymbolLength = min($doorLength * 0.44, strtolower((string) ($door->type ?? 'door')) === 'gate' ? 13 : 11);
                             $doorSide = strtolower((string) ($door->side ?? 'top'));
-                            $doorNormalX = 0;
-                            $doorNormalY = 0;
+                            // Keep the visitor renderer geometrically identical to the admin editor:
+                            // calculate a true perpendicular normal, then orient it by the saved side.
+                            $doorPerpX = -$doorDy / $doorLength;
+                            $doorPerpY = $doorDx / $doorLength;
                             if (abs($doorDx) >= abs($doorDy)) {
-                                $doorNormalY = $doorSide === 'bottom' ? 1 : -1;
+                                $wantPositive = $doorSide === 'bottom';
+                                $normalSign = (($doorPerpY >= 0) === $wantPositive) ? 1 : -1;
                             } else {
-                                $doorNormalX = $doorSide === 'right' ? 1 : -1;
+                                $wantPositive = $doorSide === 'right';
+                                $normalSign = (($doorPerpX >= 0) === $wantPositive) ? 1 : -1;
                             }
+                            $doorNormalX = $doorPerpX * $normalSign;
+                            $doorNormalY = $doorPerpY * $normalSign;
                             if (strtolower((string) ($door->swing ?? '')) === 'out') {
                                 $doorNormalX *= -1;
                                 $doorNormalY *= -1;
@@ -796,8 +822,11 @@
                             $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
                             $doorMidX = ($doorX1 + $doorX2) / 2;
                             $doorMidY = ($doorY1 + $doorY2) / 2;
-                            $doorDoubleLeafX = $doorX2 + ($doorNormalX * $doorSymbolLength);
-                            $doorDoubleLeafY = $doorY2 + ($doorNormalY * $doorSymbolLength);
+                            $doorIconWidth = max(14, min(26, $doorLength * 0.88));
+                            $doorIconHeight = max(9, min(15, $doorIconWidth * 0.52));
+                            $doorIconAngle = rad2deg(atan2($doorDy, $doorDx));
+                            $doorDoubleLeafX = $doorX2 - ($doorTangentX * $doorSymbolLength) + ($doorNormalX * $doorSymbolLength);
+                            $doorDoubleLeafY = $doorY2 - ($doorTangentY * $doorSymbolLength) + ($doorNormalY * $doorSymbolLength);
                             $doorArcStartX2 = $doorX2 - ($doorTangentX * $doorSymbolLength);
                             $doorArcStartY2 = $doorY2 - ($doorTangentY * $doorSymbolLength);
                             $doorCross2 = ((-$doorTangentX) * ($doorDoubleLeafY - $doorY2)) - ((-$doorTangentY) * ($doorDoubleLeafX - $doorX2));
@@ -814,9 +843,9 @@
                             $doorImageHeight = 18;
                             $doorImageAngle = rad2deg(atan2($doorDy, $doorDx));
                             $doorAssetSettings = is_array($doorDesignAsset->settings ?? null) ? $doorDesignAsset->settings : [];
-                            $doorAssetScale = max(0.5, min(3, (float) ($doorAssetSettings['scale'] ?? 1)));
-                            $doorAssetOffsetX = max(-40, min(40, (float) ($doorAssetSettings['offset_x'] ?? 0)));
-                            $doorAssetOffsetY = max(-40, min(40, (float) ($doorAssetSettings['offset_y'] ?? 0)));
+                            $doorAssetScale = max(0.5, min(5, (float) ($doorAssetSettings['scale'] ?? 1)));
+                            $doorAssetOffsetX = max(-100, min(100, (float) ($doorAssetSettings['offset_x'] ?? 0)));
+                            $doorAssetOffsetY = max(-100, min(100, (float) ($doorAssetSettings['offset_y'] ?? 0)));
                             $doorAssetRotation = (float) ($doorAssetSettings['rotation'] ?? 0);
                             $doorAssetOpacity = max(0.15, min(1, (float) ($doorAssetSettings['opacity'] ?? 1)));
                             $doorAssetFit = in_array(($doorAssetSettings['fit'] ?? 'cover'), ['cover', 'contain', 'stretch'], true) ? ($doorAssetSettings['fit'] ?? 'cover') : 'cover';
@@ -828,10 +857,15 @@
                             @if ($doorDesignAsset)
                                 <image class="map-door-custom-art" href="{{ asset('storage/' . $doorDesignAsset->path) }}" x="{{ $doorMidX - ($doorImageWidth / 2) }}" y="{{ $doorMidY - ($doorImageHeight / 2) }}" width="{{ $doorImageWidth }}" height="{{ $doorImageHeight }}" preserveAspectRatio="{{ $doorAssetPreserve }}" opacity="{{ $doorAssetOpacity }}" transform="{{ $doorAssetTransform }}" />
                             @endif
+                            <g class="digital-door-wood-icon" transform="translate({{ $doorMidX }} {{ $doorMidY }}) rotate({{ $doorIconAngle }})" aria-hidden="true">
+                                <rect class="door-wood-body" x="{{ -$doorIconWidth / 2 }}" y="{{ -$doorIconHeight / 2 }}" width="{{ $doorIconWidth }}" height="{{ $doorIconHeight }}" rx="1.8" />
+                                <rect class="door-wood-inset" x="{{ -$doorIconWidth / 2 + 2 }}" y="{{ -$doorIconHeight / 2 + 1.5 }}" width="{{ max(5, $doorIconWidth - 4) }}" height="{{ max(4, $doorIconHeight - 3) }}" rx="1" />
+                                <circle class="door-wood-knob" cx="{{ $doorIconWidth / 2 - 3 }}" cy="0" r="1.15" />
+                            </g>
                             <line class="map-door-gap" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorX2 }}" y2="{{ $doorY2 }}" />
                             <path class="map-door-arc" d="{{ $doorArc }}" />
                             <line class="map-door-leaf" x1="{{ $doorX1 }}" y1="{{ $doorY1 }}" x2="{{ $doorLeafX }}" y2="{{ $doorLeafY }}" />
-                            <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="2.2" />
+                            <circle class="map-door-handle" cx="{{ $doorLeafX }}" cy="{{ $doorLeafY }}" r="1.5" />
                             <line class="digital-door-secondary-leaf" x1="{{ $doorX2 }}" y1="{{ $doorY2 }}" x2="{{ $doorDoubleLeafX }}" y2="{{ $doorDoubleLeafY }}" />
                             <path class="digital-door-secondary-arc" d="{{ $doorArc2 }}" />
                             <line class="digital-door-sliding-a" x1="{{ $doorSlideAX1 }}" y1="{{ $doorSlideAY1 }}" x2="{{ $doorSlideAX2 }}" y2="{{ $doorSlideAY2 }}" />
@@ -864,6 +898,34 @@
         </section>
     </main>
     <footer class="visitor-footer">Digital School Map · SMP Negeri 2 Denpasar</footer>
+
+    <div id="visitor-share-modal" class="visitor-share-modal" hidden role="dialog" aria-modal="true" aria-labelledby="visitor-share-title">
+        <button type="button" class="visitor-share-backdrop" data-close-visitor-share aria-label="Tutup dialog berbagi"></button>
+        <section class="visitor-share-dialog">
+            <header class="visitor-share-dialog-header">
+                <div>
+                    <span class="visitor-share-kicker">BAGIKAN DENAH SEKOLAH</span>
+                    <h2 id="visitor-share-title">Pindai untuk membuka denah</h2>
+                    <p id="visitor-share-description">QR ini membuka denah sekolah yang sedang aktif.</p>
+                </div>
+                <button type="button" id="visitor-share-close" class="visitor-share-close" aria-label="Tutup">×</button>
+            </header>
+            <div class="visitor-share-qr-frame">
+                <div id="visitor-share-qr" class="visitor-share-qr" aria-live="polite">
+                    <span class="visitor-share-qr-placeholder">Menyiapkan QR Code…</span>
+                </div>
+            </div>
+            <p id="visitor-share-status" class="visitor-share-status" role="status">Menyiapkan QR Code…</p>
+            <label class="visitor-share-link-label" for="visitor-share-url">Tautan pengunjung</label>
+            <input id="visitor-share-url" class="visitor-share-url" type="url" readonly spellcheck="false">
+            <p id="visitor-share-warning" class="visitor-share-warning" hidden>Alamat ini masih untuk pengujian. Setelah website dipasang pada domain hosting, buat QR baru untuk dibagikan secara permanen.</p>
+            <div class="visitor-share-actions">
+                <button type="button" id="visitor-share-copy" class="visitor-share-button visitor-share-button-secondary">Salin tautan</button>
+                <button type="button" id="visitor-share-native" class="visitor-share-button visitor-share-button-secondary">Bagikan</button>
+                <button type="button" id="visitor-share-download" class="visitor-share-button visitor-share-button-primary">Unduh QR PNG</button>
+            </div>
+        </section>
+    </div>
 </div>
 
 <script>
@@ -878,7 +940,10 @@
     const roomItems = [...document.querySelectorAll('[data-room-item]')];
     const roomShapes = [...document.querySelectorAll('[data-room-shape]')];
     const detailPanel = document.getElementById('visitor-room-detail');
-    const viewBox = { x: 0, y: 0, width: 1200, height: 700 };
+    const canvasWidth = Number(@json($canvasWidth)) || 1400;
+    const canvasHeight = Number(@json($canvasHeight)) || 800;
+    const canvasAspect = canvasWidth / canvasHeight;
+    const viewBox = { x: 0, y: 0, width: canvasWidth, height: canvasHeight };
     const initialViewBox = { ...viewBox };
     const zoomLabel = document.getElementById('visitor-zoom-level');
     const captionText = document.getElementById('canvas-caption-text');
@@ -1236,7 +1301,7 @@
 
     function renderViewBox() {
         svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`);
-        zoomLabel.textContent = `${Math.round((1200 / viewBox.width) * 100)}%`;
+        zoomLabel.textContent = `${Math.round((canvasWidth / viewBox.width) * 100)}%`;
     }
 
     function fitVisibleFloor() {
@@ -1265,26 +1330,26 @@
         }
 
         const padding = 42;
-        const width = Math.min(1200, Math.max(260, maxX - minX + padding * 2, (maxY - minY + padding * 2) * (1200 / 700)));
-        const height = width * (700 / 1200);
+        const width = Math.min(canvasWidth, Math.max(260, maxX - minX + padding * 2, (maxY - minY + padding * 2) * canvasAspect));
+        const height = width / canvasAspect;
         const centerX = (minX + maxX) / 2;
         const centerY = (minY + maxY) / 2;
         viewBox.width = width;
         viewBox.height = height;
-        viewBox.x = Math.max(0, Math.min(1200 - width, centerX - width / 2));
-        viewBox.y = Math.max(0, Math.min(700 - height, centerY - height / 2));
+        viewBox.x = Math.max(0, Math.min(canvasWidth - width, centerX - width / 2));
+        viewBox.y = Math.max(0, Math.min(canvasHeight - height, centerY - height / 2));
         renderViewBox();
     }
 
     function zoom(factor) {
-        const nextWidth = Math.min(1200, Math.max(180, viewBox.width * factor));
-        const nextHeight = nextWidth * (700 / 1200);
+        const nextWidth = Math.min(canvasWidth, Math.max(180, viewBox.width * factor));
+        const nextHeight = nextWidth / canvasAspect;
         const centerX = viewBox.x + viewBox.width / 2;
         const centerY = viewBox.y + viewBox.height / 2;
         viewBox.width = nextWidth;
         viewBox.height = nextHeight;
-        viewBox.x = Math.max(0, Math.min(1200 - nextWidth, centerX - nextWidth / 2));
-        viewBox.y = Math.max(0, Math.min(700 - nextHeight, centerY - nextHeight / 2));
+        viewBox.x = Math.max(0, Math.min(canvasWidth - nextWidth, centerX - nextWidth / 2));
+        viewBox.y = Math.max(0, Math.min(canvasHeight - nextHeight, centerY - nextHeight / 2));
         renderViewBox();
     }
 
@@ -1297,14 +1362,14 @@
     function focusShape(shape) {
         try {
             const bounds = shape.getBBox();
-            const width = Math.min(1200, Math.max(235, bounds.width * 3.4));
-            const height = width * (700 / 1200);
+            const width = Math.min(canvasWidth, Math.max(235, bounds.width * 3.4));
+            const height = width / canvasAspect;
             const centerX = bounds.x + bounds.width / 2;
             const centerY = bounds.y + bounds.height / 2;
             viewBox.width = width;
             viewBox.height = height;
-            viewBox.x = Math.max(0, Math.min(1200 - width, centerX - width / 2));
-            viewBox.y = Math.max(0, Math.min(700 - height, centerY - height / 2));
+            viewBox.x = Math.max(0, Math.min(canvasWidth - width, centerX - width / 2));
+            viewBox.y = Math.max(0, Math.min(canvasHeight - height, centerY - height / 2));
             renderViewBox();
         } catch (error) {
             // Detail ruangan tetap dapat dibuka walaupun getBBox tidak tersedia.
@@ -1540,6 +1605,138 @@
         }
     }
 
+    const visitorShareModal = document.getElementById('visitor-share-modal');
+    const visitorShareUrl = document.getElementById('visitor-share-url');
+    const visitorShareQr = document.getElementById('visitor-share-qr');
+    const visitorShareStatus = document.getElementById('visitor-share-status');
+    const visitorShareWarning = document.getElementById('visitor-share-warning');
+    let visitorQrLibraryPromise = null;
+
+    function isTemporaryPublicUrl(value) {
+        try {
+            const host = new URL(value).hostname.toLowerCase();
+            return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+                || host.endsWith('.test') || host.endsWith('.trycloudflare.com');
+        } catch (_) { return true; }
+    }
+
+    function loadVisitorQrLibrary() {
+        if (window.QRCode) return Promise.resolve();
+        if (visitorQrLibraryPromise) return visitorQrLibraryPromise;
+        visitorQrLibraryPromise = (async () => {
+            const sources = [
+                'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+                'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'
+            ];
+            let lastError = null;
+            for (const source of sources) {
+                try {
+                    await new Promise((resolve, reject) => {
+                        const script = document.createElement('script');
+                        script.src = source;
+                        script.async = true;
+                        script.onload = () => window.QRCode ? resolve() : reject(new Error('Library QR tidak tersedia.'));
+                        script.onerror = () => reject(new Error('Gagal memuat library QR.'));
+                        document.head.appendChild(script);
+                    });
+                    return;
+                } catch (error) { lastError = error; }
+            }
+            throw lastError || new Error('Library QR tidak dapat dimuat.');
+        })();
+        return visitorQrLibraryPromise;
+    }
+
+    function makeVisitorShareUrl(roomId = null) {
+        const url = new URL('/', window.location.href);
+        if (roomId) url.searchParams.set('room', String(roomId));
+        return url.toString();
+    }
+
+    async function renderVisitorShareQr(target) {
+        if (!visitorShareQr || !visitorShareStatus) return;
+        visitorShareQr.replaceChildren();
+        visitorShareStatus.textContent = 'Membuat QR Code…';
+        try {
+            await loadVisitorQrLibrary();
+            visitorShareQr.replaceChildren();
+            new window.QRCode(visitorShareQr, {
+                text: target,
+                width: 240,
+                height: 240,
+                colorDark: '#123b35',
+                colorLight: '#ffffff',
+                correctLevel: window.QRCode.CorrectLevel.H
+            });
+            visitorShareStatus.textContent = 'QR siap dipindai. Coba pindai dengan kamera HP.';
+        } catch (error) {
+            const message = document.createElement('p');
+            message.className = 'visitor-share-qr-placeholder';
+            message.textContent = 'QR belum dapat dibuat. Periksa koneksi internet, lalu coba lagi.';
+            visitorShareQr.replaceChildren(message);
+            visitorShareStatus.textContent = error.message || 'Gagal membuat QR Code.';
+        }
+    }
+
+    function openVisitorShareDialog(roomId = null) {
+        if (!visitorShareModal || !visitorShareUrl) return;
+        const selectedRoom = roomId ? byId(roomId) : null;
+        const target = makeVisitorShareUrl(roomId);
+        visitorShareUrl.value = target;
+        document.getElementById('visitor-share-description').textContent = selectedRoom
+            ? `Pindai untuk langsung membuka lokasi ${selectedRoom.dataset.roomName || 'ruangan'} pada denah.`
+            : 'QR ini membuka denah sekolah yang sedang aktif.';
+        if (visitorShareWarning) visitorShareWarning.hidden = !isTemporaryPublicUrl(target);
+        visitorShareModal.hidden = false;
+        document.body.classList.add('visitor-share-open');
+        renderVisitorShareQr(target);
+        document.getElementById('visitor-share-close')?.focus();
+    }
+
+    function closeVisitorShareDialog() {
+        if (!visitorShareModal) return;
+        visitorShareModal.hidden = true;
+        document.body.classList.remove('visitor-share-open');
+    }
+
+    document.getElementById('visitor-share-close')?.addEventListener('click', closeVisitorShareDialog);
+    visitorShareModal?.querySelector('[data-close-visitor-share]')?.addEventListener('click', closeVisitorShareDialog);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && visitorShareModal && !visitorShareModal.hidden) closeVisitorShareDialog();
+    });
+    document.getElementById('visitor-share-copy')?.addEventListener('click', async () => {
+        if (!visitorShareUrl) return;
+        await copyText(visitorShareUrl.value, visitorShareStatus);
+    });
+    document.getElementById('visitor-share-native')?.addEventListener('click', async () => {
+        const target = visitorShareUrl?.value || makeVisitorShareUrl(activeRoomId);
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: 'Denah Digital SMP Negeri 2 Denpasar', text: 'Buka denah sekolah dan temukan lokasi ruangan.', url: target });
+                visitorShareStatus.textContent = 'Tautan berhasil dibagikan.';
+            } else {
+                await copyText(target, visitorShareStatus);
+            }
+        } catch (error) {
+            if (error?.name !== 'AbortError') visitorShareStatus.textContent = 'Berbagi tidak tersedia di browser ini.';
+        }
+    });
+    document.getElementById('visitor-share-download')?.addEventListener('click', () => {
+        const canvas = visitorShareQr?.querySelector('canvas');
+        const image = visitorShareQr?.querySelector('img');
+        const dataUrl = canvas?.toDataURL('image/png') || image?.src || '';
+        if (!dataUrl.startsWith('data:image/')) {
+            if (visitorShareStatus) visitorShareStatus.textContent = 'QR belum siap diunduh.';
+            return;
+        }
+        const anchor = document.createElement('a');
+        anchor.href = dataUrl;
+        anchor.download = 'qr-denah-smp-negeri-2-denpasar.png';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+    });
+
     roomItems.forEach((item) => item.addEventListener('click', () => selectRoom(item.dataset.roomId)));
     roomShapes.forEach((shape) => {
         shape.addEventListener('click', () => selectRoom(shape.dataset.roomId, false));
@@ -1610,16 +1807,10 @@
     });
     document.getElementById('detail-share').addEventListener('click', () => {
         if (!activeRoomId) return;
-        const shareUrl = new URL(window.location.href);
-        shareUrl.searchParams.set('room', activeRoomId);
-        copyText(shareUrl.toString(), document.getElementById('detail-copy-status'));
+        openVisitorShareDialog(activeRoomId);
     });
     document.getElementById('header-share').addEventListener('click', () => {
-        const shareUrl = new URL(window.location.href);
-        const status = document.getElementById('detail-copy-status');
-        if (activeRoomId) shareUrl.searchParams.set('room', activeRoomId);
-        copyText(shareUrl.toString(), status);
-        if (activeRoomId) detailPanel.hidden = false;
+        openVisitorShareDialog(activeRoomId);
     });
     document.getElementById('detail-reset').addEventListener('click', () => clearSelection(true));
 
@@ -1680,8 +1871,8 @@
         if (!panState || panState.pointerId !== event.pointerId) return;
         const dx = (event.clientX - panState.x) * (viewBox.width / panState.rectWidth);
         const dy = (event.clientY - panState.y) * (viewBox.height / panState.rectHeight);
-        viewBox.x = Math.max(0, Math.min(1200 - viewBox.width, viewBox.x - dx));
-        viewBox.y = Math.max(0, Math.min(700 - viewBox.height, viewBox.y - dy));
+        viewBox.x = Math.max(0, Math.min(canvasWidth - viewBox.width, viewBox.x - dx));
+        viewBox.y = Math.max(0, Math.min(canvasHeight - viewBox.height, viewBox.y - dy));
         panState.x = event.clientX;
         panState.y = event.clientY;
         renderViewBox();
@@ -1725,7 +1916,7 @@
     }
 })();
 </script>
-<link rel="stylesheet" href="{{ asset('css/site-refresh.css') }}?v=20261125-02">
-<link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261125-02">
+<link rel="stylesheet" href="{{ asset('css/site-refresh.css') }}?v=20261126-03">
+<link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261126-03">
 </body>
 </html>

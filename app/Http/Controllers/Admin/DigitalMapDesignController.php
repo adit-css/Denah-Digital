@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\MapElement;
+use App\Support\DigitalMapCanvasSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,10 @@ class DigitalMapDesignController extends Controller
      */
     public function apply(Request $request, Map $map): JsonResponse
     {
+        $canvas = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = (float) $canvas['width'];
+        $canvasHeight = (float) $canvas['height'];
+
         $builtinDesignKeys = [
             'basketball', 'field', 'wc', 'padmasana', 'tugu', 'parking', 'garden', 'canteen', 'classroom',
             'aula', 'laboratory', 'computer-lab', 'library', 'office', 'prayer-room', 'storage', 'clinic',
@@ -78,10 +83,10 @@ class DigitalMapDesignController extends Controller
             'targets' => ['required_without:builtin_design_key', 'array', 'min:1', 'max:100'],
             'targets.*.type' => ['required', 'in:room,map_element'],
             'targets.*.id' => ['required', 'integer', 'min:1'],
-            'targets.*.x' => ['nullable', 'numeric', 'min:0', 'max:1200'],
-            'targets.*.y' => ['nullable', 'numeric', 'min:0', 'max:700'],
-            'targets.*.width' => ['nullable', 'numeric', 'gt:0', 'max:1200'],
-            'targets.*.height' => ['nullable', 'numeric', 'gt:0', 'max:700'],
+            'targets.*.x' => ['nullable', 'numeric', 'min:0', 'max:' . $canvasWidth],
+            'targets.*.y' => ['nullable', 'numeric', 'min:0', 'max:' . $canvasHeight],
+            'targets.*.width' => ['nullable', 'numeric', 'gt:0', 'max:' . $canvasWidth],
+            'targets.*.height' => ['nullable', 'numeric', 'gt:0', 'max:' . $canvasHeight],
             'design' => ['sometimes', 'string', 'max:100'],
             'design_asset_id' => ['sometimes', 'nullable', 'integer'],
             'rotation_delta' => ['sometimes', 'numeric', 'between:-360,360'],
@@ -93,6 +98,16 @@ class DigitalMapDesignController extends Controller
             'design_transform.fit' => ['required_with:design_transform', 'in:cover,contain,stretch'],
             'design_transform.rotation' => ['required_with:design_transform', 'numeric', 'between:0,360'],
         ]);
+
+        foreach (($validated['targets'] ?? []) as $index => $target) {
+            if (isset($target['x'], $target['y'], $target['width'], $target['height'])
+                && ((float) $target['x'] + (float) $target['width'] > $canvasWidth + 0.0001
+                    || (float) $target['y'] + (float) $target['height'] > $canvasHeight + 0.0001)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "targets.{$index}.x" => ['Batas desain harus berada di dalam bidang denah.'],
+                ]);
+            }
+        }
 
         // Desain bawaan adalah template bersama untuk satu denah, bukan crop
         // milik Room tertentu. Pengaturannya disimpan pada kolom JSON Map.

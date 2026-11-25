@@ -5,7 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#123b8a">
     <title>{{ $map->name }} — Digital School Map</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if (!($staticExport ?? false))
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @else
+        @foreach (($staticStyles ?? []) as $staticStyle)
+            <link rel="stylesheet" href="{{ asset('build/' . $staticStyle) }}">
+        @endforeach
+        @foreach (($staticScripts ?? []) as $staticScript)
+            <script type="module" src="{{ asset('build/' . $staticScript) }}"></script>
+        @endforeach
+    @endif
     <style>
         :root {
             color-scheme: light;

@@ -78,6 +78,12 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/maps/{map}/rooms', [RoomController::class, 'store'])
         ->name('admin.maps.rooms.store');
 
+    Route::put('/admin/maps/{map}/rooms/bulk-facilities', [DigitalMapRoomController::class, 'bulkUpdateFacilities'])
+        ->name('admin.maps.rooms.bulk-facilities');
+
+    Route::put('/admin/maps/{map}/rooms/bulk-update', [DigitalMapRoomController::class, 'bulkUpdate'])
+        ->name('admin.maps.rooms.bulk-update');
+
     Route::put('/admin/maps/{map}/rooms/{room}', [RoomController::class, 'update'])
         ->name('admin.maps.rooms.update');
 

@@ -65,4 +65,20 @@ class RoomPerimeterWallBuilderTest extends TestCase
         self::assertCount(1, $result);
         self::assertSame(7, $result[0]['room_id']);
     }
+    public function test_room_perimeter_can_be_built_inside_expanded_canvas_bounds(): void
+    {
+        $builder = new RoomPerimeterWallBuilder();
+        $room = ['id' => 24, 'x' => 125, 'y' => 110, 'width' => 15, 'height' => 12];
+
+        self::assertSame([], $builder->build([$room]));
+
+        $walls = $builder->build([$room], [], 166.6667, 142.8571);
+
+        self::assertCount(4, $walls);
+        self::assertSame([24, 24, 24, 24], array_column($walls, 'room_id'));
+        self::assertEquals([125.0, 110.0, 140.0, 110.0], [
+            $walls[0]['x1'], $walls[0]['y1'], $walls[0]['x2'], $walls[0]['y2'],
+        ]);
+    }
+
 }

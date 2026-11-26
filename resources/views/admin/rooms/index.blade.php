@@ -349,6 +349,12 @@
         cursor: pointer;
         transition: background .15s ease, border-color .15s ease;
     }
+    #bulk-selection-edit-rooms {
+        color: #1d4ed8;
+        background: #eff6ff;
+        border-color: #bfdbfe !important;
+    }
+    #bulk-selection-edit-rooms:hover:not(:disabled) { background: #dbeafe; }
     #bulk-selection-delete {
         color: #dc2626;
         background: #fef2f2;
@@ -1551,6 +1557,14 @@
             const editorBulkToolbar = document.getElementById('bulk-selection-toolbar-editor');
             const bulkToolbars = [bulkToolbar, editorBulkToolbar].filter(Boolean);
             const bulkDeleteButton = document.getElementById('bulk-selection-delete');
+            const bulkRoomEditButton = document.getElementById('bulk-selection-edit-rooms');
+            const bulkRoomEditor = document.getElementById('bulk-room-metadata-editor');
+            const bulkRoomRows = document.getElementById('bulk-room-metadata-rows');
+            const bulkRoomCount = document.getElementById('bulk-room-metadata-count');
+            const bulkRoomStatus = document.getElementById('bulk-room-metadata-status');
+            const bulkRoomSave = document.getElementById('bulk-room-metadata-save');
+            const bulkRoomCancel = document.getElementById('bulk-room-metadata-cancel');
+            const bulkRoomUpdateUrl = @json(route('admin.maps.rooms.bulk-update', $map));
 
             function bulkKey(type, id) { return `${type}:${Number(id)}`; }
 
@@ -1610,6 +1624,13 @@
                     button.disabled = count === 0;
                 });
                 if (bulkDeleteButton) bulkDeleteButton.disabled = count === 0;
+                const selectedRooms = Array.from(bulkSelection.values()).filter(item => item.type === 'room');
+                if (bulkRoomEditButton) {
+                    bulkRoomEditButton.disabled = selectedRooms.length === 0;
+                    bulkRoomEditButton.title = selectedRooms.length
+                        ? `Edit seluruh data ${selectedRooms.length} Room terpilih`
+                        : 'Pilih minimal satu Room untuk mengedit datanya';
+                }
             }
 
             function setBulkSelection(type, id, additive = false, event = null, fallbackElement = null) {
@@ -1631,11 +1652,153 @@
             function clearBulkSelection() {
                 bulkSelection.clear();
                 updateBulkSelectionUI();
+                bulkRoomEditor?.classList.add('hidden');
             }
 
-            document.getElementById('bulk-selection-clear')?.addEventListener('click', clearBulkSelection);
+            document.getElementById('bulk-selection-clear')?.addEventListener('click', () => {
+                clearBulkSelection();
+                bulkRoomEditor?.classList.add('hidden');
+            });
+            function createBulkRoomField(field, value, type = 'text') {
+                let control;
+                if (field === 'floor') {
+                    control = document.createElement('select');
+                    control.className = 'w-28 rounded-md border border-gray-300 px-2 py-2 text-xs';
+                    ['Lantai 1', 'Lantai 2'].forEach(optionValue => {
+                        const option = document.createElement('option');
+                        option.value = optionValue;
+                        option.textContent = optionValue;
+                        control.appendChild(option);
+                    });
+                    control.value = value || 'Lantai 1';
+                } else if (field === 'facilities_text' || field === 'description') {
+                    control = document.createElement('textarea');
+                    control.rows = 2;
+                    control.className = 'min-w-44 w-full rounded-md border border-gray-300 px-2 py-1.5 text-xs';
+                    control.value = value || '';
+                } else if (field === 'requires_door') {
+                    control = document.createElement('input');
+                    control.type = 'checkbox';
+                    control.checked = Boolean(value);
+                    control.className = 'rounded border-gray-300 text-blue-600';
+                } else {
+                    control = document.createElement('input');
+                    control.type = type;
+                    control.className = 'w-full min-w-24 rounded-md border border-gray-300 px-2 py-2 text-xs';
+                    control.value = value ?? '';
+                    if (field === 'capacity') { control.min = '0'; control.max = '5000'; }
+                    if (field === 'name') control.required = true;
+                }
+                control.dataset.bulkRoomField = field;
+                return control;
+            }
+
+            function openBulkRoomMetadataEditor() {
+                const roomIds = Array.from(bulkSelection.values())
+                    .filter(item => item.type === 'room')
+                    .map(item => Number(item.id));
+                if (!roomIds.length || !bulkRoomEditor || !bulkRoomRows) return;
+                bulkRoomRows.replaceChildren();
+
+                roomIds.forEach(id => {
+                    const card = document.querySelector(`.room-list-item [data-room-id="${id}"]`)?.closest('.room-list-item')
+                        || Array.from(document.querySelectorAll('.room-list-item')).find(item => item.querySelector(`.bulk-room-checkbox[data-room-id="${id}"]`));
+                    const form = card?.querySelector(`form[data-room-id="${id}"]`) || card?.querySelector('form');
+                    if (!card || !form) return;
+                    const getValue = name => form.querySelector(`[name="${name}"]`)?.value ?? '';
+                    const row = document.createElement('tr');
+                    row.dataset.roomId = String(id);
+                    const addCell = control => {
+                        const cell = document.createElement('td');
+                        cell.className = 'px-3 py-2 align-top';
+                        cell.appendChild(control);
+                        row.appendChild(cell);
+                    };
+                    const roomLabel = document.createElement('div');
+                    roomLabel.className = 'min-w-40';
+                    const roomName = document.createElement('strong');
+                    roomName.className = 'block text-xs text-gray-800';
+                    roomName.textContent = getValue('name') || `Room #${id}`;
+                    const roomIdLabel = document.createElement('small');
+                    roomIdLabel.className = 'text-[10px] text-gray-400';
+                    roomIdLabel.textContent = `ID #${id}`;
+                    roomLabel.append(roomName, roomIdLabel);
+                    addCell(roomLabel);
+                    addCell(createBulkRoomField('name', getValue('name')));
+                    addCell(createBulkRoomField('code', getValue('code')));
+                    addCell(createBulkRoomField('floor', getValue('floor')));
+                    addCell(createBulkRoomField('function', getValue('function')));
+                    addCell(createBulkRoomField('capacity', getValue('capacity'), 'number'));
+                    addCell(createBulkRoomField('facilities_text', getValue('facilities_text')));
+                    addCell(createBulkRoomField('description', getValue('description')));
+                    addCell(createBulkRoomField('requires_door', card.dataset.roomRequiresDoor !== '0'));
+                    bulkRoomRows.appendChild(row);
+                });
+
+                if (!bulkRoomRows.children.length) {
+                    if (bulkRoomStatus) bulkRoomStatus.textContent = 'Data Room yang dipilih tidak ditemukan.';
+                    return;
+                }
+                if (bulkRoomCount) bulkRoomCount.textContent = `${bulkRoomRows.children.length} Room dipilih.`;
+                if (bulkRoomStatus) bulkRoomStatus.textContent = 'Setiap baris mengedit data Room masing-masing. Posisi dan ukuran denah tidak diubah.';
+                bulkRoomEditor.classList.remove('hidden');
+                requestAnimationFrame(() => bulkRoomEditor.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+            }
+
+            bulkRoomEditButton?.addEventListener('click', openBulkRoomMetadataEditor);
+            bulkRoomCancel?.addEventListener('click', () => bulkRoomEditor?.classList.add('hidden'));
+            bulkRoomSave?.addEventListener('click', async () => {
+                const rows = Array.from(bulkRoomRows?.querySelectorAll('tr[data-room-id]') || []);
+                if (!rows.length) return;
+                const rooms = rows.map(row => {
+                    const value = field => row.querySelector(`[data-bulk-room-field="${field}"]`);
+                    return {
+                        id: Number(row.dataset.roomId),
+                        name: String(value('name')?.value || '').trim(),
+                        code: value('code')?.value || null,
+                        floor: value('floor')?.value || 'Lantai 1',
+                        function: value('function')?.value || null,
+                        capacity: value('capacity')?.value === '' ? null : Number(value('capacity')?.value),
+                        facilities_text: value('facilities_text')?.value || '',
+                        description: value('description')?.value || null,
+                        requires_door: Boolean(value('requires_door')?.checked),
+                    };
+                });
+                const invalid = rooms.find(room => !room.name);
+                if (invalid) {
+                    if (bulkRoomStatus) bulkRoomStatus.textContent = `Nama Room #${invalid.id} wajib diisi.`;
+                    bulkRoomRows.querySelector(`tr[data-room-id="${invalid.id}"] [data-bulk-room-field="name"]`)?.focus();
+                    return;
+                }
+
+                bulkRoomSave.disabled = true;
+                bulkRoomSave.textContent = 'Menyimpan...';
+                if (bulkRoomStatus) bulkRoomStatus.textContent = 'Menyimpan seluruh data Room...';
+                try {
+                    const response = await fetch(bulkRoomUpdateUrl, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                        },
+                        body: JSON.stringify({ rooms }),
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    if (!response.ok || !result.success) throw new Error(result.message || `HTTP ${response.status}`);
+                    if (bulkRoomStatus) bulkRoomStatus.textContent = result.message || 'Data Room berhasil diperbarui.';
+                    window.location.reload();
+                } catch (error) {
+                    if (bulkRoomStatus) bulkRoomStatus.textContent = error.message || 'Gagal menyimpan data Room.';
+                    bulkRoomSave.disabled = false;
+                    bulkRoomSave.textContent = '💾 Simpan semua perubahan';
+                }
+            });
             document.getElementById('bulk-selection-delete-editor')?.addEventListener('click', () => bulkDeleteButton?.click());
-            document.getElementById('bulk-selection-clear-editor')?.addEventListener('click', clearBulkSelection);
+            document.getElementById('bulk-selection-clear-editor')?.addEventListener('click', () => {
+                clearBulkSelection();
+                bulkRoomEditor?.classList.add('hidden');
+            });
 
             window.setBulkRoomSelection = function(id, checked) {
                 const key = bulkKey('room', id);
@@ -5667,6 +5830,9 @@
                         Pilih semua ruangan di daftar ini
                     </label>
                     <div id="bulk-selection-toolbar" class="hidden" role="toolbar" aria-label="Aksi pilihan">
+                        <button type="button" id="bulk-selection-edit-rooms" data-bulk-action="edit-rooms" aria-label="Edit data Room terpilih" title="Edit data Room terpilih" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/><path d="M4 7h6"/><path d="M4 11h4"/></svg>
+                        </button>
                         <button type="button" id="bulk-selection-delete" data-bulk-action="delete" aria-label="Hapus item terpilih" title="Hapus pilihan">
                             <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
                         </button>
@@ -5682,6 +5848,29 @@
             </div>
         </div>
 
+        <section id="bulk-room-metadata-editor" class="hidden mt-5 rounded-xl border border-blue-200 bg-white p-4 sm:p-5" aria-labelledby="bulk-room-metadata-title">
+            <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h3 id="bulk-room-metadata-title" class="text-base font-semibold text-gray-900">Edit Data Ruangan Terpilih</h3>
+                    <p id="bulk-room-metadata-count" class="mt-1 text-xs text-gray-600">0 Room dipilih.</p>
+                    <p class="mt-1 text-xs text-gray-500">Ubah data setiap Room pada barisnya masing-masing. Posisi dan ukuran denah tidak berubah.</p>
+                </div>
+                <button type="button" id="bulk-room-metadata-cancel" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-50">Tutup</button>
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                <table class="min-w-[1260px] w-full text-left text-xs">
+                    <thead class="bg-gray-50 text-gray-600"><tr>
+                        <th class="px-3 py-3">Room</th><th class="px-3 py-3">Nama</th><th class="px-3 py-3">Kode</th><th class="px-3 py-3">Lantai</th><th class="px-3 py-3">Fungsi</th><th class="px-3 py-3">Kapasitas</th><th class="px-3 py-3">Fasilitas</th><th class="px-3 py-3">Deskripsi</th><th class="px-3 py-3">Pintu</th>
+                    </tr></thead>
+                    <tbody id="bulk-room-metadata-rows" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p id="bulk-room-metadata-status" class="text-xs text-gray-500" role="status" aria-live="polite">Perubahan belum disimpan.</p>
+                <button type="button" id="bulk-room-metadata-save" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">💾 Simpan semua perubahan</button>
+            </div>
+        </section>
+
 
         @if($rooms->count() > 0)
 
@@ -5690,7 +5879,8 @@
                 @foreach($rooms as $room)
 
                         <div
-                            class="room-list-item border border-gray-200 rounded-xl overflow-hidden"
+                            class="room-list-item overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md"
+                            data-room-requires-door="{{ ($room->requires_door ?? true) ? '1' : '0' }}"
                             data-search="{{ strtolower(
                                 $room->id . ' ' .
                                 $room->name . ' ' .
@@ -5714,6 +5904,13 @@
                                 <div class="min-w-0">
 
                                     <div class="flex items-center gap-2">
+
+                                        <input
+                                            type="checkbox"
+                                            class="bulk-room-checkbox mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 focus:ring-2 focus:ring-blue-200"
+                                            data-room-id="{{ $room->id }}"
+                                            aria-label="Pilih Room {{ $room->name }} untuk tindakan massal"
+                                        >
 
                                         @if ($room->photo_path)
                                             <img src="{{ asset('storage/' . $room->photo_path) }}" alt="" class="h-10 w-10 flex-none rounded-lg border border-gray-200 object-cover">
@@ -5816,15 +6013,6 @@
                                         ✏️ Edit
                                     </button>
                                     {{-- PILIH UNTUK HAPUS MASSAL --}}
-                                    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            class="bulk-room-checkbox"
-                                            data-room-id="{{ $room->id }}"
-                                            aria-label="Pilih {{ $room->name }} untuk dihapus"
-                                        >
-                                        Pilih Hapus
-                                    </label>
 
                                 </div>
 

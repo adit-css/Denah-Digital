@@ -43,7 +43,7 @@ class DigitalMapBackgroundController extends Controller
         ]);
     }
 
-    public function update(Request $request, Map $map): RedirectResponse
+    public function update(Request $request, Map $map): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'digital_background_style' => ['required', 'in:soft-grid,plain,blueprint,paper,image'],
@@ -65,6 +65,14 @@ class DigitalMapBackgroundController extends Controller
         $style = $validated['digital_background_style'];
         if ($style === 'image' && !$newImage) {
             if ($uploadedPath) Storage::disk('public')->delete($uploadedPath);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unggah gambar latar terlebih dahulu atau pilih gaya latar lain.',
+                    'errors' => ['background_image' => ['Unggah gambar latar terlebih dahulu atau pilih gaya latar lain.']],
+                ], 422);
+            }
+
             return back()->withErrors([
                 'background_image' => 'Unggah gambar latar terlebih dahulu atau pilih gaya latar lain.',
             ])->withInput();
@@ -76,6 +84,17 @@ class DigitalMapBackgroundController extends Controller
 
         if ($oldImage && $oldImage !== $newImage) {
             Storage::disk('public')->delete($oldImage);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Tampilan latar denah berhasil diperbarui.',
+                'background' => [
+                    'style' => $style,
+                    'image_url' => $newImage ? Storage::disk('public')->url($newImage) : null,
+                ],
+            ]);
         }
 
         return back()->with('success', 'Tampilan latar denah berhasil diperbarui.');

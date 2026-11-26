@@ -9,12 +9,14 @@ use App\Models\MapElement;
 use App\Models\Opening;
 use App\Models\Room;
 use App\Models\Wall;
+use App\Support\DigitalMapEditorHistoryStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class BulkMapDeletionController extends Controller
 {
@@ -31,6 +33,19 @@ class BulkMapDeletionController extends Controller
             'items.*.type' => ['required', 'string', 'in:room,wall,opening,door,map_element'],
             'items.*.id' => ['required', 'integer', 'min:1'],
         ]);
+        $editorHistory = app(DigitalMapEditorHistoryStore::class)->validateOptional($request);
+        $undoToken = Str::random(48);
+        if ($editorHistory !== null) {
+            $historyIndex = (int) $editorHistory['index'];
+            if ($historyIndex < 0 || !isset($editorHistory['entries'][$historyIndex])
+                || ($editorHistory['entries'][$historyIndex]['kind'] ?? null) !== 'bulk-delete') {
+                throw ValidationException::withMessages([
+                    'editor_history' => ['Entri riwayat penghapusan tidak cocok dengan operasi ini.'],
+                ]);
+            }
+            $editorHistory['entries'][$historyIndex]['undoToken'] = $undoToken;
+            $editorHistory['entries'][$historyIndex]['undone'] = false;
+        }
 
         $items = collect($validated['items'])
             ->unique(fn (array $item) => $item['type'] . ':' . $item['id'])
@@ -47,7 +62,7 @@ class BulkMapDeletionController extends Controller
         $deleted = array_fill_keys(array_keys($modelByType), 0);
         $snapshot = [];
 
-        DB::transaction(function () use ($map, $items, $modelByType, &$deleted, &$snapshot): void {
+        DB::transaction(function () use ($map, $items, $modelByType, &$deleted, &$snapshot, $editorHistory, $request): void {
             // Ambil SEMUA snapshot sebelum menghapus satu record pun. Ini penting
             // karena FK nullOnDelete dapat mengubah foreign key pada record lain.
             foreach ($items->groupBy('type') as $type => $group) {
@@ -169,9 +184,21 @@ class BulkMapDeletionController extends Controller
                         ->delete();
                 }
             }
+
+            // Persist deletion + Undo history atomically; one browser request and
+            // one database transaction keep the index aligned with the snapshot.
+            if ($editorHistory !== null) {
+                $saved = app(DigitalMapEditorHistoryStore::class)->persist(
+                    $map,
+                    (int) $request->user()->id,
+                    $editorHistory,
+                );
+                if (!$saved) {
+                    throw new RuntimeException('Penyimpanan riwayat Undo/Redo tidak tersedia. Penghapusan dibatalkan.');
+                }
+            }
         }, 3);
 
-        $undoToken = Str::random(48);
         Cache::put($this->undoCacheKey($map, $request, $undoToken), [
             'map_id' => (int) $map->id,
             'user_id' => (int) $request->user()->id,
@@ -187,6 +214,8 @@ class BulkMapDeletionController extends Controller
             'total' => $total,
             'undo_token' => $undoToken,
             'undo_expires_in' => self::UNDO_TTL_MINUTES * 60,
+            'editor_history_saved' => $editorHistory !== null,
+            'editor_history' => $editorHistory,
         ]);
     }
 
@@ -197,6 +226,7 @@ class BulkMapDeletionController extends Controller
             'undo_token' => ['required', 'string', 'min:40', 'max:100'],
         ]);
 
+        $editorHistory = app(DigitalMapEditorHistoryStore::class)->validateOptional($request);
         $cacheKey = $this->undoCacheKey($map, $request, $validated['undo_token']);
         $snapshot = Cache::get($cacheKey);
 
@@ -217,7 +247,7 @@ class BulkMapDeletionController extends Controller
             'opening' => (new Opening())->getTable(),
         ];
 
-        DB::transaction(function () use ($snapshot, $tableByType): void {
+        DB::transaction(function () use ($snapshot, $tableByType, $editorHistory, $map, $request): void {
             // Pulihkan induk lebih dahulu agar foreign key pada elemen turunannya valid.
             foreach (array_keys($tableByType) as $type) {
                 foreach (($snapshot['records'][$type] ?? []) as $attributes) {
@@ -259,6 +289,17 @@ class BulkMapDeletionController extends Controller
                     DB::table('openings')->where('id', $openingId)->update(['wall_id' => $wallId]);
                 }
             }
+
+            if ($editorHistory !== null) {
+                $saved = app(DigitalMapEditorHistoryStore::class)->persist(
+                    $map,
+                    (int) $request->user()->id,
+                    $editorHistory,
+                );
+                if (!$saved) {
+                    throw new RuntimeException('Riwayat Undo/Redo gagal disimpan. Pemulihan dibatalkan.');
+                }
+            }
         }, 3);
 
         Cache::forget($cacheKey);
@@ -266,6 +307,8 @@ class BulkMapDeletionController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Objek berhasil dipulihkan.',
+            'editor_history_saved' => $editorHistory !== null,
+            'editor_history' => $editorHistory,
         ]);
     }
 

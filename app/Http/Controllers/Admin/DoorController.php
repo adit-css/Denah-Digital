@@ -169,6 +169,7 @@ class DoorController extends Controller
                 'string',
             ],
         ]);
+        $editorHistory = app(\App\Support\DigitalMapEditorHistoryStore::class)->validateOptional($request);
 
         if (
             isset($validated['room_id']) &&
@@ -186,25 +187,30 @@ class DoorController extends Controller
             }
         }
 
-        $door->update([
-            'room_id' => array_key_exists('room_id', $validated) ? $validated['room_id'] : $door->room_id,
+        $editorHistorySaved = DB::transaction(function () use ($door, $validated, $map, $editorHistory): ?bool {
+            $door->update([
+                'room_id' => array_key_exists('room_id', $validated) ? $validated['room_id'] : $door->room_id,
+                'x1' => $validated['x1'],
+                'y1' => $validated['y1'],
+                'x2' => $validated['x2'],
+                'y2' => $validated['y2'],
+                'type' => $validated['type'] ?? $door->type,
+                'side' => $validated['side'] ?? $door->side,
+                'width' => $validated['width'] ?? $door->width,
+                'reason' => $validated['reason'] ?? $door->reason,
+            ]);
 
-            'x1' => $validated['x1'],
-            'y1' => $validated['y1'],
-            'x2' => $validated['x2'],
-            'y2' => $validated['y2'],
-
-            'type' => $validated['type'] ?? $door->type,
-            'side' => $validated['side'] ?? $door->side,
-            'width' => $validated['width'] ?? $door->width,
-
-            'reason' => $validated['reason'] ?? $door->reason,
-        ]);
+            if ($editorHistory === null) return null;
+            $saved = app(\App\Support\DigitalMapEditorHistoryStore::class)->persist($map, (int) auth()->id(), $editorHistory);
+            if (!$saved) throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perubahan Door dibatalkan.');
+            return true;
+        }, 3);
 
         return response()->json([
             'success' => true,
             'message' => 'Door berhasil diperbarui.',
             'door' => $door->fresh(),
+            'editor_history_saved' => $editorHistorySaved,
         ]);
     }
 

@@ -188,6 +188,7 @@ class OpeningController extends Controller
             'design' => ['sometimes', 'string', 'in:standard,sliding,double,folding,gate,glass,shutter'],
             'design_asset_id' => ['sometimes', 'nullable', 'integer'],
         ]);
+        $editorHistory = app(\App\Support\DigitalMapEditorHistoryStore::class)->validateOptional($request);
 
         if (array_key_exists('room_id', $validated) && $validated['room_id'] !== null
             && !$map->rooms()->whereKey($validated['room_id'])->exists()) {
@@ -240,12 +241,19 @@ class OpeningController extends Controller
             $values['height'] = round(max(0.25, abs($y2 - $y1)), 4);
         }
 
-        if ($values) $opening->forceFill($values)->save();
+        $editorHistorySaved = DB::transaction(function () use ($opening, $values, $map, $editorHistory): ?bool {
+            if ($values) $opening->forceFill($values)->save();
+            if ($editorHistory === null) return null;
+            $saved = app(\App\Support\DigitalMapEditorHistoryStore::class)->persist($map, (int) auth()->id(), $editorHistory);
+            if (!$saved) throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perubahan Opening dibatalkan.');
+            return true;
+        }, 3);
 
         return response()->json([
             'success' => true,
             'message' => 'Pintu/bukaan berhasil diperbarui.',
             'opening' => $opening->fresh(),
+            'editor_history_saved' => $editorHistorySaved,
         ]);
     }
 

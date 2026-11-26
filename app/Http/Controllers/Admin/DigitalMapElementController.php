@@ -8,6 +8,7 @@ use App\Models\MapElement;
 use App\Models\Room;
 use App\Models\Wall;
 use App\Support\AiWallMapElementSynchronizer;
+use App\Support\DigitalMapEditorHistoryStore;
 use App\Support\RoomGeometrySynchronizer;
 use App\Support\DigitalMapCanvasSettings;
 use Illuminate\Http\Request;
@@ -252,6 +253,16 @@ class DigitalMapElementController extends Controller
             return response()->json(['message' => 'Desain unggahan tidak termasuk dalam denah ini.'], 422);
         }
 
+        // Riwayat opsional ikut disimpan oleh endpoint yang sama dengan geometri.
+        // Ini menghindari request kedua setelah Undo/Redo untuk Wall, Area, dan elemen lain.
+        $editorHistory = app(DigitalMapEditorHistoryStore::class)->validateOptional($request);
+
+        // Drag/Undo/Redo satu Room menggunakan jalur cepat yang memang disediakan
+        // RoomGeometrySynchronizer. Jalur ini melewati resolver seluruh denah dan
+        // pemuatan ulang semua mirror; hanya relasi milik Room yang digeser yang
+        // ditransformasikan. Jalur cepat tidak dipakai bila payload membawa riwayat DB.
+        $fastRoomEdit = $request->boolean('editor_fast_save') && $editorHistory === null;
+
         // Pastikan Room yang dipilih milik map ini
         $room = null;
 
@@ -303,9 +314,9 @@ class DigitalMapElementController extends Controller
             }
 
             // Digital Map memakai canvas yang dapat diperluas, sedangkan Room dan tabel
-            // walls memakai koordinat 0-100. Resize dari Digital Map harus
-            // memperbarui sumber data yang sama dengan halaman /rooms.
-            $syncResult = DB::transaction(function () use ($map, $element, $room, $validated): array {
+            // walls memakai koordinat normalized. Resize harus memperbarui sumber data
+            // yang sama dengan halaman /rooms.
+            $syncResult = DB::transaction(function () use ($map, $element, $room, $validated, $editorHistory, $fastRoomEdit): array {
                 $lockedRoom = Room::query()
                     ->where('map_id', $map->id)
                     ->whereKey($room->id)
@@ -327,7 +338,7 @@ class DigitalMapElementController extends Controller
                     'y' => (float) $validated['y'] / 7.0,
                     'width' => (float) $validated['width'] / 12.0,
                     'height' => (float) $validated['height'] / 7.0,
-                ], $lockedRoom->floor);
+                ], $lockedRoom->floor, $fastRoomEdit);
 
                 // Pertahankan metadata desain/rotasi Room yang mungkin ikut
                 // dikirim oleh toolbar desain Digital Map.
@@ -343,6 +354,10 @@ class DigitalMapElementController extends Controller
                     ->firstOrFail()
                     ->load('room');
 
+                // Kembalikan mirror yang terikat pada Room ini agar tab pengunjung
+                // yang terbuka dapat memperbarui badge/objek tanpa reload. Query ini
+                // dibatasi pada satu Room; jalur fastRoomEdit tetap melewati resolver
+                // dan sinkronisasi mirror seluruh denah.
                 $syncedElements = $map->mapElements()
                     ->where('room_id', $lockedRoom->id)
                     ->where('type', '!=', 'room')
@@ -382,12 +397,24 @@ class DigitalMapElementController extends Controller
                     ])
                     ->values()
                     ->all();
+                $editorHistorySaved = null;
+                if ($editorHistory !== null) {
+                    $editorHistorySaved = app(DigitalMapEditorHistoryStore::class)->persist(
+                        $map,
+                        (int) auth()->id(),
+                        $editorHistory
+                    );
+                    if (!$editorHistorySaved) {
+                        throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perubahan geometri dibatalkan.');
+                    }
+                }
 
                 return [
                     'element' => $freshElement,
                     'room_sync' => $roomSync,
                     'synced_elements' => $syncedElements,
                     'synced_ai_walls' => $syncedAiWalls,
+                    'editor_history_saved' => $editorHistorySaved,
                 ];
             }, 3);
 
@@ -397,6 +424,7 @@ class DigitalMapElementController extends Controller
                 'room_sync' => $syncResult['room_sync'],
                 'synced_elements' => $syncResult['synced_elements'],
                 'synced_ai_walls' => $syncResult['synced_ai_walls'],
+                'editor_history_saved' => $syncResult['editor_history_saved'],
             ]);
         }
 
@@ -428,7 +456,7 @@ class DigitalMapElementController extends Controller
                 }
             }
 
-            DB::transaction(function () use ($element, $validated, $managedWall, $map, $points): void {
+            DB::transaction(function () use ($element, $validated, $managedWall, $map, $points, $editorHistory): void {
                 $element->update($validated);
                 $wallChanges = [];
                 if ($points !== null) {
@@ -446,14 +474,25 @@ class DigitalMapElementController extends Controller
                     $managedWall->forceFill($wallChanges)->save();
                 }
                 app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
+                if ($editorHistory !== null) {
+                    $saved = app(DigitalMapEditorHistoryStore::class)->persist($map, (int) auth()->id(), $editorHistory);
+                    if (!$saved) throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perubahan elemen dibatalkan.');
+                }
             }, 3);
         } else {
-            $element->update($validated);
+            DB::transaction(function () use ($element, $validated, $map, $editorHistory): void {
+                $element->update($validated);
+                if ($editorHistory !== null) {
+                    $saved = app(DigitalMapEditorHistoryStore::class)->persist($map, (int) auth()->id(), $editorHistory);
+                    if (!$saved) throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perubahan elemen dibatalkan.');
+                }
+            }, 3);
         }
 
         return response()->json([
             'message' => 'Elemen digital berhasil diperbarui.',
             'element' => $element->fresh()->load('room'),
+            'editor_history_saved' => $editorHistory !== null,
         ]);
     }
 

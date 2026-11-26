@@ -79,7 +79,7 @@
 
     {{-- Shared design system loads last so it overrides legacy page-specific styling. --}}
     <link rel="stylesheet" href="{{ asset('css/site-refresh.css') }}?v=20261126-03">
-    <link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261126-06-tools-scroll">
+    <link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261126-v19-blueprint-multiselect-home-polish">
 
     {{-- =========================
          FOOTER

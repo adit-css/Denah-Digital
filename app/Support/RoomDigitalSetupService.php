@@ -17,8 +17,15 @@ class RoomDigitalSetupService
 {
     public function ensure(Room $room): array
     {
+        $map = $room->map()->firstOrFail();
+        $canvasBounds = DigitalMapCanvasSettings::normalizedBounds($map);
         $createdWalls = [];
-        $definitions = app(RoomPerimeterWallBuilder::class)->build(collect([$room]));
+        $definitions = app(RoomPerimeterWallBuilder::class)->build(
+            collect([$room]),
+            [],
+            $canvasBounds['max_x'],
+            $canvasBounds['max_y']
+        );
 
         foreach ($definitions as $definition) {
             $exists = Wall::query()
@@ -108,8 +115,6 @@ class RoomDigitalSetupService
             }
         }
 
-        /** @var Map $map */
-        $map = $room->map()->firstOrFail();
         $mirrorResult = app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
 
         return [

@@ -9,6 +9,7 @@ use App\Models\MapElement;
 use App\Models\Wall;
 use App\Support\RoomGeometrySynchronizer;
 use App\Support\DigitalMapCanvasSettings;
+use App\Support\DigitalMapEditorHistoryStore;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -143,6 +144,11 @@ class RoomController extends Controller
             ]);
         }
 
+        $editorHistory = app(DigitalMapEditorHistoryStore::class)->validateOptional($request);
+        // Drag/Undo/Redo satu Room dari Digital Map mengirim satu geometri final
+        // setelah pointer dilepas. Gunakan jalur RoomGeometrySynchronizer yang
+        // hanya memproses relasi Room tersebut, bukan resolver seluruh denah.
+        $fastRoomEdit = $request->boolean('editor_fast_save') && $editorHistory === null;
         $oldPhotoPath = $room->photo_path;
 
         if ($request->has('facilities_text') || $request->has('facility_options')) {
@@ -164,7 +170,7 @@ class RoomController extends Controller
         // Posisi Room pada halaman Rooms menjadi sumber perubahan utama.
         // Transformasi Wall/area/fasilitas dilakukan SEBELUM nilai Room ditimpa,
         // agar koordinat lama masih tersedia sebagai dasar perhitungan.
-        $syncResult = DB::transaction(function () use ($map, $room, &$validated): array {
+        $syncResult = DB::transaction(function () use ($map, $room, &$validated, $editorHistory, $fastRoomEdit): array {
             $lockedRoom = Room::query()
                 ->where('map_id', $map->id)
                 ->whereKey($room->id)
@@ -185,7 +191,8 @@ class RoomController extends Controller
             $roomSync = app(RoomGeometrySynchronizer::class)->transform(
                 $lockedRoom,
                 $geometry,
-                $validated['floor']
+                $validated['floor'],
+                $fastRoomEdit
             );
 
             // Synchronizer sudah mengubah geometri/floor. Simpan juga informasi
@@ -198,9 +205,10 @@ class RoomController extends Controller
                 ->where('room_id', $freshRoom->id)
                 ->first();
 
+            // Read back only this Room's attachments for the open visitor tab.
+            // The fast synchronizer already skips whole-map resolver work.
             // AI Wall disimpan di tabel walls, terpisah dari map_elements.
-            // Kirim kembali titik final agar preview pada halaman Rooms dapat
-            // mengoreksi koordinat lokal tanpa memuat ulang halaman.
+            // Kirim kembali titik final agar preview dapat mengoreksi koordinat lokal.
             $syncedAiWalls = Wall::query()
                 ->where('map_id', $map->id)
                 ->where('room_id', $freshRoom->id)
@@ -241,12 +249,25 @@ class RoomController extends Controller
                 ->values()
                 ->all();
 
+            $editorHistorySaved = null;
+            if ($editorHistory !== null) {
+                $editorHistorySaved = app(DigitalMapEditorHistoryStore::class)->persist(
+                    $map,
+                    (int) auth()->id(),
+                    $editorHistory
+                );
+                if (!$editorHistorySaved) {
+                    throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perubahan geometri dibatalkan.');
+                }
+            }
+
             return [
                 'room' => $freshRoom,
                 'room_sync' => $roomSync,
                 'room_element' => $roomElement,
                 'synced_elements' => $syncedElements,
                 'synced_ai_walls' => $syncedAiWalls,
+                'editor_history_saved' => $editorHistorySaved,
             ];
         }, 3);
 
@@ -297,6 +318,7 @@ class RoomController extends Controller
                 'roomSync' => $syncResult['room_sync'],
                 'syncedElements' => $syncResult['synced_elements'],
                 'syncedAiWalls' => $syncResult['synced_ai_walls'],
+                'editor_history_saved' => $syncResult['editor_history_saved'],
             ]);
         }
 

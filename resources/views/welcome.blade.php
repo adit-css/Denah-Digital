@@ -5,16 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#123b8a">
     <title>{{ $map->name }} — Digital School Map</title>
-    @if (!($staticExport ?? false))
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @else
-        @foreach (($staticStyles ?? []) as $staticStyle)
-            <link rel="stylesheet" href="{{ asset('build/' . $staticStyle) }}">
-        @endforeach
-        @foreach (($staticScripts ?? []) as $staticScript)
-            <script type="module" src="{{ asset('build/' . $staticScript) }}"></script>
-        @endforeach
-    @endif
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         :root {
             color-scheme: light;
@@ -143,6 +134,8 @@
         #visitor-map.panning { cursor: grabbing; }
         .map-canvas-caption { position: absolute; top: 12px; left: 13px; display: inline-flex; align-items: center; gap: 7px; max-width: calc(100% - 26px); padding: 7px 10px; border: 1px solid rgba(220,230,243,.9); border-radius: 9px; color: #63758f; background: rgba(255,255,255,.88); box-shadow: 0 3px 10px rgba(20,40,75,.045); backdrop-filter: blur(8px); font-size: 9px; font-weight: 750; pointer-events: none; }
         .map-canvas-caption i { width: 6px; height: 6px; border-radius: 50%; background: #22a06b; }
+        .map-mobile-hint { display:none; color:#8292a9; font-weight:650; }
+        @media(max-width:820px) { .map-mobile-hint { display:inline; } }
         .visitor-zoom { position: absolute; right: 13px; bottom: 13px; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid #d8e2ef; border-radius: 13px; background: rgba(255,255,255,.96); box-shadow: 0 8px 24px rgba(24,45,78,.15); backdrop-filter: blur(10px); }
         .visitor-zoom button { width: 35px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; color: #3b4d66; background: transparent; font-size: 19px; font-weight: 700; cursor: pointer; }
         .visitor-zoom button:hover { color: #1d4ed8; background: #edf4ff; }
@@ -332,6 +325,9 @@
         .visitor-room-item.active { border-color:#b7cdf4;background:#edf4ff;box-shadow:0 5px 14px rgba(41,91,175,.08); }
         .visitor-map-card { padding:18px; }
         .map-card-top { margin-bottom:13px; }
+        .map-card-actions { align-items:center; gap:7px; }
+        .visitor-map-viewport { overflow:hidden; background:linear-gradient(145deg,#f5f8ff,#edf3fc); }
+        .visitor-map-utility-row { align-items:center; gap:10px; }
         .map-heading-mark { border-radius:13px;box-shadow:0 5px 13px rgba(37,99,235,.12); }
         .visitor-map-viewport { border:1px solid #dfe7f2;border-radius:17px;background:#f8fbff;box-shadow:inset 0 1px 3px rgba(21,43,76,.04); }
         .map-canvas-caption { border-radius:10px;box-shadow:0 5px 14px rgba(22,45,80,.08); }
@@ -342,6 +338,29 @@
         @media(max-width:1080px) { .visitor-main { grid-template-columns:300px minmax(0,1fr); } }
         @media(max-width:820px) { .visitor-main { grid-template-columns:1fr;padding:12px;gap:12px; } .visitor-panel { min-height:0;max-height:none; } .visitor-map-card { padding:14px; } }
         @media(max-width:540px) { .visitor-header { gap:10px;padding:11px 12px; } .visitor-brand-mark { width:39px;height:39px;border-radius:12px;font-size:20px; } .visitor-header-actions { gap:5px; } .visitor-header-button { min-height:34px;padding:7px 9px;font-size:10px; } .visitor-main { padding:9px; } .visitor-panel,.visitor-map-card { border-radius:16px;padding:13px; } .visitor-map-viewport,#visitor-map { min-height:370px; } }
+        /* Mobile map: remove the tall letterbox and render a closer, pannable view. */
+        .visitor-map-utility-row { display:flex; justify-content:flex-end; margin-top:10px; }
+        .visitor-map-utility-row .visitor-zoom { position:static; width:max-content; min-width:190px; justify-content:space-between; }
+        @media(max-width:820px) {
+            .visitor-map-card { min-width:0; overflow:hidden; }
+            .visitor-map-viewport { flex:0 0 auto; width:100%; height:auto !important; min-height:0 !important; aspect-ratio:var(--visitor-map-aspect,7 / 4); overflow:hidden; }
+            #visitor-map { display:block; width:100% !important; height:100% !important; min-height:0 !important; max-height:none; touch-action:none; }
+            .map-canvas-caption { top:7px; left:8px; max-width:calc(100% - 16px); padding:6px 8px; font-size:8px; }
+            .visitor-map-utility-row { justify-content:stretch; margin-top:9px; }
+            .visitor-map-utility-row .visitor-zoom { width:100%; min-width:0; padding:4px 8px; }
+            .visitor-zoom button { width:42px; height:38px; font-size:22px; }
+            .visitor-zoom span { min-width:58px; font-size:11px; }
+            .visitor-legend { gap:8px 12px; padding-top:11px; font-size:10px; }
+        }
+        @media(max-width:540px) {
+            .visitor-map-card { padding:12px !important; }
+            .map-card-top { gap:8px; align-items:flex-start; }
+            .map-heading p { font-size:9px; line-height:1.35; }
+            .map-card-actions { flex:0 0 auto; }
+            .map-tool-button { min-width:34px; width:34px; height:34px; }
+            .visitor-map-viewport { border-radius:13px; }
+            .visitor-map-utility-row .visitor-zoom { border-radius:12px; }
+        }
     </style>
 </head>
 <body class="visitor-page-body">
@@ -392,7 +411,7 @@
 
             <div class="filter-heading"><label for="visitor-floor">Pilih lantai</label><span>FILTER</span></div>
             <select id="visitor-floor" class="visitor-select">
-                <option value="all">Semua lantai</option>
+                <option value="all" selected>Semua lantai</option>
                 @foreach ($floors as $floor)
                     <option value="{{ $floor }}">{{ $floor }}</option>
                 @endforeach
@@ -475,6 +494,13 @@
                         <p id="map-subtitle">Peta interaktif {{ $map->name }}</p>
                     </div>
                 </div>
+                <div class="visitor-floor-indicator" role="status" aria-live="polite" aria-atomic="true">
+                    <span class="visitor-floor-indicator-icon" aria-hidden="true">⌂</span>
+                    <span class="visitor-floor-indicator-copy">
+                        <small>DENAH YANG SEDANG DITAMPILKAN</small>
+                        <strong id="visitor-active-floor-label">Semua Lantai</strong>
+                    </span>
+                </div>
                 <div class="map-card-actions">
                     <button type="button" id="toggle-labels" class="map-tool-button" aria-pressed="true" title="Tampilkan/sembunyikan label">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg><span class="map-tool-label">Label</span>
@@ -482,10 +508,16 @@
                     <button type="button" id="toggle-contrast" class="map-tool-button" aria-pressed="false" title="Mode kontras tinggi">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/></svg><span class="map-tool-label">Kontras</span>
                     </button>
-                    <button type="button" id="map-fullscreen" class="map-tool-button" title="Layar penuh">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span class="map-tool-label">Layar penuh</span>
+                    <button type="button" id="map-fullscreen" class="map-tool-button map-landscape-button" title="Buka denah dalam tampilan landscape">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><span class="map-tool-label">Landscape</span>
                     </button>
+                    <button type="button" id="visitor-landscape-exit" class="visitor-landscape-exit" aria-label="Kembalikan tampilan denah ke portrait" hidden>↩ Tampilan biasa</button>
                 </div>
+            </div>
+
+            <div class="visitor-floor-key" aria-label="Penanda ruangan lantai dua">
+                <span class="visitor-floor-key-item"><b>L2</b><span>Ruangan di lantai 2</span></span>
+                <small>Ruangan tanpa tanda berada di lantai 1.</small>
             </div>
 
             <section id="visitor-room-detail" class="visitor-detail visitor-detail-docked" hidden aria-live="polite">
@@ -500,7 +532,7 @@
                     <button id="detail-close" type="button" class="detail-close" aria-label="Tutup detail">×</button>
                 </div>
                 <div class="detail-grid">
-                    <div class="detail-cell"><small>Lantai</small><strong id="detail-floor">—</strong></div>
+                    <div class="detail-cell detail-floor-cell"><small>LANTAI LOKASI</small><strong id="detail-floor">—</strong><span class="detail-floor-context">Lantai ruangan yang dipilih</span></div>
                     <div class="detail-cell"><small>Fungsi</small><strong id="detail-function">—</strong></div>
                     <div class="detail-cell"><small>Kapasitas</small><strong id="detail-capacity">—</strong></div>
                 </div>
@@ -516,8 +548,8 @@
                 <p id="detail-copy-status" class="detail-copy-status" aria-live="polite"></p>
             </section>
 
-            <div class="visitor-map-viewport" id="visitor-map-viewport">
-                <div class="map-canvas-caption"><i></i><span id="canvas-caption-text">Pilih salah satu ruangan untuk melihat lokasinya</span></div>
+            <div class="visitor-map-viewport" id="visitor-map-viewport" style="--visitor-map-aspect: {{ max(1, (int) $canvasWidth) }} / {{ max(1, (int) $canvasHeight) }}; --visitor-map-ratio: {{ number_format(max(1, (int) $canvasWidth) / max(1, (int) $canvasHeight), 6, '.', '') }};">
+                <div class="map-canvas-caption" hidden aria-hidden="true"><i></i><span id="canvas-caption-text">Pilih ruangan untuk melihat lokasinya</span><small class="map-mobile-hint">· Cubit untuk zoom</small></div>
                 <svg id="visitor-map" viewBox="0 0 {{ $canvasWidth }} {{ $canvasHeight }}" role="img" aria-label="Denah digital sekolah">
                     @php
                         $visitorBackgroundStyle = in_array($map->digital_background_style ?? 'plain', ['soft-grid', 'plain', 'blueprint', 'paper', 'image'], true)
@@ -883,8 +915,6 @@
                         </g>
                     @endforeach
                 </svg>
-
-
             </div>
             <div class="visitor-map-utility-row">
                 <div class="visitor-zoom" role="group" aria-label="Kontrol zoom denah">
@@ -949,27 +979,144 @@
     const roomItems = [...document.querySelectorAll('[data-room-item]')];
     const roomShapes = [...document.querySelectorAll('[data-room-shape]')];
     const detailPanel = document.getElementById('visitor-room-detail');
+
+    // Rotate only the map viewport on a portrait phone. The page header,
+    // room list, footer and normal page scrolling remain in portrait layout.
+    const visitorPortraitMobile = window.matchMedia('(max-width: 820px) and (orientation: portrait)');
+    const visitorMapViewport = document.getElementById('visitor-map-viewport');
+    const visitorLandscapeExit = document.getElementById('visitor-landscape-exit');
+    let visitorLandscapeDismissed = false;
+    function updateVisitorMapLandscapeSize() {
+        if (!visitorMapViewport) return;
+        const width = Math.max(1, visitorMapViewport.clientWidth);
+        visitorMapViewport.style.setProperty('--visitor-map-inner-width', `${width}px`);
+    }
+    function syncVisitorAutoLandscape() {
+        const active = visitorPortraitMobile.matches && !visitorLandscapeDismissed;
+        visitorMapViewport?.classList.toggle('visitor-map-auto-landscape', active);
+        if (visitorLandscapeExit) visitorLandscapeExit.hidden = !active;
+        if (active) requestAnimationFrame(updateVisitorMapLandscapeSize);
+        const landscapeButton = document.getElementById('map-fullscreen');
+        landscapeButton?.classList.toggle('active', active);
+        landscapeButton?.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (visitorMapViewport && typeof ResizeObserver !== 'undefined') {
+        const visitorMapLandscapeObserver = new ResizeObserver(updateVisitorMapLandscapeSize);
+        visitorMapLandscapeObserver.observe(visitorMapViewport);
+    } else {
+        window.addEventListener('resize', updateVisitorMapLandscapeSize, { passive: true });
+    }
+    visitorLandscapeExit?.addEventListener('click', () => {
+        visitorLandscapeDismissed = true;
+        syncVisitorAutoLandscape();
+    });
+    visitorPortraitMobile.addEventListener?.('change', () => {
+        visitorLandscapeDismissed = false;
+        syncVisitorAutoLandscape();
+    });
+    syncVisitorAutoLandscape();
+
+    // L2 markers use the real Room floor from the side list as a fallback.
+    // In Map 3 the legacy Room list is the source of truth (19 Lantai 2 Rooms).
+    const visitorRoomFloorById = new Map(
+        roomItems.map(item => [String(item.dataset.roomId), String(item.dataset.roomFloor || '').trim()])
+    );
+    const visitorSvgNamespace = 'http://www.w3.org/2000/svg';
+
+    function isVisitorSecondFloor(value) {
+        const floor = String(value || '').toLocaleLowerCase('id').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const compact = floor.replace(/[^a-z0-9]/g, '');
+        return compact === 'lantai2' || compact === 'lantai02' || compact === 'lt2' || compact === 'lt02' || compact === '2';
+    }
+
+    function refreshVisitorRoomFloorBadge(roomShape) {
+        if (!roomShape?.isConnected) return;
+        roomShape.querySelector(':scope > .visitor-floor-badge')?.remove();
+
+        const roomId = String(roomShape.dataset.roomId || '');
+        const floorName = visitorRoomFloorById.get(roomId) || String(roomShape.dataset.floor || '').trim();
+        if (!isVisitorSecondFloor(floorName)) return; // Lantai 1 stays unmarked.
+
+        // Use only the Room's own base rectangle. getBBox() on the whole group
+        // can include a long label/artwork and place the marker outside the Room.
+        const baseRect = roomShape.querySelector(':scope > .digital-room-base-rect')
+            || roomShape.querySelector(':scope > rect:not(.design-outline)')
+            || roomShape.querySelector(':scope > rect');
+        if (!baseRect) return;
+
+        let bounds;
+        try {
+            const box = baseRect.getBBox();
+            bounds = { x: box.x, y: box.y, width: box.width, height: box.height };
+        } catch (_) {
+            const x = Number(baseRect.getAttribute('x'));
+            const y = Number(baseRect.getAttribute('y'));
+            const width = Number(baseRect.getAttribute('width'));
+            const height = Number(baseRect.getAttribute('height'));
+            bounds = { x, y, width, height };
+        }
+        if (!bounds || !Number.isFinite(bounds.x) || !Number.isFinite(bounds.y) || bounds.width <= 0 || bounds.height <= 0) return;
+
+        // A compact corner marker identifies the floor without hiding the
+        // room label or artwork, including on the smallest rooms.
+        const width = Math.min(34, Math.max(25, bounds.width * 0.48));
+        const height = Math.min(18, Math.max(14, bounds.height * 0.31));
+        const x = bounds.x + bounds.width - width - 3;
+        const y = bounds.y + 3;
+
+        const badge = document.createElementNS(visitorSvgNamespace, 'g');
+        badge.classList.add('visitor-floor-badge');
+        badge.setAttribute('aria-hidden', 'true');
+        badge.setAttribute('pointer-events', 'none');
+        badge.dataset.floorCode = 'L2';
+
+        const rect = document.createElementNS(visitorSvgNamespace, 'rect');
+        rect.setAttribute('x', String(x));
+        rect.setAttribute('y', String(y));
+        rect.setAttribute('width', String(width));
+        rect.setAttribute('height', String(height));
+        rect.setAttribute('rx', '3');
+        rect.setAttribute('fill', '#087f72');
+        rect.setAttribute('stroke', '#ffffff');
+        rect.setAttribute('stroke-width', '1.25');
+        badge.appendChild(rect);
+
+        const text = document.createElementNS(visitorSvgNamespace, 'text');
+        text.setAttribute('x', String(x + width / 2));
+        text.setAttribute('y', String(y + height / 2));
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('dominant-baseline', 'central');
+        text.setAttribute('font-size', '13');
+        text.setAttribute('font-weight', '900');
+        text.textContent = 'L2';
+        badge.appendChild(text);
+
+        const title = document.createElementNS(visitorSvgNamespace, 'title');
+        title.textContent = `${floorName} · ${roomShape.getAttribute('aria-label') || roomShape.dataset.roomName || 'Ruangan'}`;
+        badge.appendChild(title);
+        roomShape.appendChild(badge);
+    }
+
+    roomShapes.forEach(refreshVisitorRoomFloorBadge);
     const canvasWidth = Number(@json($canvasWidth)) || 1400;
     const canvasHeight = Number(@json($canvasHeight)) || 800;
     const canvasAspect = canvasWidth / canvasHeight;
-    const viewBox = { x: 0, y: 0, width: canvasWidth, height: canvasHeight };
-    const initialViewBox = { ...viewBox };
+    const initialViewBox = { x: 0, y: 0, width: canvasWidth, height: canvasHeight };
+    const isCompactVisitorMap = window.matchMedia('(max-width: 820px)').matches;
+    const mobileOverviewZoom = 1.0;
+    const mobileViewWidth = Math.min(canvasWidth, canvasWidth / mobileOverviewZoom);
+    const mobileViewHeight = mobileViewWidth / canvasAspect;
+    const viewBox = isCompactVisitorMap
+        ? { x: (canvasWidth - mobileViewWidth) / 2, y: (canvasHeight - mobileViewHeight) / 2, width: mobileViewWidth, height: mobileViewHeight }
+        : { ...initialViewBox };
     const zoomLabel = document.getElementById('visitor-zoom-level');
     const captionText = document.getElementById('canvas-caption-text');
     const categoryButtons = [...document.querySelectorAll('[data-category-filter]')];
     const visitorMapId = Number(@json($map->id));
-    const visitorSyncStateKey = `dsm-visitor-state-${visitorMapId}`;
-    let restoredVisitorState = null;
-    try {
-        const savedState = sessionStorage.getItem(visitorSyncStateKey);
-        if (savedState) {
-            restoredVisitorState = JSON.parse(savedState);
-            sessionStorage.removeItem(visitorSyncStateKey);
-        }
-    } catch (_) {}
-
+    // A fresh homepage visit always starts with the complete school map.
+    // Old saved visitor state must not silently hide rooms or change the floor filter.
     let activeRoomId = null;
-    let activeCategory = restoredVisitorState?.activeCategory || 'all';
+    let activeCategory = 'all';
     let spacePressed = false;
     let panState = null;
 
@@ -1211,6 +1358,7 @@
         if (!nextBounds) return;
 
         const roomFloor = String(roomGeometry?.floor || roomElement?.floor || 'Lantai 1');
+        visitorRoomFloorById.set(roomId, roomFloor);
         let oldFloor = 'Lantai 1';
         const shapes = roomShapesById(roomId);
 
@@ -1251,6 +1399,7 @@
             roomShape.dataset.geometryWidth = String(nextBounds.width);
             roomShape.dataset.geometryHeight = String(nextBounds.height);
             roomShape.dataset.floor = roomFloor;
+            refreshVisitorRoomFloorBadge(roomShape);
         });
 
         // Terapkan koordinat final server ke seluruh MapElement milik Room.
@@ -1319,10 +1468,10 @@
             return;
         }
 
-        const nodes = Array.from(svg.children).filter((element) => element.hasAttribute('data-floor'));
+        const nodes = Array.from(svg.querySelectorAll('[data-floor]'));
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         nodes.forEach((element) => {
-            if (element.style.display === 'none') return;
+            if (element.style.display === 'none' || getComputedStyle(element).display === 'none') return;
             try {
                 const bounds = element.getBBox();
                 if (!bounds.width && !bounds.height) return;
@@ -1387,7 +1536,13 @@
 
     function setDetail(item) {
         document.getElementById('detail-name').textContent = item.dataset.roomName || 'Ruangan';
-        document.getElementById('detail-floor').textContent = item.dataset.roomFloor || '—';
+        const floorValue = item.dataset.roomFloor || '—';
+        const floorNode = document.getElementById('detail-floor');
+        floorNode.textContent = floorValue;
+        const floorCell = floorNode.closest('.detail-floor-cell');
+        floorCell?.classList.add('is-active-floor');
+        const floorContext = floorCell?.querySelector('.detail-floor-context');
+        if (floorContext) floorContext.textContent = `Ruangan ini berada di ${floorValue}.`;
         document.getElementById('detail-function').textContent = item.dataset.roomFunction || '—';
         document.getElementById('detail-capacity').textContent = item.dataset.roomCapacity ? `${item.dataset.roomCapacity} orang` : '—';
         const description = item.dataset.roomDescription || '';
@@ -1414,7 +1569,13 @@
 
         document.getElementById('detail-copy-status').textContent = '';
         detailPanel.hidden = false;
-        captionText.textContent = `Lokasi terpilih: ${item.dataset.roomName || 'Ruangan'}`;
+        captionText.textContent = `Lokasi terpilih: ${item.dataset.roomName || 'Ruangan'} · ${floorValue}`;
+    }
+
+    const activeFloorLabel = document.getElementById('visitor-active-floor-label');
+    function updateActiveFloorIndicator() {
+        if (!activeFloorLabel || !floorSelect) return;
+        activeFloorLabel.textContent = floorSelect.value === 'all' ? 'Semua Lantai' : floorSelect.value;
     }
 
     function selectRoom(id, shouldFocus = true) {
@@ -1425,10 +1586,13 @@
         roomShapes.forEach((shape) => shape.classList.toggle('is-active', String(shape.dataset.roomId) === activeRoomId));
         setDetail(item);
         const itemFloor = item.dataset.roomFloor || 'Lantai 1';
+        // Dalam mode Semua Lantai, jangan ubah filter. Detail terpilih tetap
+        // menampilkan lantainya secara eksplisit agar konteks seluruh denah terjaga.
         if (floorSelect.value !== 'all' && floorSelect.value !== itemFloor) {
             floorSelect.value = itemFloor;
             applyFilters();
         }
+        updateActiveFloorIndicator();
         if (shouldFocus) {
             const shape = roomShapesById(id)[0];
             if (shape) focusShape(shape);
@@ -1545,6 +1709,7 @@
 
     function applyFilters() {
         const selectedFloor = floorSelect.value;
+        updateActiveFloorIndicator();
         svg.querySelectorAll('[data-floor]').forEach((element) => {
             const matches = selectedFloor === 'all' || (element.dataset.floor || 'Lantai 1') === selectedFloor;
             element.style.display = matches ? '' : 'none';
@@ -1793,6 +1958,7 @@
     });
     searchForm.addEventListener('submit', (event) => { event.preventDefault(); searchRoom(); });
     floorSelect.addEventListener('change', () => { applyFilters(); fitVisibleFloor(); });
+    updateActiveFloorIndicator();
 
     categoryButtons.forEach((button) => button.addEventListener('click', () => {
         activeCategory = button.dataset.categoryFilter || 'all';
@@ -1842,16 +2008,31 @@
     });
     document.getElementById('map-fullscreen').addEventListener('click', async () => {
         const card = document.getElementById('visitor-map-card');
-        try {
-            if (!document.fullscreenElement) await card.requestFullscreen();
-            else await document.exitFullscreen();
-        } catch (error) {
-            captionText.textContent = 'Mode layar penuh tidak didukung browser ini.';
+        const button = document.getElementById('map-fullscreen');
+        const isMobile = window.matchMedia('(max-width: 820px), (pointer: coarse)').matches;
+        if (isMobile) {
+            visitorLandscapeDismissed = visitorMapViewport?.classList.contains('visitor-map-auto-landscape') || false;
+            visitorLandscapeDismissed = !visitorLandscapeDismissed;
+            syncVisitorAutoLandscape();
+            return;
         }
+        try {
+            if (!document.fullscreenElement) {
+                await card.requestFullscreen();
+            } else if (document.fullscreenElement === card) {
+                await document.exitFullscreen();
+            }
+        } catch (_) {
+            // Fullscreen is optional; the normal interactive map remains usable.
+        }
+        button.setAttribute('aria-pressed', document.fullscreenElement === card ? 'true' : 'false');
     });
     document.addEventListener('fullscreenchange', () => {
         const button = document.getElementById('map-fullscreen');
-        button.classList.toggle('active', document.fullscreenElement === document.getElementById('visitor-map-card'));
+        const active = document.fullscreenElement === document.getElementById('visitor-map-card');
+        const mapRotated = visitorMapViewport?.classList.contains('visitor-map-auto-landscape') || false;
+        button.classList.toggle('active', active || mapRotated);
+        button.setAttribute('aria-pressed', active || mapRotated ? 'true' : 'false');
     });
 
     document.addEventListener('keydown', (event) => {
@@ -1867,16 +2048,69 @@
     document.addEventListener('keyup', (event) => { if (event.code === 'Space') spacePressed = false; });
     window.addEventListener('blur', () => { spacePressed = false; });
 
+    const activeTouchPointers = new Map();
+    let pinchState = null;
+    let suppressRoomTapUntil = 0;
+
     svg.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'touch') {
+            activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (activeTouchPointers.size === 2) {
+                const points = [...activeTouchPointers.values()];
+                const centerX = (points[0].x + points[1].x) / 2;
+                const centerY = (points[0].y + points[1].y) / 2;
+                const rect = svg.getBoundingClientRect();
+                const centerRatioX = Math.max(0, Math.min(1, (centerX - rect.left) / Math.max(1, rect.width)));
+                const centerRatioY = Math.max(0, Math.min(1, (centerY - rect.top) / Math.max(1, rect.height)));
+                const distance = Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
+                pinchState = {
+                    pointerIds: [...activeTouchPointers.keys()],
+                    startDistance: distance,
+                    startViewBox: { ...viewBox },
+                    anchorX: viewBox.x + viewBox.width * centerRatioX,
+                    anchorY: viewBox.y + viewBox.height * centerRatioY,
+                };
+                panState = null;
+                suppressRoomTapUntil = performance.now() + 500;
+                try { svg.setPointerCapture(pinchState.pointerIds[0]); } catch (_) {}
+                try { svg.setPointerCapture(pinchState.pointerIds[1]); } catch (_) {}
+                svg.classList.add('panning');
+                captionText.textContent = 'Cubitan dua jari untuk zoom · geser untuk berpindah';
+                event.preventDefault();
+                return;
+            }
+        }
+
         const isTouchOnBackground = event.pointerType === 'touch' && !event.target.closest('[data-room-shape]');
         if (!(spacePressed || event.button === 1 || isTouchOnBackground)) return;
         event.preventDefault();
         const rect = svg.getBoundingClientRect();
         panState = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, rectWidth: rect.width, rectHeight: rect.height };
-        svg.setPointerCapture(event.pointerId);
+        try { svg.setPointerCapture(event.pointerId); } catch (_) {}
         svg.classList.add('panning');
     });
     svg.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'touch' && activeTouchPointers.has(event.pointerId)) {
+            activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        }
+        if (pinchState && pinchState.pointerIds.every(id => activeTouchPointers.has(id))) {
+            const points = pinchState.pointerIds.map(id => activeTouchPointers.get(id));
+            const centerX = (points[0].x + points[1].x) / 2;
+            const centerY = (points[0].y + points[1].y) / 2;
+            const rect = svg.getBoundingClientRect();
+            const ratioX = Math.max(0, Math.min(1, (centerX - rect.left) / Math.max(1, rect.width)));
+            const ratioY = Math.max(0, Math.min(1, (centerY - rect.top) / Math.max(1, rect.height)));
+            const distance = Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
+            const nextWidth = Math.max(180, Math.min(canvasWidth, pinchState.startViewBox.width * pinchState.startDistance / distance));
+            const nextHeight = nextWidth / canvasAspect;
+            viewBox.width = nextWidth;
+            viewBox.height = nextHeight;
+            viewBox.x = Math.max(0, Math.min(canvasWidth - nextWidth, pinchState.anchorX - ratioX * nextWidth));
+            viewBox.y = Math.max(0, Math.min(canvasHeight - nextHeight, pinchState.anchorY - ratioY * nextHeight));
+            renderViewBox();
+            event.preventDefault();
+            return;
+        }
         if (!panState || panState.pointerId !== event.pointerId) return;
         const dx = (event.clientX - panState.x) * (viewBox.width / panState.rectWidth);
         const dy = (event.clientY - panState.y) * (viewBox.height / panState.rectHeight);
@@ -1887,6 +2121,14 @@
         renderViewBox();
     });
     function stopPan(event) {
+        if (event?.pointerType === 'touch') activeTouchPointers.delete(event.pointerId);
+        if (pinchState && (!event || pinchState.pointerIds.includes(event.pointerId))) {
+            pinchState = null;
+            panState = null;
+            svg.classList.remove('panning');
+            suppressRoomTapUntil = performance.now() + 350;
+            return;
+        }
         if (!panState || (event && panState.pointerId !== event.pointerId)) return;
         try { svg.releasePointerCapture(panState.pointerId); } catch (_) {}
         panState = null;
@@ -1894,38 +2136,33 @@
     }
     svg.addEventListener('pointerup', stopPan);
     svg.addEventListener('pointercancel', stopPan);
+    svg.addEventListener('click', event => {
+        if (performance.now() < suppressRoomTapUntil) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    }, true);
     svg.addEventListener('contextmenu', (event) => { if (spacePressed) event.preventDefault(); });
 
-    if (restoredVisitorState) {
-        if (restoredVisitorState.floor && [...floorSelect.options].some(option => option.value === restoredVisitorState.floor)) {
-            floorSelect.value = restoredVisitorState.floor;
-        }
-        if (typeof restoredVisitorState.search === 'string') searchInput.value = restoredVisitorState.search;
-        if (restoredVisitorState.viewBox && ['x', 'y', 'width', 'height'].every(key => Number.isFinite(Number(restoredVisitorState.viewBox[key])))) {
-            Object.assign(viewBox, restoredVisitorState.viewBox);
-        }
-        categoryButtons.forEach(button => {
-            const active = (button.dataset.categoryFilter || 'all') === activeCategory;
-            button.classList.toggle('active', active);
-            button.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-    }
+    // Always show the complete map immediately: All Floors, all categories,
+    // no stale search term, no restored single-room zoom, and no saved scroll offset.
+    if (floorSelect) floorSelect.value = 'all';
+    if (searchInput) searchInput.value = '';
+    categoryButtons.forEach(button => {
+        const active = (button.dataset.categoryFilter || 'all') === 'all';
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
 
     applyFilters();
-    renderViewBox();
+    fitVisibleFloor();
 
+    // Shared links may still intentionally open one specific room.
     const sharedRoomId = new URLSearchParams(window.location.search).get('room');
-    if (sharedRoomId && byId(sharedRoomId)) {
-        selectRoom(sharedRoomId, true);
-    } else if (restoredVisitorState?.activeRoomId && byId(restoredVisitorState.activeRoomId)) {
-        selectRoom(restoredVisitorState.activeRoomId, true);
-    }
-    if (restoredVisitorState && Number.isFinite(Number(restoredVisitorState.scrollY))) {
-        requestAnimationFrame(() => window.scrollTo(0, Number(restoredVisitorState.scrollY)));
-    }
+    if (sharedRoomId && byId(sharedRoomId)) selectRoom(sharedRoomId, true);
 })();
 </script>
 <link rel="stylesheet" href="{{ asset('css/site-refresh.css') }}?v=20261126-03">
-<link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261126-03">
+<link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261126-v19-blueprint-multiselect-home-polish">
 </body>
 </html>

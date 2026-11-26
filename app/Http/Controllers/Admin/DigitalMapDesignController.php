@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\MapElement;
+use App\Models\Door;
+use App\Models\Opening;
 use App\Support\DigitalMapCanvasSettings;
+use App\Support\DigitalMapEditorHistoryStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -79,8 +82,34 @@ class DigitalMapDesignController extends Controller
         ];
 
         $validated = $request->validate([
+            'editor_history' => ['sometimes', 'array'],
+            'editor_history.entries' => ['required_with:editor_history', 'array', 'max:50'],
+            'editor_history.entries.*' => ['required_with:editor_history', 'array'],
+            'editor_history.index' => ['required_with:editor_history', 'integer', 'min:-1'],
             'builtin_design_key' => ['sometimes', 'required', 'string', 'in:' . implode(',', $builtinDesignKeys)],
-            'targets' => ['required_without:builtin_design_key', 'array', 'min:1', 'max:100'],
+            'targets' => ['required_without_all:builtin_design_key,door_geometries,door_designs,room_designs', 'array', 'min:1', 'max:100'],
+            'room_designs' => ['sometimes', 'array', 'min:1', 'max:100'],
+            'room_designs.*.type' => ['required', 'in:room,map_element'],
+            'room_designs.*.id' => ['required', 'integer', 'min:1'],
+            'room_designs.*.design' => ['required', 'string', 'max:100'],
+            'room_designs.*.design_asset_id' => ['nullable', 'integer', 'min:1'],
+            'door_designs' => ['sometimes', 'array', 'min:1', 'max:100'],
+            'door_designs.*.type' => ['required', 'in:door,opening'],
+            'door_designs.*.id' => ['required', 'integer', 'min:1'],
+            'door_designs.*.design' => ['required', 'string', 'max:100'],
+            'door_designs.*.design_asset_id' => ['nullable', 'integer', 'min:1'],
+            'door_geometries' => ['sometimes', 'array', 'min:1', 'max:100'],
+            'door_geometries.*.type' => ['required', 'in:door,opening'],
+            'door_geometries.*.id' => ['required', 'integer', 'min:1'],
+            'door_geometries.*.x1' => ['required', 'numeric', 'min:0', 'max:' . $canvasWidth],
+            'door_geometries.*.y1' => ['required', 'numeric', 'min:0', 'max:' . $canvasHeight],
+            'door_geometries.*.x2' => ['required', 'numeric', 'min:0', 'max:' . $canvasWidth],
+            'door_geometries.*.y2' => ['required', 'numeric', 'min:0', 'max:' . $canvasHeight],
+            'door_geometries.*.side' => ['nullable', 'in:top,right,bottom,left,custom'],
+            'door_geometries.*.room_id' => ['nullable', 'integer'],
+            'door_geometries.*.wall_id' => ['nullable', 'integer'],
+            'door_geometries.*.swing' => ['nullable', 'in:in,out,both,none'],
+            'door_geometries.*.door_type' => ['nullable', 'string', 'max:50'],
             'targets.*.type' => ['required', 'in:room,map_element'],
             'targets.*.id' => ['required', 'integer', 'min:1'],
             'targets.*.x' => ['nullable', 'numeric', 'min:0', 'max:' . $canvasWidth],
@@ -119,21 +148,37 @@ class DigitalMapDesignController extends Controller
                 ], 422);
             }
 
-            $settings = $validated['design_transform'];
-            $mapSettings = is_array($map->digital_design_settings) ? $map->digital_design_settings : [];
-            $mapSettings[$validated['builtin_design_key']] = [
-                'scale' => (float) $settings['scale'],
-                'offset_x' => (float) $settings['offset_x'],
-                'offset_y' => (float) $settings['offset_y'],
-                'rotation' => (float) $settings['rotation'],
-                'opacity' => (float) $settings['opacity'],
-                'fit' => $settings['fit'],
+            $settings = [
+                'scale' => (float) $validated['design_transform']['scale'],
+                'offset_x' => (float) $validated['design_transform']['offset_x'],
+                'offset_y' => (float) $validated['design_transform']['offset_y'],
+                'rotation' => (float) $validated['design_transform']['rotation'],
+                'opacity' => (float) $validated['design_transform']['opacity'],
+                'fit' => $validated['design_transform']['fit'],
             ];
+            $history = app(DigitalMapEditorHistoryStore::class)->validateOptional($request);
 
-            $map->digital_design_settings = $mapSettings;
-            $map->save();
-            $map->refresh();
-            $saved = data_get($map->digital_design_settings, $validated['builtin_design_key'], []);
+            [$saved, $historySaved, $historySnapshot] = DB::transaction(function () use ($map, $validated, $settings, $history) {
+                $lockedMap = Map::query()->whereKey($map->getKey())->lockForUpdate()->firstOrFail();
+                $mapSettings = is_array($lockedMap->digital_design_settings) ? $lockedMap->digital_design_settings : [];
+                $mapSettings[$validated['builtin_design_key']] = $settings;
+                $lockedMap->digital_design_settings = $mapSettings;
+                $lockedMap->save();
+
+                $historySaved = null;
+                if ($history !== null) {
+                    $historySaved = app(DigitalMapEditorHistoryStore::class)->persist($lockedMap, (int) auth()->id(), $history);
+                    if (!$historySaved) {
+                        throw new \RuntimeException('Tabel riwayat editor tidak tersedia. Perubahan desain dibatalkan.');
+                    }
+                }
+
+                return [
+                    data_get($lockedMap->digital_design_settings, $validated['builtin_design_key'], []),
+                    $historySaved,
+                    $history,
+                ];
+            });
 
             return response()->json([
                 'success' => true,
@@ -142,6 +187,8 @@ class DigitalMapDesignController extends Controller
                 'updated' => 1,
                 'received' => 1,
                 'settings' => $saved,
+                'editor_history_saved' => $history === null ? null : $historySaved,
+                'editor_history' => $historySnapshot,
                 'message' => 'Pengaturan desain bawaan tersimpan untuk seluruh Room pada denah ini yang memakai desain tersebut.',
             ]);
         }
@@ -149,13 +196,17 @@ class DigitalMapDesignController extends Controller
         if (!array_key_exists('design', $validated)
             && !array_key_exists('design_asset_id', $validated)
             && !array_key_exists('rotation_delta', $validated)
-            && !array_key_exists('design_transform', $validated)) {
+            && !array_key_exists('design_transform', $validated)
+            && !array_key_exists('door_geometries', $validated)
+            && !array_key_exists('room_designs', $validated)
+            && !array_key_exists('door_designs', $validated)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tidak ada perubahan desain atau rotasi yang diminta.',
             ], 422);
         }
 
+        $editorHistory = app(DigitalMapEditorHistoryStore::class)->validateOptional($request);
         $assetId = $validated['design_asset_id'] ?? null;
         if ($assetId !== null) {
             $assetExists = $map->digitalDesigns()
@@ -171,10 +222,23 @@ class DigitalMapDesignController extends Controller
             }
         }
 
+        foreach (($validated['room_designs'] ?? []) as $index => $assignment) {
+            $roomAssetId = $assignment['design_asset_id'] ?? null;
+            if ($roomAssetId !== null && !$map->digitalDesigns()->whereKey($roomAssetId)->where('category', 'room')->exists()) {
+                return response()->json(['success' => false, 'message' => "Desain Room pada pilihan #" . ($index + 1) . " tidak ditemukan."], 422);
+            }
+        }
+        foreach (($validated['door_designs'] ?? []) as $index => $assignment) {
+            $doorAssetId = $assignment['design_asset_id'] ?? null;
+            if ($doorAssetId !== null && !$map->digitalDesigns()->whereKey($doorAssetId)->where('category', 'door')->exists()) {
+                return response()->json(['success' => false, 'message' => "Desain pintu pada pilihan #" . ($index + 1) . " tidak ditemukan."], 422);
+            }
+        }
+
         // Resolve + validate every target before writing anything.
         $resolved = [];
         $seen = [];
-        foreach ($validated['targets'] as $target) {
+        foreach (($validated['targets'] ?? []) as $target) {
             $key = $target['type'] . ':' . (int) $target['id'];
             if (isset($seen[$key])) {
                 continue;
@@ -250,29 +314,56 @@ class DigitalMapDesignController extends Controller
             ];
         }
 
-        if (!$resolved) {
-            return response()->json(['success' => false, 'message' => 'Tidak ada Room/fasilitas yang valid untuk diperbarui.'], 422);
+        $roomDesignAssignments = $validated['room_designs'] ?? [];
+        $doorDesignAssignments = $validated['door_designs'] ?? [];
+        $resolvedKeys = array_fill_keys(array_column($resolved, 'key'), true);
+        foreach ($roomDesignAssignments as $assignment) {
+            $assignmentKey = $assignment['type'] . ':' . (int) $assignment['id'];
+            if (!isset($resolvedKeys[$assignmentKey])) {
+                return response()->json(['success' => false, 'message' => 'Target desain Room tidak cocok dengan daftar objek yang dipilih.'], 422);
+            }
         }
 
-        $updatedLabels = DB::transaction(function () use ($resolved, $validated, $assetId) {
+        $doorGeometries = $validated['door_geometries'] ?? [];
+        if (!$resolved && !$doorGeometries && !$doorDesignAssignments) {
+            return response()->json(['success' => false, 'message' => 'Tidak ada Room, fasilitas, atau pintu yang valid untuk diperbarui.'], 422);
+        }
+
+        $updateResult = DB::transaction(function () use ($resolved, $validated, $assetId, $map, $editorHistory, $doorGeometries, $roomDesignAssignments, $doorDesignAssignments) {
             $labels = [];
+            $updatedDoors = 0;
+            $roomDesignByKey = [];
+            foreach ($roomDesignAssignments as $assignment) {
+                $roomDesignByKey[$assignment['type'] . ':' . (int) $assignment['id']] = $assignment;
+            }
             foreach ($resolved as $item) {
                 /** @var MapElement $element */
                 $element = $item['element'];
                 $metadata = is_array($element->metadata) ? $element->metadata : [];
 
-                if (array_key_exists('design', $validated)) {
-                    $metadata['design'] = $assetId !== null ? 'default' : $validated['design'];
-                    if ($assetId === null) {
-                        unset($metadata['design_asset_id']);
-                    }
-                }
-                if (array_key_exists('design_asset_id', $validated)) {
-                    if ($assetId === null) {
+                $roomAssignment = $roomDesignByKey[$item['key']] ?? null;
+                if ($roomAssignment !== null) {
+                    $roomAssignmentAssetId = $roomAssignment['design_asset_id'] ?? null;
+                    $metadata['design'] = $roomAssignmentAssetId !== null ? 'default' : $roomAssignment['design'];
+                    if ($roomAssignmentAssetId === null) {
                         unset($metadata['design_asset_id']);
                     } else {
-                        $metadata['design_asset_id'] = (int) $assetId;
-                        $metadata['design'] = 'default';
+                        $metadata['design_asset_id'] = (int) $roomAssignmentAssetId;
+                    }
+                } else {
+                    if (array_key_exists('design', $validated)) {
+                        $metadata['design'] = $assetId !== null ? 'default' : $validated['design'];
+                        if ($assetId === null) {
+                            unset($metadata['design_asset_id']);
+                        }
+                    }
+                    if (array_key_exists('design_asset_id', $validated)) {
+                        if ($assetId === null) {
+                            unset($metadata['design_asset_id']);
+                        } else {
+                            $metadata['design_asset_id'] = (int) $assetId;
+                            $metadata['design'] = 'default';
+                        }
                     }
                 }
                 if (array_key_exists('rotation_delta', $validated)) {
@@ -295,15 +386,117 @@ class DigitalMapDesignController extends Controller
                 $element->save();
                 $labels[] = $item['label'];
             }
-            return $labels;
-        });
 
+            foreach ($doorGeometries as $doorGeometry) {
+                $recordType = $doorGeometry['type'];
+                $recordId = (int) $doorGeometry['id'];
+                if ($recordType === 'opening') {
+                    $record = \App\Models\Opening::query()
+                        ->where('map_id', $map->id)
+                        ->whereKey($recordId)
+                        ->lockForUpdate()
+                        ->first();
+                    if (!$record) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'door_geometries' => ["Opening #{$recordId} tidak ditemukan pada denah ini."],
+                        ]);
+                    }
+                    if (array_key_exists('room_id', $doorGeometry) && $doorGeometry['room_id'] !== null
+                        && !$map->rooms()->whereKey($doorGeometry['room_id'])->exists()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'door_geometries' => ["Room tujuan Opening #{$recordId} bukan milik denah ini."],
+                        ]);
+                    }
+                    if (array_key_exists('wall_id', $doorGeometry) && $doorGeometry['wall_id'] !== null
+                        && !$map->walls()->whereKey($doorGeometry['wall_id'])->exists()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'door_geometries' => ["Wall tujuan Opening #{$recordId} bukan milik denah ini."],
+                        ]);
+                    }
+                    $x1 = (float) $doorGeometry['x1'];
+                    $y1 = (float) $doorGeometry['y1'];
+                    $x2 = (float) $doorGeometry['x2'];
+                    $y2 = (float) $doorGeometry['y2'];
+                    $values = [
+                        'x1' => $x1, 'y1' => $y1, 'x2' => $x2, 'y2' => $y2,
+                        'x' => round(($x1 + $x2) / 2, 4),
+                        'y' => round(($y1 + $y2) / 2, 4),
+                        'width' => round(max(0.25, abs($x2 - $x1)), 4),
+                        'height' => round(max(0.25, abs($y2 - $y1)), 4),
+                    ];
+                    foreach (['side', 'room_id', 'wall_id', 'swing'] as $field) {
+                        if (array_key_exists($field, $doorGeometry)) $values[$field] = $doorGeometry[$field];
+                    }
+                    $record->forceFill($values)->save();
+                } else {
+                    $record = \App\Models\Door::query()
+                        ->where('map_id', $map->id)
+                        ->whereKey($recordId)
+                        ->lockForUpdate()
+                        ->first();
+                    if (!$record) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'door_geometries' => ["Door #{$recordId} tidak ditemukan pada denah ini."],
+                        ]);
+                    }
+                    if (array_key_exists('room_id', $doorGeometry) && $doorGeometry['room_id'] !== null
+                        && !$map->rooms()->whereKey($doorGeometry['room_id'])->exists()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'door_geometries' => ["Room tujuan Door #{$recordId} bukan milik denah ini."],
+                        ]);
+                    }
+                    $values = [
+                        'x1' => (float) $doorGeometry['x1'], 'y1' => (float) $doorGeometry['y1'],
+                        'x2' => (float) $doorGeometry['x2'], 'y2' => (float) $doorGeometry['y2'],
+                    ];
+                    foreach (['side', 'room_id', 'door_type'] as $field) {
+                        if (array_key_exists($field, $doorGeometry)) {
+                            $values[$field === 'door_type' ? 'type' : $field] = $doorGeometry[$field];
+                        }
+                    }
+                    $record->forceFill($values)->save();
+                }
+                $updatedDoors++;
+            }
+
+            foreach ($doorDesignAssignments as $assignment) {
+                $recordType = $assignment['type'];
+                $recordId = (int) $assignment['id'];
+                $record = $recordType === 'opening'
+                    ? Opening::query()->where('map_id', $map->id)->whereKey($recordId)->lockForUpdate()->first()
+                    : Door::query()->where('map_id', $map->id)->whereKey($recordId)->lockForUpdate()->first();
+                if (!$record) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'door_designs' => [ucfirst($recordType) . " #{$recordId} tidak ditemukan pada denah ini."],
+                    ]);
+                }
+                $record->forceFill([
+                    'design' => ($assignment['design_asset_id'] ?? null) !== null
+                        ? ($recordType === 'opening' ? 'standard' : 'standard')
+                        : $assignment['design'],
+                    'design_asset_id' => $assignment['design_asset_id'] ?? null,
+                ])->save();
+                $updatedDoors++;
+            }
+
+            if ($editorHistory !== null) {
+                $saved = app(DigitalMapEditorHistoryStore::class)->persist($map, (int) auth()->id(), $editorHistory);
+                if (!$saved) throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perubahan desain dibatalkan.');
+            }
+            return ['labels' => $labels, 'doors' => $updatedDoors];
+        }, 3);
+
+        $updatedLabels = $updateResult['labels'];
+        $updatedDoorCount = $updateResult['doors'];
         return response()->json([
             'success' => true,
-            'updated' => count($updatedLabels),
-            'received' => count($resolved),
+            'updated' => count($updatedLabels) + $updatedDoorCount,
+            'received' => count($resolved) + count($doorGeometries) + count($doorDesignAssignments),
             'labels' => $updatedLabels,
-            'message' => count($updatedLabels) . ' dari ' . count($resolved) . ' Room/fasilitas berhasil diperbarui.',
+            'doors_updated' => $updatedDoorCount,
+            'editor_history_saved' => $editorHistory !== null,
+            'editor_history' => $editorHistory,
+            'message' => count($updatedLabels) . ' Room/fasilitas dan ' . $updatedDoorCount . ' pintu berhasil diperbarui.',
         ]);
     }
 

@@ -775,4 +775,43 @@ class DigitalMapElementGeometrySyncTest extends TestCase
         ]);
     }
 
+    public function test_room_created_in_expanded_canvas_area_receives_its_four_walls(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $map = Map::create([
+            'name' => 'Denah Canvas Diperluas',
+            'digital_design_settings' => ['canvas' => ['width' => 2000, 'height' => 1000]],
+        ]);
+
+        $response = $this->actingAs($admin)->postJson(
+            route('admin.maps.digital.rooms.store', $map),
+            [
+                'name' => 'Ruang Ekstensi',
+                'code' => 'EXT-01',
+                'floor' => 'Lantai 1',
+                'function' => 'Ruang uji canvas',
+                'requires_door' => false,
+                'x' => 1500,
+                'y' => 800,
+                'width' => 120,
+                'height' => 90,
+            ]
+        );
+
+        $response->assertCreated()
+            ->assertJsonPath('auto_setup.created_walls', 4)
+            ->assertJsonPath('auto_setup.created_door', false);
+
+        $room = Room::query()->where('map_id', $map->id)->where('code', 'EXT-01')->firstOrFail();
+        $this->assertEquals([125.0, round(800 / 7, 4)], [(float) $room->x, (float) $room->y]);
+        $this->assertSame(4, Wall::query()->where('map_id', $map->id)->where('room_id', $room->id)->count());
+        $this->assertDatabaseHas('map_elements', [
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'room',
+            'x' => 1500,
+            'y' => 800,
+        ]);
+    }
+
 }

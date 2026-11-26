@@ -12,7 +12,12 @@ use Illuminate\Support\Collection;
 class RoomPerimeterWallBuilder
 {
     /** @return array<int, array<string, mixed>> */
-    public function build(Collection $rooms, array $reviewByRoom = []): array
+    public function build(
+        Collection|array $rooms,
+        array $reviewByRoom = [],
+        float $maxX = 100.001,
+        float $maxY = 100.001
+    ): array
     {
         $walls = [];
         $sides = [
@@ -23,14 +28,20 @@ class RoomPerimeterWallBuilder
         ];
 
         foreach ($rooms as $room) {
-            $roomId = (int) $room->id;
-            $x = (float) $room->x;
-            $y = (float) $room->y;
-            $width = (float) $room->width;
-            $height = (float) $room->height;
+            // Room records are Eloquent models in the application, while the
+            // builder is also used by analysis/tests with plain geometry arrays.
+            $value = static fn (string $key, mixed $default = null): mixed => is_array($room)
+                ? ($room[$key] ?? $default)
+                : ($room->{$key} ?? $default);
+
+            $roomId = (int) $value('id', 0);
+            $x = (float) $value('x', 0);
+            $y = (float) $value('y', 0);
+            $width = (float) $value('width', 0);
+            $height = (float) $value('height', 0);
 
             if ($roomId < 1 || $width <= 0 || $height <= 0
-                || $x < 0 || $y < 0 || $x + $width > 100.001 || $y + $height > 100.001) {
+                || $x < 0 || $y < 0 || $x + $width > $maxX + 0.001 || $y + $height > $maxY + 0.001) {
                 continue;
             }
 
@@ -59,8 +70,8 @@ class RoomPerimeterWallBuilder
                         : 'Perimeter otomatis dari geometri Room #' . $roomId . '; Wall terikat otomatis ke Room pemiliknya.',
                     'source' => 'room_perimeter',
                     'validation' => 'room_owned',
-                    'owner_name' => (string) ($room->name ?? ('Room #' . $roomId)),
-                    'floor' => (string) ($room->floor ?: 'Lantai 1'),
+                    'owner_name' => (string) $value('name', 'Room #' . $roomId),
+                    'floor' => (string) ($value('floor') ?: 'Lantai 1'),
                 ];
             }
         }

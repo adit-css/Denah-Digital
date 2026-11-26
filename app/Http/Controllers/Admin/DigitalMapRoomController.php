@@ -9,6 +9,8 @@ use App\Models\MapElement;
 use App\Models\Opening;
 use App\Models\Room;
 use App\Models\Wall;
+use App\Support\DigitalMapCanvasSettings;
+use App\Support\DigitalMapEditorHistoryStore;
 use App\Support\RoomDigitalSetupService;
 use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +22,10 @@ class DigitalMapRoomController extends Controller
 {
     public function store(Request $request, Map $map): JsonResponse
     {
+        $canvas = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = (float) $canvas['width'];
+        $canvasHeight = (float) $canvas['height'];
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'code' => 'nullable|string|max:50',
@@ -29,17 +35,17 @@ class DigitalMapRoomController extends Controller
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
             'requires_door' => 'sometimes|boolean',
-            'x' => 'required|numeric|min:0|max:1200',
-            'y' => 'required|numeric|min:0|max:700',
-            'width' => 'required|numeric|min:10|max:1200',
-            'height' => 'required|numeric|min:10|max:700',
+            'x' => ['required', 'numeric', 'min:0', 'max:' . $canvasWidth],
+            'y' => ['required', 'numeric', 'min:0', 'max:' . $canvasHeight],
+            'width' => ['required', 'numeric', 'min:10', 'max:' . $canvasWidth],
+            'height' => ['required', 'numeric', 'min:10', 'max:' . $canvasHeight],
         ]);
 
         $x = (float) $validated['x'];
         $y = (float) $validated['y'];
         $width = (float) $validated['width'];
         $height = (float) $validated['height'];
-        if ($x + $width > 1200.001 || $y + $height > 700.001) {
+        if ($x + $width > $canvasWidth + 0.001 || $y + $height > $canvasHeight + 0.001) {
             return response()->json(['success' => false, 'message' => 'Batas Room melewati area denah.'], 422);
         }
 
@@ -195,24 +201,27 @@ class DigitalMapRoomController extends Controller
 
     /**
      * Save several Room geometries and the editor history in one transaction.
-     * Geometry is submitted in the Digital Map's 1200 x 700 SVG coordinates.
+     * Geometry is submitted in the current logical canvas coordinates.
      */
     public function bulkGeometryUpdate(Request $request, Map $map): JsonResponse
     {
+        $canvas = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = (float) $canvas['width'];
+        $canvasHeight = (float) $canvas['height'];
+
         $validated = $request->validate([
             'rooms' => ['required', 'array', 'min:1', 'max:100'],
             'rooms.*.id' => ['required', 'integer', 'distinct'],
-            'rooms.*.x' => ['required', 'numeric', 'min:0', 'max:1200'],
-            'rooms.*.y' => ['required', 'numeric', 'min:0', 'max:700'],
-            'rooms.*.width' => ['required', 'numeric', 'min:10', 'max:1200'],
-            'rooms.*.height' => ['required', 'numeric', 'min:10', 'max:700'],
+            'rooms.*.x' => ['required', 'numeric', 'min:0', 'max:' . $canvasWidth],
+            'rooms.*.y' => ['required', 'numeric', 'min:0', 'max:' . $canvasHeight],
+            'rooms.*.width' => ['required', 'numeric', 'min:10', 'max:' . $canvasWidth],
+            'rooms.*.height' => ['required', 'numeric', 'min:10', 'max:' . $canvasHeight],
         ]);
-        $editorHistory = app(\App\Support\DigitalMapEditorHistoryStore::class)
-            ->validateOptional($request);
+        $editorHistory = app(DigitalMapEditorHistoryStore::class)->validateOptional($request);
 
         foreach ($validated['rooms'] as $row) {
-            if ((float) $row['x'] + (float) $row['width'] > 1200.001
-                || (float) $row['y'] + (float) $row['height'] > 700.001) {
+            if ((float) $row['x'] + (float) $row['width'] > $canvasWidth + 0.001
+                || (float) $row['y'] + (float) $row['height'] > $canvasHeight + 0.001) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Salah satu Room melewati batas area denah.',
@@ -315,13 +324,17 @@ class DigitalMapRoomController extends Controller
                 ];
             }
 
-            $editorHistorySaved = $editorHistory !== null
-                ? app(\App\Support\DigitalMapEditorHistoryStore::class)->persist(
+            $editorHistorySaved = null;
+            if ($editorHistory !== null) {
+                $editorHistorySaved = app(DigitalMapEditorHistoryStore::class)->persist(
                     $map,
                     (int) auth()->id(),
                     $editorHistory
-                )
-                : false;
+                );
+                if (!$editorHistorySaved) {
+                    throw new \RuntimeException('Riwayat Undo/Redo tidak tersedia; perpindahan beberapa Room dibatalkan.');
+                }
+            }
 
             return ['rooms' => $result, 'editor_history_saved' => $editorHistorySaved];
         }, 3);
@@ -333,6 +346,69 @@ class DigitalMapRoomController extends Controller
             'message' => count($updatedRooms) . ' Room berhasil disimpan bersama objek terikatnya.',
             'rooms' => $updatedRooms,
             'editor_history_saved' => $transactionResult['editor_history_saved'],
+        ]);
+    }
+
+    /**
+     * Update only the facilities field for several rooms. No other metadata,
+     * geometry, doors, walls, or attached map elements are modified.
+     */
+    public function bulkUpdateFacilities(Request $request, Map $map): JsonResponse
+    {
+        $validated = $request->validate([
+            'room_ids' => ['required', 'array', 'min:1', 'max:100'],
+            'room_ids.*' => ['required', 'integer', 'distinct'],
+            'operation' => ['required', 'string', 'in:add,remove,replace'],
+            'facilities' => ['present', 'array', 'max:30'],
+            'facilities.*' => ['required', 'string', 'max:80'],
+        ]);
+
+        $selectedFacilities = $this->normalizeFacilities(implode("\n", $validated['facilities']));
+        if ($validated['operation'] !== 'replace' && $selectedFacilities === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pilih minimal satu fasilitas untuk ditambahkan atau dihapus.',
+            ], 422);
+        }
+
+        $updatedRooms = DB::transaction(function () use ($map, $validated, $selectedFacilities): array {
+            $updated = [];
+            $selectedKeys = array_map(fn ($value) => mb_strtolower($value), $selectedFacilities);
+
+            foreach ($validated['room_ids'] as $roomId) {
+                $room = Room::query()
+                    ->where('map_id', $map->id)
+                    ->whereKey((int) $roomId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $existing = is_array($room->facilities) ? $room->facilities : [];
+                $existing = $this->normalizeFacilities(implode("\n", array_map('strval', $existing)));
+
+                $next = match ($validated['operation']) {
+                    'add' => $this->normalizeFacilities(implode("\n", [...$existing, ...$selectedFacilities])),
+                    'remove' => array_values(array_filter($existing, function ($facility) use ($selectedKeys): bool {
+                        return !in_array(mb_strtolower($facility), $selectedKeys, true);
+                    })),
+                    'replace' => $selectedFacilities,
+                };
+
+                $room->forceFill(['facilities' => $next])->save();
+                $fresh = $room->fresh();
+                $updated[] = [
+                    'id' => (int) $fresh->id,
+                    'name' => (string) $fresh->name,
+                    'facilities' => is_array($fresh->facilities) ? $fresh->facilities : [],
+                ];
+            }
+
+            return $updated;
+        }, 3);
+
+        return response()->json([
+            'success' => true,
+            'message' => count($updatedRooms) . ' Room berhasil diperbarui. Hanya data fasilitas yang diubah.',
+            'rooms' => $updatedRooms,
         ]);
     }
 

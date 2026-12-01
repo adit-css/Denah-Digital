@@ -51,13 +51,8 @@ class DigitalMapData
             ->orderBy('id')
             ->get();
 
-        $digitalRoomIds = $elements
-            ->where('type', 'room')
-            ->whereNotNull('room_id')
-            ->pluck('room_id')
-            ->all();
-
-        $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds);
+        $digitalRoomIds = DigitalMapRoomMirrorResolver::matchingRoomIds($rooms, $elements);
+        $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds)->values();
 
         $floors = collect()
             ->merge($rooms->pluck('floor'))

@@ -384,6 +384,11 @@ class DigitalMapDesignController extends Controller
 
                 $element->metadata = $metadata;
                 $element->save();
+
+                // Hanya target eksplisit yang berubah. MapElement facility lain
+                // dengan room_id induk yang sama bisa berupa objek fisik berbeda
+                // (mis. taman kecil di dalam area lapangan), jadi jangan disalin.
+
                 $labels[] = $item['label'];
             }
 

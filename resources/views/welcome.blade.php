@@ -650,7 +650,11 @@
                             @endif
                         @elseif (in_array($element->type, ['corridor', 'stairs', 'facility', 'label'], true) && $element->x !== null && $element->y !== null)
                             @php
-                                $visitorElementName = (string) ($element->name ?? data_get($element->metadata, 'label', ''));
+                                /* data-dsm-facility-label-fallback */
+                                $visitorElementName = trim((string) ($element->name ?? ''));
+                                if ($visitorElementName === '') $visitorElementName = trim((string) data_get($element->metadata, 'label', ''));
+                                if ($visitorElementName === '') $visitorElementName = trim((string) data_get($element->metadata, 'name', ''));
+                                if ($visitorElementName === '') $visitorElementName = trim((string) ($element->room?->name ?? ''));
                                 $visitorElementText = strtolower($visitorElementName . ' ' . (string) data_get($element->metadata, 'description', ''));
                                 $visitorOutdoor = preg_match('/lapangan|parkir|taman|halaman|gerbang|tugu|basket|upacara|pos\s*satpam|padmasana|sepeda/i', $visitorElementText) === 1;
                                 $visitorElementClass = match ($element->type) {
@@ -688,7 +692,16 @@
                                     @endif
                                     <rect x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" fill="none" stroke="{{ $visitorOutdoor ? '#209b61' : '#6684b4' }}" stroke-width="1.8" pointer-events="none" />
                                 @endif
-                                @if ($visitorElementName !== '' && ($element->room?->label_visible ?? data_get($element->metadata, 'show_label', true)))
+                                @php
+                                    /* data-dsm-facility-label-visibility */
+                                    $visitorElementLabelVisible = data_get($element->metadata, 'show_label');
+                                    if ($visitorElementLabelVisible === null) {
+                                        $visitorElementLabelVisible = $element->type === 'facility'
+                                            ? true
+                                            : ($element->room?->label_visible ?? true);
+                                    }
+                                @endphp
+                                @if ($visitorElementName !== '' && $visitorElementLabelVisible)
                                     <text class="digital-map-label" x="{{ $element->x + (($element->width ?? 80) / 2) }}" y="{{ $element->y + (($element->height ?? 40) / 2) }}" text-anchor="middle" dominant-baseline="central" font-size="11">{{ $visitorElementName }}</text>
                                 @endif
                             </g>

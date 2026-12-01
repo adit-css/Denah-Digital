@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Support\DigitalMapCanvasSettings;
+use App\Support\DigitalMapRoomMirrorResolver;
 
 use App\Http\Controllers\Controller;
 use App\Models\Map;
@@ -172,15 +173,15 @@ class DigitalMapController extends Controller
         $canvasWidth = $canvasDimensions['width'];
         $canvasHeight = $canvasDimensions['height'];
 
-        // Room yang sudah memiliki geometry digital tidak perlu digambar
-        // lagi sebagai legacy room.
-        $digitalRoomIds = $elements
-            ->where('type', 'room')
-            ->whereNotNull('room_id')
-            ->pluck('room_id')
-            ->toArray();
-
-        $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds);
+        // Jangan sembunyikan Room hanya karena ada MapElement dengan room_id.
+        // Mirror dianggap valid hanya jika ukuran dan pusat geometri digital
+        // cocok dengan posisi Room kanonis; mirror yang yatim/salah posisi
+        // harus membiarkan Room lama tampil sebagai fallback.
+        $digitalRoomIds = DigitalMapRoomMirrorResolver::matchingRoomIds(
+            $rooms,
+            $elements
+        );
+        $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds)->values();
 
         $floors = collect()
             ->merge($rooms->pluck('floor'))

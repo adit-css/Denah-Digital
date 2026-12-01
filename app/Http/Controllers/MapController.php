@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\DigitalMapCanvasSettings;
+use App\Support\DigitalMapRoomMirrorResolver;
 
 use App\Models\Map;
 use App\Support\AiWallMapElementSynchronizer;
@@ -66,12 +67,13 @@ class MapController extends Controller
         $canvasWidth = $canvasDimensions['width'];
         $canvasHeight = $canvasDimensions['height'];
 
-        $digitalRoomIds = $elements
-            ->where('type', 'room')
-            ->whereNotNull('room_id')
-            ->pluck('room_id');
-
-        $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds);
+        // Room legacy hanya disembunyikan jika mirror digital benar-benar
+        // berada pada geometri Room tersebut. ID relasi saja tidak cukup.
+        $digitalRoomIds = DigitalMapRoomMirrorResolver::matchingRoomIds(
+            $rooms,
+            $elements
+        );
+        $legacyRooms = $rooms->whereNotIn('id', $digitalRoomIds)->values();
 
         $floors = collect()
             ->merge($rooms->pluck('floor'))

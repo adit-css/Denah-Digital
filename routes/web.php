@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\DigitalMapBackgroundController;
 use App\Http\Controllers\Admin\DigitalMapElementController;
 use App\Http\Controllers\Admin\DigitalMapDesignController;
 use App\Http\Controllers\Admin\BulkMapDeletionController;
+use App\Http\Controllers\Admin\BulkMapDuplicateController;
 use App\Http\Controllers\Admin\BulkMapPositionController;
 use App\Http\Controllers\Admin\DigitalMapLabelVisibilityController;
 use App\Http\Controllers\Admin\RoomDoorMappingController;
@@ -64,6 +65,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::post('/admin/maps/{map}/bulk-elements/restore', [BulkMapDeletionController::class, 'restore'])
         ->name('admin.maps.bulk-elements.restore');
+
+    Route::post('/admin/maps/{map}/bulk-elements/duplicate', [BulkMapDuplicateController::class, 'duplicate'])
+        ->name('admin.maps.bulk-elements.duplicate');
 
     Route::put('/admin/maps/{map}/bulk-positions', [BulkMapPositionController::class, 'update'])
         ->name('admin.maps.bulk-elements.update-positions');
@@ -171,6 +175,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::put('/admin/maps/{map}/digital/rooms/geometry/bulk', [DigitalMapRoomController::class, 'bulkGeometryUpdate'])
         ->name('admin.maps.digital.rooms.geometry-bulk');
+
+    Route::post('/admin/maps/{map}/digital/rooms/{room}/duplicate', [DigitalMapRoomController::class, 'duplicate'])
+        ->name('admin.maps.digital.rooms.duplicate');
 
     Route::put('/admin/maps/{map}/digital/rooms/{room}', [DigitalMapRoomController::class, 'update'])
         ->name('admin.maps.digital.rooms.update');

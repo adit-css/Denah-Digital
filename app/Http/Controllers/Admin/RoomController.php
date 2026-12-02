@@ -82,6 +82,7 @@ class RoomController extends Controller
             'facility_options.*' => 'string|max:80',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
+        $this->assertRoomCodeAvailable($map, $validated['code'] ?? null);
 
         $submittedFacilities = array_merge(
             preg_split('/[\r\n,;]+/', (string) ($validated['facilities_text'] ?? '')) ?: [],
@@ -160,6 +161,7 @@ class RoomController extends Controller
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'remove_photo' => 'sometimes|boolean',
         ]);
+        $this->assertRoomCodeAvailable($map, $validated['code'] ?? null, (int) $room->id);
 
         if ((float) $validated['x'] + (float) $validated['width'] > $maxX + 0.0001
             || (float) $validated['y'] + (float) $validated['height'] > $maxY + 0.0001) {
@@ -378,6 +380,23 @@ class RoomController extends Controller
     }
 
 
+
+    private function assertRoomCodeAvailable(Map $map, ?string $code, ?int $ignoreRoomId = null): void
+    {
+        $normalized = mb_strtolower(trim((string) $code));
+        if ($normalized === '') return;
+
+        $query = Room::query()
+            ->where('map_id', $map->id)
+            ->whereRaw('LOWER(TRIM(code)) = ?', [$normalized]);
+        if ($ignoreRoomId) $query->where('id', '!=', $ignoreRoomId);
+
+        if ($query->exists()) {
+            throw ValidationException::withMessages([
+                'code' => ['Kode ruangan sudah digunakan. Gunakan kode yang berbeda.'],
+            ]);
+        }
+    }
 
     /** Decode and sanitize user-defined identity fields stored as a JSON object. */
     private function normalizeCustomFields(mixed $input): array

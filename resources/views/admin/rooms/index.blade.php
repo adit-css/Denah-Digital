@@ -836,6 +836,7 @@
                                 px-3 py-2 text-sm
                                 focus:border-blue-500 focus:ring-blue-500"
                         >
+                        <p class="mt-1 text-[10px] text-gray-500">Kode harus unik dalam denah ini.</p>
                     </div>
 
 
@@ -6118,6 +6119,7 @@
                                                    text-sm focus:border-blue-500
                                                    focus:ring-blue-500"
                                         >
+                                        <p class="mt-1 text-[10px] text-gray-500">Kode harus unik dalam denah ini.</p>
 
                                     </div>
 

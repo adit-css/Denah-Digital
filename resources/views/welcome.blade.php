@@ -130,7 +130,7 @@
         .map-tool-button:hover, .map-tool-button.active { border-color: #c7d8fb; color: #2459c5; background: #f2f6ff; }
         .map-tool-button svg { width: 14px; height: 14px; }
         .visitor-map-viewport { position: relative; flex: 1; min-height: 590px; overflow: hidden; border: 1px solid #d9e3ef; border-radius: 16px; background: #f7faff; box-shadow: inset 0 1px 5px rgba(22,42,72,.035); }
-        #visitor-map { display: block; width: 100%; height: 100%; min-height: 590px; touch-action: none; user-select: none; cursor: grab; }
+        #visitor-map { display: block; width: 100%; height: 100%; min-height: 590px; touch-action: pan-y; user-select: none; cursor: grab; }
         #visitor-map.panning { cursor: grabbing; }
         .map-canvas-caption { position: absolute; top: 12px; left: 13px; display: inline-flex; align-items: center; gap: 7px; max-width: calc(100% - 26px); padding: 7px 10px; border: 1px solid rgba(220,230,243,.9); border-radius: 9px; color: #63758f; background: rgba(255,255,255,.88); box-shadow: 0 3px 10px rgba(20,40,75,.045); backdrop-filter: blur(8px); font-size: 9px; font-weight: 750; pointer-events: none; }
         .map-canvas-caption i { width: 6px; height: 6px; border-radius: 50%; background: #22a06b; }
@@ -206,12 +206,12 @@
         .map-door-symbol.has-custom-door-art .digital-door-sliding-b,
         .map-door-symbol.has-custom-door-art .digital-door-extra { display:none !important; }
         .map-door-symbol.has-custom-door-art .map-door-custom-art { display:inline; }
-        .map-door-gap { stroke: #fff; stroke-width: 5.5; stroke-linecap: butt; fill: none; pointer-events: stroke; }
-        .map-door-leaf { stroke: #8b5a2b; stroke-width: 2.5; stroke-linecap: square; fill: none; pointer-events: stroke; filter: drop-shadow(0 0 .45px rgba(60,35,12,.45)); }
+        .map-door-gap { stroke: #fff; stroke-width: var(--door-gap-width, 5.5); stroke-linecap: butt; fill: none; pointer-events: stroke; }
+        .map-door-leaf { stroke: #8b5a2b; stroke-width: var(--door-leaf-width, 2.5); stroke-linecap: square; fill: none; pointer-events: stroke; filter: drop-shadow(0 0 .45px rgba(60,35,12,.45)); }
         .map-door-symbol.is-opening .map-door-leaf,
         .map-door-symbol.is-opening .map-door-arc { stroke: #159957; }
         .map-door-symbol.is-opening .map-door-handle { fill: #159957; }
-        .map-door-arc { fill: none; stroke: #b7793f; stroke-width: 1.45; stroke-dasharray: 2.5 2; opacity: .98; pointer-events: stroke; }
+        .map-door-arc { fill: none; stroke: #b7793f; stroke-width: var(--door-arc-width, 1.45); stroke-dasharray: 2.5 2; opacity: .98; pointer-events: stroke; }
         .map-door-handle { fill: #a66a32; stroke: #fff7ed; stroke-width: .8; pointer-events: all; }
         .digital-door-secondary-leaf, .digital-door-secondary-arc,
         .digital-door-extra, .digital-door-sliding-a, .digital-door-sliding-b { display: none; }
@@ -343,17 +343,19 @@
         @media(max-width:820px) { .visitor-main { grid-template-columns:1fr;padding:12px;gap:12px; } .visitor-panel { min-height:0;max-height:none; } .visitor-map-card { padding:14px; } }
         @media(max-width:540px) { .visitor-header { gap:10px;padding:11px 12px; } .visitor-brand-mark { width:39px;height:39px;border-radius:12px;font-size:20px; } .visitor-header-actions { gap:5px; } .visitor-header-button { min-height:34px;padding:7px 9px;font-size:10px; } .visitor-main { padding:9px; } .visitor-panel,.visitor-map-card { border-radius:16px;padding:13px; } .visitor-map-viewport,#visitor-map { min-height:370px; } }
         /* Mobile map: remove the tall letterbox and render a closer, pannable view. */
-        .visitor-map-utility-row { display:flex; justify-content:flex-end; margin-top:10px; }
-        .visitor-map-utility-row .visitor-zoom { position:static; width:max-content; min-width:190px; justify-content:space-between; }
+        .visitor-map-utility-row { position:static; z-index:12; display:flex; width:100%; justify-content:flex-end; margin:8px 0 0; pointer-events:auto; }
+        .visitor-map-utility-row .visitor-zoom { position:static; width:auto; min-width:0; justify-content:center; gap:3px; padding:4px; pointer-events:auto; }
+        .visitor-map-utility-row .visitor-zoom button { width:38px; height:36px; font-size:21px; }
+        .visitor-map-utility-row .visitor-zoom span { min-width:48px; }
         @media(max-width:820px) {
             .visitor-map-card { min-width:0; overflow:hidden; }
             .visitor-map-viewport { flex:0 0 auto; width:100%; height:auto !important; min-height:0 !important; aspect-ratio:var(--visitor-map-aspect,7 / 4); overflow:hidden; }
-            #visitor-map { display:block; width:100% !important; height:100% !important; min-height:0 !important; max-height:none; touch-action:none; }
+            #visitor-map { display:block; width:100% !important; height:100% !important; min-height:0 !important; max-height:none; touch-action:pan-y !important; }
             .map-canvas-caption { top:7px; left:8px; max-width:calc(100% - 16px); padding:6px 8px; font-size:8px; }
-            .visitor-map-utility-row { justify-content:stretch; margin-top:9px; }
-            .visitor-map-utility-row .visitor-zoom { width:100%; min-width:0; padding:4px 8px; }
-            .visitor-zoom button { width:42px; height:38px; font-size:22px; }
-            .visitor-zoom span { min-width:58px; font-size:11px; }
+            .visitor-map-utility-row { position:static; right:auto; bottom:auto; margin-top:8px; }
+            .visitor-map-utility-row .visitor-zoom { width:auto; min-width:0; padding:4px; border-radius:12px; }
+            .visitor-map-utility-row .visitor-zoom button { width:38px; height:36px; font-size:21px; }
+            .visitor-map-utility-row .visitor-zoom span { min-width:44px; font-size:10px; }
             .visitor-legend { gap:8px 12px; padding-top:11px; font-size:10px; }
         }
         @media(max-width:540px) {
@@ -647,10 +649,17 @@
                                 @endif
                             </g>
                         @elseif ($element->type === 'wall' && is_array($element->points) && count($element->points) >= 2)
+                            @php
+                                $visitorWallWidth = min((float) ($element->stroke_width ?? 3.5), 3.5);
+                                if ($element->room && is_numeric($element->room->width) && is_numeric($element->room->height)) {
+                                    $visitorRoomMinSidePx = min((float) $element->room->width * 12, (float) $element->room->height * 7);
+                                    $visitorWallWidth = min($visitorWallWidth, $visitorRoomMinSidePx < 36 ? 1.15 : ($visitorRoomMinSidePx < 58 ? 1.55 : ($visitorRoomMinSidePx < 82 ? 2.1 : 3.5)));
+                                }
+                            @endphp
                             @if (count($element->points) >= 3)
-                                <polygon class="visitor-wall" data-element-id="{{ $element->id }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" style="--map-wall-fill:{{ $element->fill ?? '#374151' }};--map-wall-stroke:{{ $element->stroke ?? '#111827' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
+                                <polygon class="visitor-wall" data-element-id="{{ $element->id }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" points="@foreach ($element->points as $point){{ $point[0] }},{{ $point[1] }} @endforeach" style="--map-wall-fill:{{ $element->fill ?? '#374151' }};--map-wall-stroke:{{ $element->stroke ?? '#111827' }};--map-wall-width:{{ $visitorWallWidth }}" />
                             @else
-                                <line class="visitor-wall" data-element-id="{{ $element->id }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" x1="{{ $element->points[0][0] }}" y1="{{ $element->points[0][1] }}" x2="{{ $element->points[1][0] }}" y2="{{ $element->points[1][1] }}" style="--map-wall-stroke:{{ $element->stroke ?? '#374151' }};--map-wall-width:{{ min((float) ($element->stroke_width ?? 3.5), 3.5) }}" />
+                                <line class="visitor-wall" data-element-id="{{ $element->id }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" x1="{{ $element->points[0][0] }}" y1="{{ $element->points[0][1] }}" x2="{{ $element->points[1][0] }}" y2="{{ $element->points[1][1] }}" style="--map-wall-stroke:{{ $element->stroke ?? '#374151' }};--map-wall-width:{{ $visitorWallWidth }}" />
                             @endif
                         @elseif (in_array($element->type, ['corridor', 'stairs', 'facility', 'label'], true) && $element->x !== null && $element->y !== null)
                             @php
@@ -776,7 +785,7 @@
                                 $doorDx = $openingX2 - $openingX1;
                                 $doorDy = $openingY2 - $openingY1;
                                 $doorLength = max(0.001, hypot($doorDx, $doorDy));
-                                $doorSymbolLength = min($doorLength * 0.44, $openingType === 'gate' ? 13 : 11);
+                                $doorSymbolLength = 11.0;
                                 $doorPerpX = -$doorDy / $doorLength;
                                 $doorPerpY = $doorDx / $doorLength;
                                 if (abs($doorDx) >= abs($doorDy)) {
@@ -803,8 +812,13 @@
                                 $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
                                 $doorMidX = ($openingX1 + $openingX2) / 2;
                                 $doorMidY = ($openingY1 + $openingY2) / 2;
-                                $openingDoorIconWidth = max(14, min(26, $doorLength * 0.88));
-                                $openingDoorIconHeight = max(9, min(15, $openingDoorIconWidth * 0.52));
+                                $openingDoorIconWidth = 20;
+                                $openingDoorIconHeight = 10.5;
+                                $openingRoomMinSidePx = ($opening->room && is_numeric($opening->room->width) && is_numeric($opening->room->height))
+                                    ? min((float) $opening->room->width * 12, (float) $opening->room->height * 7) : null;
+                                $openingDoorGapWidth = $openingRoomMinSidePx !== null && $openingRoomMinSidePx < 36 ? 2.8 : ($openingRoomMinSidePx !== null && $openingRoomMinSidePx < 58 ? 3.7 : ($openingRoomMinSidePx !== null && $openingRoomMinSidePx < 82 ? 4.5 : 5.5));
+                                $openingDoorLeafWidth = max(1.1, $openingDoorGapWidth * 0.45);
+                                $openingDoorArcWidth = max(0.7, $openingDoorGapWidth * 0.26);
                                 $openingDoorIconAngle = rad2deg(atan2($doorDy, $doorDx));
                                 $doorDoubleLeafX = $openingX2 - ($doorTangentX * $doorSymbolLength) + ($doorNormalX * $doorSymbolLength);
                                 $doorDoubleLeafY = $openingY2 - ($doorTangentY * $doorSymbolLength) + ($doorNormalY * $doorSymbolLength);
@@ -843,7 +857,7 @@
                         @endphp
                         @if ($openingX1 !== null)
                             @if ($isDoorSymbol)
-                                <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} {{ $openingDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ in_array($opening->design ?? 'standard', ['standard','sliding','double','folding','gate','glass','shutter'], true) ? ($opening->design ?? 'standard') : 'standard' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
+                                    <g class="map-door-symbol {{ $openingType === 'opening' ? 'is-opening' : '' }} {{ $openingDesignAsset ? 'has-custom-door-art' : '' }}" style="--door-gap-width: {{ $openingDoorGapWidth }}; --door-leaf-width: {{ $openingDoorLeafWidth }}; --door-arc-width: {{ $openingDoorArcWidth }};" data-door-design="{{ in_array($opening->design ?? 'standard', ['standard','sliding','double','folding','gate','glass','shutter'], true) ? ($opening->design ?? 'standard') : 'standard' }}" data-floor="{{ $opening->room?->floor ?? 'Lantai 1' }}" aria-label="{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }} {{ $opening->room?->name ?? '' }}">
                                     <title>{{ $openingType === 'gate' ? 'Gerbang' : ($openingType === 'opening' ? 'Bukaan' : 'Pintu') }}{{ $opening->room?->name ? ' — ' . $opening->room->name : '' }}</title>
                                     @if ($openingDesignAsset)
                                         <image class="map-door-custom-art" href="{{ asset('storage/' . $openingDesignAsset->path) }}" x="{{ $openingMidX - ($openingImageWidth / 2) }}" y="{{ $openingMidY - ($openingImageHeight / 2) }}" width="{{ $openingImageWidth }}" height="{{ $openingImageHeight }}" preserveAspectRatio="{{ $openingAssetPreserve }}" opacity="{{ $openingAssetOpacity }}" transform="{{ $openingAssetTransform }}" />
@@ -880,7 +894,7 @@
                             $doorDx = $doorX2 - $doorX1;
                             $doorDy = $doorY2 - $doorY1;
                             $doorLength = max(0.001, hypot($doorDx, $doorDy));
-                            $doorSymbolLength = min($doorLength * 0.44, strtolower((string) ($door->type ?? 'door')) === 'gate' ? 13 : 11);
+                            $doorSymbolLength = 11.0;
                             $doorSide = strtolower((string) ($door->side ?? 'top'));
                             // Keep the visitor renderer geometrically identical to the admin editor:
                             // calculate a true perpendicular normal, then orient it by the saved side.
@@ -910,8 +924,13 @@
                             $doorArc = 'M ' . $doorArcStartX . ' ' . $doorArcStartY . ' A ' . $doorSymbolLength . ' ' . $doorSymbolLength . ' 0 0 ' . $doorSweep . ' ' . $doorLeafX . ' ' . $doorLeafY;
                             $doorMidX = ($doorX1 + $doorX2) / 2;
                             $doorMidY = ($doorY1 + $doorY2) / 2;
-                            $doorIconWidth = max(14, min(26, $doorLength * 0.88));
-                            $doorIconHeight = max(9, min(15, $doorIconWidth * 0.52));
+                            $doorIconWidth = 20;
+                            $doorIconHeight = 10.5;
+                            $doorRoomMinSidePx = ($door->room && is_numeric($door->room->width) && is_numeric($door->room->height))
+                                ? min((float) $door->room->width * 12, (float) $door->room->height * 7) : null;
+                            $doorGapWidth = $doorRoomMinSidePx !== null && $doorRoomMinSidePx < 36 ? 2.8 : ($doorRoomMinSidePx !== null && $doorRoomMinSidePx < 58 ? 3.7 : ($doorRoomMinSidePx !== null && $doorRoomMinSidePx < 82 ? 4.5 : 5.5));
+                            $doorLeafWidth = max(1.1, $doorGapWidth * 0.45);
+                            $doorArcWidth = max(0.7, $doorGapWidth * 0.26);
                             $doorIconAngle = rad2deg(atan2($doorDy, $doorDx));
                             $doorDoubleLeafX = $doorX2 - ($doorTangentX * $doorSymbolLength) + ($doorNormalX * $doorSymbolLength);
                             $doorDoubleLeafY = $doorY2 - ($doorTangentY * $doorSymbolLength) + ($doorNormalY * $doorSymbolLength);
@@ -927,8 +946,8 @@
                             $doorSlideBX2 = $doorX2 - ($doorNormalX * $doorOffset); $doorSlideBY2 = $doorY2 - ($doorNormalY * $doorOffset);
                             $doorFoldingPath = 'M ' . $doorX1 . ' ' . $doorY1 . ' L ' . ($doorMidX + $doorNormalX * $doorSymbolLength) . ' ' . ($doorMidY + $doorNormalY * $doorSymbolLength) . ' L ' . $doorX2 . ' ' . $doorY2;
                             $doorDesignAsset = $digitalDesignsById->get((int) ($door->design_asset_id ?? 0));
-                            $doorImageWidth = max(16, min(42, $doorLength * .9));
-                            $doorImageHeight = 18;
+                            $doorImageWidth = 24;
+                            $doorImageHeight = 16;
                             $doorImageAngle = rad2deg(atan2($doorDy, $doorDx));
                             $doorAssetSettings = is_array($doorDesignAsset->settings ?? null) ? $doorDesignAsset->settings : [];
                             $doorAssetScale = max(0.5, min(5, (float) ($doorAssetSettings['scale'] ?? 1)));
@@ -940,7 +959,7 @@
                             $doorAssetPreserve = $doorAssetFit === 'contain' ? 'xMidYMid meet' : ($doorAssetFit === 'stretch' ? 'none' : 'xMidYMid slice');
                             $doorAssetTransform = 'translate(' . (($doorImageWidth * $doorAssetOffsetX) / 100) . ' ' . (($doorImageHeight * $doorAssetOffsetY) / 100) . ') translate(' . $doorMidX . ' ' . $doorMidY . ') rotate(' . ($doorImageAngle + $doorAssetRotation) . ') scale(' . $doorAssetScale . ') translate(-' . $doorMidX . ' -' . $doorMidY . ')';
                         @endphp
-                        <g class="map-door-symbol {{ $doorDesignAsset ? 'has-custom-door-art' : '' }}" data-door-design="{{ $door->design ?? 'standard' }}" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}" aria-label="Pintu {{ $door->room?->name ?? '' }}">
+                        <g class="map-door-symbol {{ $doorDesignAsset ? 'has-custom-door-art' : '' }}" style="--door-gap-width: {{ $doorGapWidth }}; --door-leaf-width: {{ $doorLeafWidth }}; --door-arc-width: {{ $doorArcWidth }};" data-door-design="{{ $door->design ?? 'standard' }}" data-floor="{{ $door->room?->floor ?? 'Lantai 1' }}" aria-label="Pintu {{ $door->room?->name ?? '' }}">
                             <title>Pintu{{ $door->room?->name ? ' — ' . $door->room->name : '' }}</title>
                             @if ($doorDesignAsset)
                                 <image class="map-door-custom-art" href="{{ asset('storage/' . $doorDesignAsset->path) }}" x="{{ $doorMidX - ($doorImageWidth / 2) }}" y="{{ $doorMidY - ($doorImageHeight / 2) }}" width="{{ $doorImageWidth }}" height="{{ $doorImageHeight }}" preserveAspectRatio="{{ $doorAssetPreserve }}" opacity="{{ $doorAssetOpacity }}" transform="{{ $doorAssetTransform }}" />
@@ -964,11 +983,11 @@
                 </svg>
             </div>
             <div class="visitor-map-utility-row">
-                <div class="visitor-zoom" role="group" aria-label="Kontrol zoom denah">
-                    <button type="button" id="visitor-zoom-out" aria-label="Perkecil" title="Perkecil">−</button>
-                    <span id="visitor-zoom-level">100%</span>
-                    <button type="button" id="visitor-zoom-in" aria-label="Perbesar" title="Perbesar">+</button>
-                    <button type="button" id="visitor-zoom-reset" aria-label="Reset tampilan" title="Reset tampilan">↺</button>
+                <div class="visitor-zoom" role="group" aria-label="Kontrol pembesaran denah">
+                    <button type="button" id="visitor-zoom-out" aria-label="Perkecil denah" title="Perkecil">−</button>
+                    <span id="visitor-zoom-level" aria-live="polite">100%</span>
+                    <button type="button" id="visitor-zoom-in" aria-label="Perbesar denah" title="Perbesar">+</button>
+                    <button type="button" id="visitor-zoom-reset" aria-label="Atur ulang tampilan denah" title="Atur ulang tampilan">↺</button>
                 </div>
             </div>
 
@@ -1567,7 +1586,8 @@
     function focusShape(shape) {
         try {
             const bounds = shape.getBBox();
-            const width = Math.min(canvasWidth, Math.max(235, bounds.width * 3.4));
+            // 200% berarti viewBox memakai setengah lebar kanvas penuh.
+            const width = Math.min(canvasWidth, Math.max(180, canvasWidth / 2));
             const height = width / canvasAspect;
             const centerX = bounds.x + bounds.width / 2;
             const centerY = bounds.y + bounds.height / 2;
@@ -1641,6 +1661,8 @@
         }
         updateActiveFloorIndicator();
         if (shouldFocus) {
+            const mapCard = document.getElementById('visitor-map-card');
+            mapCard?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             const shape = roomShapesById(id)[0];
             if (shape) focusShape(shape);
         }
@@ -1960,11 +1982,11 @@
 
     roomItems.forEach((item) => item.addEventListener('click', () => selectRoom(item.dataset.roomId)));
     roomShapes.forEach((shape) => {
-        shape.addEventListener('click', () => selectRoom(shape.dataset.roomId, false));
+        shape.addEventListener('click', () => selectRoom(shape.dataset.roomId, true));
         shape.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                selectRoom(shape.dataset.roomId, false);
+                selectRoom(shape.dataset.roomId, true);
             }
         });
     });
@@ -1993,9 +2015,12 @@
     });
     document.getElementById('visitor-search-clear').addEventListener('click', () => {
         searchInput.value = '';
-        searchInput.focus();
+        searchResults.classList.remove('open');
+        searchInput.setAttribute('aria-expanded', 'false');
+        clearSelection(false); // Mengembalikan viewBox ke denah penuh setelah pencarian dibersihkan.
         renderRoomList();
         renderSearchResults();
+        searchInput.focus();
     });
     document.addEventListener('click', (event) => {
         if (!event.target.closest('.visitor-search-wrap')) {
@@ -2018,14 +2043,9 @@
     }));
 
     document.getElementById('detail-close').addEventListener('click', () => {
-        detailPanel.hidden = true;
-        roomItems.forEach((button) => button.classList.remove('active'));
-        roomShapes.forEach((shape) => shape.classList.remove('is-active'));
-        activeRoomId = null;
-        const cleanUrl = new URL(window.location.href);
-        cleanUrl.searchParams.delete('room');
-        window.history.replaceState({}, '', cleanUrl);
-        captionText.textContent = 'Pilih salah satu ruangan untuk melihat lokasinya';
+        // Menutup detail Room mengembalikan denah ke skala awal juga,
+        // sama seperti tombol X pada kolom pencarian.
+        clearSelection(false);
     });
     document.getElementById('detail-share').addEventListener('click', () => {
         if (!activeRoomId) return;
@@ -2095,70 +2115,280 @@
     document.addEventListener('keyup', (event) => { if (event.code === 'Space') spacePressed = false; });
     window.addEventListener('blur', () => { spacePressed = false; });
 
-    const activeTouchPointers = new Map();
-    let pinchState = null;
-    let suppressRoomTapUntil = 0;
+    // Gestur denah pada ponsel:
+    // - Cubit dua jari: zoom terkunci pada titik tengah jari.
+    // - Satu jari: geser denah ke semua arah.
+    // - Scroll halaman baru diteruskan ketika gerakan vertikal sudah mentok
+    //   di batas atas/bawah denah.
+    let mobileTouchState = null;
+    let mobilePinchState = null;
+    const clampMobileView = () => {
+        viewBox.width = Math.min(canvasWidth, Math.max(110, viewBox.width));
+        viewBox.height = viewBox.width / canvasAspect;
+        viewBox.x = Math.max(0, Math.min(canvasWidth - viewBox.width, viewBox.x));
+        viewBox.y = Math.max(0, Math.min(canvasHeight - viewBox.height, viewBox.y));
+    };
+    const touchDistance = (a, b) => Math.max(1, Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY));
+    const touchCenter = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+    function clientPointToVisitorSvg(clientX, clientY) {
+        try {
+            const matrix = svg.getScreenCTM();
+            if (!matrix) return null;
+            const point = svg.createSVGPoint();
+            point.x = clientX;
+            point.y = clientY;
+            const transformed = point.matrixTransform(matrix.inverse());
+            return { x: transformed.x, y: transformed.y, matrix };
+        } catch (_) {
+            return null;
+        }
+    }
+    let visitorPageScrollPending = 0;
+    let visitorPageScrollFrame = 0;
+    let visitorPageScrollMomentumFrame = 0;
+    let visitorPageScrollRoot = null;
+    let visitorPageScrollBehavior = null;
+    let visitorPageScrollVelocity = 0;
 
-    svg.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'touch') {
-            activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-            if (activeTouchPointers.size === 2) {
-                const points = [...activeTouchPointers.values()];
-                const centerX = (points[0].x + points[1].x) / 2;
-                const centerY = (points[0].y + points[1].y) / 2;
-                const rect = svg.getBoundingClientRect();
-                const centerRatioX = Math.max(0, Math.min(1, (centerX - rect.left) / Math.max(1, rect.width)));
-                const centerRatioY = Math.max(0, Math.min(1, (centerY - rect.top) / Math.max(1, rect.height)));
-                const distance = Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
-                pinchState = {
-                    pointerIds: [...activeTouchPointers.keys()],
-                    startDistance: distance,
-                    startViewBox: { ...viewBox },
-                    anchorX: viewBox.x + viewBox.width * centerRatioX,
-                    anchorY: viewBox.y + viewBox.height * centerRatioY,
+    function beginVisitorPageScrollGesture() {
+        const rootNode = document.documentElement;
+        const isNewGesture = !visitorPageScrollRoot || Boolean(visitorPageScrollMomentumFrame);
+        if (!visitorPageScrollRoot && rootNode) {
+            visitorPageScrollRoot = rootNode;
+            visitorPageScrollBehavior = rootNode.style.scrollBehavior;
+            rootNode.style.scrollBehavior = 'auto';
+        }
+        if (visitorPageScrollMomentumFrame) {
+            cancelAnimationFrame(visitorPageScrollMomentumFrame);
+            visitorPageScrollMomentumFrame = 0;
+        }
+        if (isNewGesture) visitorPageScrollVelocity = 0;
+    }
+
+    function queueVisitorPageScroll(delta) {
+        if (!Number.isFinite(delta) || Math.abs(delta) < 0.1) return;
+        beginVisitorPageScrollGesture();
+        const boundedDelta = Math.max(-48, Math.min(48, delta * 1.12));
+        visitorPageScrollPending += boundedDelta;
+        visitorPageScrollVelocity = visitorPageScrollVelocity * 0.38 + boundedDelta * 0.62;
+        if (visitorPageScrollFrame) return;
+        visitorPageScrollFrame = requestAnimationFrame(() => {
+            visitorPageScrollFrame = 0;
+            const scroller = document.scrollingElement || document.documentElement || document.body;
+            const amount = visitorPageScrollPending;
+            visitorPageScrollPending = 0;
+            if (scroller && amount) scroller.scrollTop += amount;
+            if (!amount) restoreVisitorPageScrollBehavior();
+        });
+    }
+
+    function restoreVisitorPageScrollBehavior() {
+        if (visitorPageScrollFrame || visitorPageScrollMomentumFrame || Math.abs(visitorPageScrollPending) > 0.01) return;
+        if (visitorPageScrollRoot) visitorPageScrollRoot.style.scrollBehavior = visitorPageScrollBehavior || '';
+        visitorPageScrollRoot = null;
+        visitorPageScrollBehavior = null;
+        visitorPageScrollVelocity = 0;
+    }
+
+    function finishVisitorPageScrollGesture() {
+        const startMomentum = () => {
+            visitorPageScrollFrame = 0;
+            const scroller = document.scrollingElement || document.documentElement || document.body;
+            if (!scroller) { restoreVisitorPageScrollBehavior(); return; }
+            let velocity = Math.max(-26, Math.min(26, visitorPageScrollVelocity * 1.2));
+            if (Math.abs(velocity) < 1.15) { restoreVisitorPageScrollBehavior(); return; }
+            const step = () => {
+                const before = scroller.scrollTop;
+                scroller.scrollTop = before + velocity;
+                const moved = Math.abs(scroller.scrollTop - before) > 0.1;
+                velocity *= 0.89;
+                if (!moved || Math.abs(velocity) < 0.35) {
+                    visitorPageScrollMomentumFrame = 0;
+                    restoreVisitorPageScrollBehavior();
+                    return;
+                }
+                visitorPageScrollMomentumFrame = requestAnimationFrame(step);
+            };
+            visitorPageScrollMomentumFrame = requestAnimationFrame(step);
+        };
+
+        if (visitorPageScrollFrame || Math.abs(visitorPageScrollPending) > 0.01) {
+            requestAnimationFrame(() => {
+                if (visitorPageScrollFrame || Math.abs(visitorPageScrollPending) > 0.01) {
+                    requestAnimationFrame(finishVisitorPageScrollGesture);
+                    return;
+                }
+                startMomentum();
+            });
+        } else {
+            startMomentum();
+        }
+    }
+
+    function startSingleTouchPan(touch) {
+        let transform = null;
+        try {
+            const screenMatrix = svg.getScreenCTM();
+            const inverse = screenMatrix?.inverse();
+            if (screenMatrix && inverse) {
+                transform = {
+                    inverseA: inverse.a, inverseB: inverse.b,
+                    inverseC: inverse.c, inverseD: inverse.d,
                 };
-                panState = null;
-                suppressRoomTapUntil = performance.now() + 500;
-                try { svg.setPointerCapture(pinchState.pointerIds[0]); } catch (_) {}
-                try { svg.setPointerCapture(pinchState.pointerIds[1]); } catch (_) {}
-                svg.classList.add('panning');
-                captionText.textContent = 'Cubitan dua jari untuk zoom · geser untuk berpindah';
-                event.preventDefault();
-                return;
             }
+        } catch (_) {}
+        mobileTouchState = {
+            startX: touch.clientX,
+            startY: touch.clientY,
+            lastX: touch.clientX,
+            lastY: touch.clientY,
+            transform,
+            moved: false,
+        };
+    }
+
+    svg.addEventListener('touchstart', event => {
+        if (event.touches.length === 1) {
+            startSingleTouchPan(event.touches[0]);
+            mobilePinchState = null;
+            return;
+        }
+        if (event.touches.length >= 2) {
+            const a = event.touches[0], b = event.touches[1];
+            const center = touchCenter(a, b);
+            const anchor = clientPointToVisitorSvg(center.x, center.y);
+            if (!anchor) return;
+            mobilePinchState = {
+                startDistance: touchDistance(a, b),
+                startViewBox: { ...viewBox },
+            };
+            mobileTouchState = null;
+            suppressRoomTapUntil = performance.now() + 500;
+            if (event.cancelable) event.preventDefault();
+        }
+    }, { passive: false });
+
+    svg.addEventListener('touchmove', event => {
+        if (event.touches.length >= 2 && mobilePinchState) {
+            const a = event.touches[0], b = event.touches[1];
+            const center = touchCenter(a, b);
+            // Gunakan matriks layar aktual (termasuk auto-landscape/rotasi CSS),
+            // bukan rasio kotak pembatas yang meleset pada ponsel.
+            const currentCenter = clientPointToVisitorSvg(center.x, center.y);
+            if (!currentCenter) return;
+            const ratioX = Math.max(0, Math.min(1, (currentCenter.x - viewBox.x) / Math.max(1, viewBox.width)));
+            const ratioY = Math.max(0, Math.min(1, (currentCenter.y - viewBox.y) / Math.max(1, viewBox.height)));
+            const nextWidth = Math.max(110, Math.min(canvasWidth,
+                mobilePinchState.startViewBox.width * mobilePinchState.startDistance / touchDistance(a, b)));
+            const nextHeight = nextWidth / canvasAspect;
+            viewBox.width = nextWidth;
+            viewBox.height = nextHeight;
+            // Pertahankan titik yang sekarang tepat berada di bawah titik tengah
+            // kedua jari. Memakai anchor awal membuat zoom terasa tertinggal saat
+            // jari ikut bergeser; currentCenter mengikuti perpindahan midpoint.
+            viewBox.x = currentCenter.x - ratioX * nextWidth;
+            viewBox.y = currentCenter.y - ratioY * nextHeight;
+            clampMobileView();
+            renderViewBox();
+            if (event.cancelable) event.preventDefault();
+            return;
         }
 
-        const isTouchOnBackground = event.pointerType === 'touch' && !event.target.closest('[data-room-shape]');
-        if (!(spacePressed || event.button === 1 || isTouchOnBackground)) return;
+        if (event.touches.length !== 1 || !mobileTouchState) return;
+        const touch = event.touches[0];
+        const totalX = touch.clientX - mobileTouchState.startX;
+        const totalY = touch.clientY - mobileTouchState.startY;
+        if (!mobileTouchState.moved && Math.hypot(totalX, totalY) < 5) return;
+        if (!mobileTouchState.moved) {
+            mobileTouchState.moved = true;
+            suppressRoomTapUntil = performance.now() + 500;
+        }
+
+        // Matriks layar disimpan saat jari menyentuh denah. Komponen linear
+        // tidak berubah selama satu gesture, jadi getScreenCTM/inverse tidak
+        // perlu dihitung ulang pada setiap frame sentuhan.
+        let transform = mobileTouchState.transform;
+        if (!transform) {
+            try {
+                const screenMatrix = svg.getScreenCTM();
+                const inverse = screenMatrix?.inverse();
+                if (!screenMatrix || !inverse) return;
+                transform = mobileTouchState.transform = {
+                    inverseA: inverse.a, inverseB: inverse.b,
+                    inverseC: inverse.c, inverseD: inverse.d,
+                };
+            } catch (_) { return; }
+        }
+        const deltaScreenX = touch.clientX - mobileTouchState.lastX;
+        const deltaScreenY = touch.clientY - mobileTouchState.lastY;
+        const deltaMapX = (transform.inverseA * deltaScreenX) + (transform.inverseC * deltaScreenY);
+        const deltaMapY = (transform.inverseB * deltaScreenX) + (transform.inverseD * deltaScreenY);
+        const previousViewX = viewBox.x;
+        const previousViewY = viewBox.y;
+        const requestedX = previousViewX - deltaMapX;
+        const requestedY = previousViewY - deltaMapY;
+        viewBox.x = requestedX;
+        viewBox.y = requestedY;
+        clampMobileView();
+
+        const blockedMapX = requestedX - viewBox.x;
+        const blockedMapY = requestedY - viewBox.y;
+        const verticalScreenGesture = Math.abs(deltaScreenY) >= Math.abs(deltaScreenX) * 0.72;
+        const mapActuallyMoved = Math.abs(viewBox.x - previousViewX) > 0.0001
+            || Math.abs(viewBox.y - previousViewY) > 0.0001;
+
+        mobileTouchState.lastX = touch.clientX;
+        mobileTouchState.lastY = touch.clientY;
+        // Di batas denah, jangan render ulang viewBox yang sudah mentok. Ini
+        // menghindari pekerjaan SVG yang tidak perlu saat halaman mengambil scroll.
+        if (mapActuallyMoved) renderViewBox();
+
+        // Di tepi denah, serahkan gerakan vertikal ke halaman melalui satu
+        // penulisan scrollTop per frame. Jangan hitung scrollHeight/clientHeight
+        // pada setiap touchmove karena itu memicu layout read berulang di HP.
+        if (verticalScreenGesture) {
+            const axisBlocked = Math.abs(blockedMapX) > 0.001 || Math.abs(blockedMapY) > 0.001;
+            if (axisBlocked) {
+                // Saat salah satu tepi denah menahan gerakan vertikal layar,
+                // oper seluruh gerakan jari ke halaman. Jangan hanya meneruskan
+                // sisa proyeksi koordinat SVG: pada auto-landscape sisa itu bisa
+                // hampir nol meskipun denah sudah mentok di sumbu horizontal.
+                // Jari ke bawah = scroll halaman ke atas; jari ke atas = ke bawah.
+                queueVisitorPageScroll(-deltaScreenY * 1.22);
+            }
+        }
+        if (event.cancelable) event.preventDefault();
+    }, { passive: false });
+
+    function finishMobileTouch(event) {
+        if (event.touches && event.touches.length === 1) {
+            // Setelah pinch dilepas menjadi satu jari, lanjutkan pan dari posisi
+            // jari yang tersisa tanpa loncatan koordinat.
+            startSingleTouchPan(event.touches[0]);
+            mobilePinchState = null;
+            return;
+        }
+        if (!event.touches || event.touches.length < 2) mobilePinchState = null;
+        if (!event.touches || event.touches.length === 0) {
+            mobileTouchState = null;
+            finishVisitorPageScrollGesture();
+        }
+    }
+    svg.addEventListener('touchend', finishMobileTouch, { passive: true });
+    svg.addEventListener('touchcancel', finishMobileTouch, { passive: true });
+
+    // Mouse/trackpad panning pada desktop tetap tersedia dengan Space atau klik tengah.
+    svg.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch') return;
+        if (!(spacePressed || event.button === 1)) return;
         event.preventDefault();
         const rect = svg.getBoundingClientRect();
         panState = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, rectWidth: rect.width, rectHeight: rect.height };
         try { svg.setPointerCapture(event.pointerId); } catch (_) {}
         svg.classList.add('panning');
     });
-    svg.addEventListener('pointermove', (event) => {
-        if (event.pointerType === 'touch' && activeTouchPointers.has(event.pointerId)) {
-            activeTouchPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-        }
-        if (pinchState && pinchState.pointerIds.every(id => activeTouchPointers.has(id))) {
-            const points = pinchState.pointerIds.map(id => activeTouchPointers.get(id));
-            const centerX = (points[0].x + points[1].x) / 2;
-            const centerY = (points[0].y + points[1].y) / 2;
-            const rect = svg.getBoundingClientRect();
-            const ratioX = Math.max(0, Math.min(1, (centerX - rect.left) / Math.max(1, rect.width)));
-            const ratioY = Math.max(0, Math.min(1, (centerY - rect.top) / Math.max(1, rect.height)));
-            const distance = Math.max(1, Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y));
-            const nextWidth = Math.max(180, Math.min(canvasWidth, pinchState.startViewBox.width * pinchState.startDistance / distance));
-            const nextHeight = nextWidth / canvasAspect;
-            viewBox.width = nextWidth;
-            viewBox.height = nextHeight;
-            viewBox.x = Math.max(0, Math.min(canvasWidth - nextWidth, pinchState.anchorX - ratioX * nextWidth));
-            viewBox.y = Math.max(0, Math.min(canvasHeight - nextHeight, pinchState.anchorY - ratioY * nextHeight));
-            renderViewBox();
-            event.preventDefault();
-            return;
-        }
-        if (!panState || panState.pointerId !== event.pointerId) return;
+    svg.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch' || !panState || panState.pointerId !== event.pointerId) return;
         const dx = (event.clientX - panState.x) * (viewBox.width / panState.rectWidth);
         const dy = (event.clientY - panState.y) * (viewBox.height / panState.rectHeight);
         viewBox.x = Math.max(0, Math.min(canvasWidth - viewBox.width, viewBox.x - dx));
@@ -2168,14 +2398,6 @@
         renderViewBox();
     });
     function stopPan(event) {
-        if (event?.pointerType === 'touch') activeTouchPointers.delete(event.pointerId);
-        if (pinchState && (!event || pinchState.pointerIds.includes(event.pointerId))) {
-            pinchState = null;
-            panState = null;
-            svg.classList.remove('panning');
-            suppressRoomTapUntil = performance.now() + 350;
-            return;
-        }
         if (!panState || (event && panState.pointerId !== event.pointerId)) return;
         try { svg.releasePointerCapture(panState.pointerId); } catch (_) {}
         panState = null;
@@ -2183,12 +2405,6 @@
     }
     svg.addEventListener('pointerup', stopPan);
     svg.addEventListener('pointercancel', stopPan);
-    svg.addEventListener('click', event => {
-        if (performance.now() < suppressRoomTapUntil) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }
-    }, true);
     svg.addEventListener('contextmenu', (event) => { if (spacePressed) event.preventDefault(); });
 
     // Always show the complete map immediately: All Floors, all categories,
@@ -2210,6 +2426,80 @@
 })();
 </script>
 <link rel="stylesheet" href="{{ asset('css/site-refresh.css') }}?v=20261126-03">
-<link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261126-v19-blueprint-multiselect-home-polish">
+<link rel="stylesheet" href="{{ asset('css/school-atlas-polish.css') }}?v=20261202-mobile-map-scroll-zoom-fix">
+<style id="visitor-mobile-map-interaction-fix">
+    /* Gestur peta ditangani JS agar dapat berpindah ke scroll halaman hanya
+       setelah viewBox menyentuh batas vertikal. Kontrol zoom berada di luar peta. */
+    @media (max-width: 820px) {
+        body.visitor-page-body .visitor-map-card { overflow: visible !important; }
+        body.visitor-page-body .visitor-map-viewport {
+            position: relative !important;
+            overflow: hidden !important;
+            overscroll-behavior: contain !important;
+        }
+        body.visitor-page-body #visitor-map {
+            touch-action: none !important;
+            overscroll-behavior: contain !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+        }
+        body.visitor-page-body .visitor-map-utility-row {
+            position: static !important;
+            z-index: 2 !important;
+            display: flex !important;
+            width: 100% !important;
+            margin: 8px 0 0 !important;
+            padding: 0 !important;
+            justify-content: flex-end !important;
+            pointer-events: auto !important;
+        }
+        body.visitor-page-body .visitor-map-utility-row .visitor-zoom {
+            display: flex !important;
+            position: static !important;
+            width: auto !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 3px !important;
+            gap: 3px !important;
+            justify-content: center !important;
+            align-items: center !important;
+            border: 1px solid rgba(188, 202, 222, .95) !important;
+            border-radius: 11px !important;
+            background: rgba(255, 255, 255, .98) !important;
+            box-shadow: 0 3px 10px rgba(24, 48, 84, .10) !important;
+            pointer-events: auto !important;
+        }
+        body.visitor-page-body .visitor-map-utility-row .visitor-zoom button {
+            display: grid !important;
+            width: 34px !important;
+            height: 32px !important;
+            min-width: 34px !important;
+            padding: 0 !important;
+            place-items: center !important;
+            border: 0 !important;
+            border-radius: 8px !important;
+            background: #edf3fc !important;
+            color: #1e4d91 !important;
+            font-size: 19px !important;
+            font-weight: 800 !important;
+            line-height: 1 !important;
+            touch-action: manipulation !important;
+        }
+        body.visitor-page-body .visitor-map-utility-row .visitor-zoom span {
+            min-width: 42px !important;
+            padding: 0 2px !important;
+            color: #536780 !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+            text-align: center !important;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+    @media (max-width: 420px) {
+        body.visitor-page-body .visitor-map-utility-row .visitor-zoom button {
+            width: 32px !important; height: 30px !important; min-width: 32px !important;
+        }
+    }
+</style>
 </body>
 </html>

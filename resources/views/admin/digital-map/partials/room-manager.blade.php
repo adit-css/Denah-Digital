@@ -45,6 +45,7 @@
             </label>
             <label>Kode
                 <input id="room-info-code" type="text" maxlength="50" autocomplete="off">
+                <small class="mt-1 block text-[10px] text-gray-500">Kode harus unik dalam denah ini. Kode yang sudah digunakan tidak dapat disimpan.</small>
             </label>
             <label>Lantai
                 <select id="room-info-floor"><option value="Lantai 1">Lantai 1</option><option value="Lantai 2">Lantai 2</option></select>
@@ -152,6 +153,7 @@
                 <div class="flex flex-wrap items-center gap-2 lg:justify-end">
                     <button type="button" data-room-manager-action="select" class="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100">📍 Pilih</button>
                     <button type="button" data-room-manager-action="edit" class="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-100">✏️ Edit</button>
+                    <button type="button" data-room-manager-action="duplicate" class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">⧉ Duplikat</button>
                 </div>
             </article>
         @empty

@@ -112,6 +112,7 @@ class DigitalMapRoomController extends Controller
             'width' => ['required', 'numeric', 'min:10', 'max:' . $canvasWidth],
             'height' => ['required', 'numeric', 'min:10', 'max:' . $canvasHeight],
         ]);
+        $this->assertRoomCodeAvailable($map, $validated['code'] ?? null);
 
         $x = (float) $validated['x'];
         $y = (float) $validated['y'];
@@ -162,7 +163,7 @@ class DigitalMapRoomController extends Controller
                 'metadata' => ['show_label' => true],
             ]);
 
-            $setup = app(RoomDigitalSetupService::class)->ensure($room);
+            $setup = $this->syncRoomDoorRequirement($room);
 
             return [
                 'room' => $room->fresh(),
@@ -204,6 +205,7 @@ class DigitalMapRoomController extends Controller
             'rooms.*.facilities_text' => 'nullable|string|max:4000',
             'rooms.*.requires_door' => 'required|boolean',
         ]);
+        $this->assertBulkRoomCodesAvailable($map, $validated['rooms']);
 
         $identityService = app(RoomIdentityFields::class);
         $sharedIdentityFields = $identityService->keysForMap($map);
@@ -263,9 +265,15 @@ class DigitalMapRoomController extends Controller
                         'updated_at' => now(),
                     ]);
 
-                if ($previousRequiresDoor !== (bool) $room->requires_door) {
-                    app(RoomDigitalSetupService::class)->ensure($room->fresh());
-                }
+                // Sinkronkan status pintu pada SETIAP penyimpanan, bukan hanya
+                // ketika nilai checkbox berubah. Ini juga membersihkan Door lama
+                // yang tertinggal dari penyimpanan versi sebelumnya.
+                $doorSync = $this->syncRoomDoorRequirement($room->fresh());
+                $doorArtifactsChanged = $previousRequiresDoor !== (bool) $room->requires_door
+                    || !empty($doorSync['deleted_door_records'])
+                    || !empty($doorSync['deleted_opening_records'])
+                    || !empty($doorSync['deleted_door_elements'])
+                    || !empty($doorSync['created_door']);
 
                 $fresh = $room->fresh();
                 $result[] = [
@@ -279,6 +287,7 @@ class DigitalMapRoomController extends Controller
                     'description' => $fresh->description,
                     'facilities_text' => is_array($fresh->facilities) ? implode("\n", $fresh->facilities) : '',
                     'requires_door' => (bool) $fresh->requires_door,
+                    'door_artifacts_changed' => $doorArtifactsChanged,
                     'x' => (float) $fresh->x,
                     'y' => (float) $fresh->y,
                     'width' => (float) $fresh->width,
@@ -299,6 +308,7 @@ class DigitalMapRoomController extends Controller
             'success' => true,
             'message' => count($updatedRooms) . ' Room berhasil diperbarui.',
             'rooms' => $updatedRooms,
+            'door_artifacts_changed' => collect($updatedRooms)->contains(fn (array $room) => !empty($room['door_artifacts_changed'])),
             'identity_fields' => $identityService->keysForMap($map),
             'identity_rooms' => $identityRooms,
         ]);
@@ -517,6 +527,195 @@ class DigitalMapRoomController extends Controller
         ]);
     }
 
+    /**
+     * Create a copy of a Room and its digital geometry. The original name and
+     * room data are retained; the new code receives an incrementing suffix.
+     */
+    public function duplicate(Map $map, Room $room): JsonResponse
+    {
+        if ((int) $room->map_id !== (int) $map->id) {
+            abort(404);
+        }
+
+        $canvas = DigitalMapCanvasSettings::dimensions($map);
+        $canvasWidth = (float) $canvas['width'];
+        $canvasHeight = (float) $canvas['height'];
+        $sourceRoomElement = $map->mapElements()
+            ->where('room_id', $room->id)
+            ->where('type', 'room')
+            ->orderBy('id')
+            ->first();
+
+        $sourceX = $sourceRoomElement
+            ? (float) $sourceRoomElement->x
+            : ((float) ($room->x ?? 0) / 100) * $canvasWidth;
+        $sourceY = $sourceRoomElement
+            ? (float) $sourceRoomElement->y
+            : ((float) ($room->y ?? 0) / 100) * $canvasHeight;
+        $width = $sourceRoomElement
+            ? (float) $sourceRoomElement->width
+            : ((float) ($room->width ?? 10) / 100) * $canvasWidth;
+        $height = $sourceRoomElement
+            ? (float) $sourceRoomElement->height
+            : ((float) ($room->height ?? 8) / 100) * $canvasHeight;
+
+        $offsetX = max(12.0, min(28.0, $canvasWidth * 0.02));
+        $offsetY = max(12.0, min(28.0, $canvasHeight * 0.025));
+        $newX = $sourceX + $offsetX;
+        $newY = $sourceY + $offsetY;
+        if ($newX + $width > $canvasWidth) $newX = max(0.0, $sourceX - $offsetX);
+        if ($newY + $height > $canvasHeight) $newY = max(0.0, $sourceY - $offsetY);
+        $newX = max(0.0, min($canvasWidth - $width, $newX));
+        $newY = max(0.0, min($canvasHeight - $height, $newY));
+        $deltaX = $newX - $sourceX;
+        $deltaY = $newY - $sourceY;
+        $percentDeltaX = $canvasWidth > 0 ? ($deltaX / $canvasWidth) * 100 : 0;
+        $percentDeltaY = $canvasHeight > 0 ? ($deltaY / $canvasHeight) * 100 : 0;
+
+        $duplicate = DB::transaction(function () use (
+            $map, $room, $canvasWidth, $canvasHeight,
+            $newX, $newY, $width, $height, $deltaX, $deltaY,
+            $percentDeltaX, $percentDeltaY
+        ): Room {
+            $lockedRoom = Room::query()
+                ->where('map_id', $map->id)
+                ->whereKey($room->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $copy = $lockedRoom->replicate();
+            $copy->map_id = $map->id;
+            $copy->code = $this->nextDuplicateRoomCode($map, $lockedRoom->code);
+            $copy->x = round(($newX / max(1, $canvasWidth)) * 100, 4);
+            $copy->y = round(($newY / max(1, $canvasHeight)) * 100, 4);
+            $copy->width = round(($width / max(1, $canvasWidth)) * 100, 4);
+            $copy->height = round(($height / max(1, $canvasHeight)) * 100, 4);
+
+            // Beri salinan foto file terpisah agar menghapus salah satu Room
+            // tidak menghapus foto milik Room lainnya.
+            if ($lockedRoom->photo_path) {
+                // Jangan biarkan salinan menunjuk ke file foto sumber bila file
+                // lama tidak ditemukan atau proses penyalinan gagal.
+                $copy->photo_path = null;
+                if (Storage::disk('public')->exists($lockedRoom->photo_path)) {
+                    $extension = pathinfo($lockedRoom->photo_path, PATHINFO_EXTENSION) ?: 'jpg';
+                    $copyPhoto = 'room-photos/' . \Illuminate\Support\Str::uuid() . '.' . $extension;
+                    if (!Storage::disk('public')->copy($lockedRoom->photo_path, $copyPhoto)) {
+                        throw new \RuntimeException('Foto ruangan tidak dapat disalin.');
+                    }
+                    $copy->photo_path = $copyPhoto;
+                }
+            }
+            $copy->save();
+
+            // Salin seluruh objek yang menempel pada Room: geometri utama,
+            // desain/fasilitas tambahan, serta metadata tampilannya.
+            $sourceElements = $map->mapElements()
+                ->where('room_id', $lockedRoom->id)
+                ->orderBy('id')
+                ->get();
+            $createdPrimaryElement = false;
+            foreach ($sourceElements as $sourceElement) {
+                $elementCopy = $sourceElement->replicate();
+                $elementCopy->map_id = $map->id;
+                $elementCopy->room_id = $copy->id;
+                if ($sourceElement->type === 'room') {
+                    // Satu Room hanya perlu satu geometri utama. Data lama yang
+                    // kebetulan mempunyai mirror Room ganda tidak ikut digandakan.
+                    if ($createdPrimaryElement) continue;
+                    $elementCopy->name = $copy->name;
+                    $elementCopy->floor = $copy->floor;
+                    $elementCopy->x = round($newX, 4);
+                    $elementCopy->y = round($newY, 4);
+                    $elementCopy->width = round($width, 4);
+                    $elementCopy->height = round($height, 4);
+                    $createdPrimaryElement = true;
+                } else {
+                    if (is_numeric($elementCopy->x)) $elementCopy->x = round(max(0, min($canvasWidth - (float) ($elementCopy->width ?? 0), (float) $elementCopy->x + $deltaX)), 4);
+                    if (is_numeric($elementCopy->y)) $elementCopy->y = round(max(0, min($canvasHeight - (float) ($elementCopy->height ?? 0), (float) $elementCopy->y + $deltaY)), 4);
+                    if (is_array($elementCopy->points)) {
+                        $elementCopy->points = $this->translateElementPoints($elementCopy->points, $deltaX, $deltaY);
+                    }
+                }
+                $elementCopy->save();
+            }
+
+            if (!$createdPrimaryElement) {
+                $map->mapElements()->create([
+                    'room_id' => $copy->id,
+                    'type' => 'room',
+                    'name' => $copy->name,
+                    'floor' => $copy->floor ?: 'Lantai 1',
+                    'x' => round($newX, 4),
+                    'y' => round($newY, 4),
+                    'width' => round($width, 4),
+                    'height' => round($height, 4),
+                    'fill' => '#bfdbfe',
+                    'stroke' => '#2563eb',
+                    'stroke_width' => 2,
+                    'z_index' => 10,
+                    'metadata' => ['show_label' => true],
+                ]);
+            }
+
+            // Kloning Wall mengembalikan ID baru agar Opening salinan mengarah
+            // ke dinding salinannya, bukan ke dinding milik Room asli.
+            $wallIdMap = [];
+            foreach ($lockedRoom->walls()->orderBy('id')->get() as $sourceWall) {
+                $wallCopy = $sourceWall->replicate();
+                $wallCopy->map_id = $map->id;
+                $wallCopy->room_id = $copy->id;
+                $wallCopy->x1 = round((float) $sourceWall->x1 + $percentDeltaX, 4);
+                $wallCopy->y1 = round((float) $sourceWall->y1 + $percentDeltaY, 4);
+                $wallCopy->x2 = round((float) $sourceWall->x2 + $percentDeltaX, 4);
+                $wallCopy->y2 = round((float) $sourceWall->y2 + $percentDeltaY, 4);
+                if ($wallCopy->reason) $wallCopy->reason = str_replace('#' . $lockedRoom->id, '#' . $copy->id, $wallCopy->reason);
+                $wallCopy->save();
+                $wallIdMap[(int) $sourceWall->id] = (int) $wallCopy->id;
+            }
+
+            foreach ($lockedRoom->doors()->orderBy('id')->get() as $sourceDoor) {
+                $doorCopy = $sourceDoor->replicate();
+                $doorCopy->map_id = $map->id;
+                $doorCopy->room_id = $copy->id;
+                $doorCopy->x1 = round((float) $sourceDoor->x1 + $percentDeltaX, 4);
+                $doorCopy->y1 = round((float) $sourceDoor->y1 + $percentDeltaY, 4);
+                $doorCopy->x2 = round((float) $sourceDoor->x2 + $percentDeltaX, 4);
+                $doorCopy->y2 = round((float) $sourceDoor->y2 + $percentDeltaY, 4);
+                $doorCopy->save();
+            }
+
+            foreach ($lockedRoom->openings()->orderBy('id')->get() as $sourceOpening) {
+                $openingCopy = $sourceOpening->replicate();
+                $openingCopy->map_id = $map->id;
+                $openingCopy->room_id = $copy->id;
+                $openingCopy->x1 = round((float) $sourceOpening->x1 + $percentDeltaX, 4);
+                $openingCopy->y1 = round((float) $sourceOpening->y1 + $percentDeltaY, 4);
+                $openingCopy->x2 = round((float) $sourceOpening->x2 + $percentDeltaX, 4);
+                $openingCopy->y2 = round((float) $sourceOpening->y2 + $percentDeltaY, 4);
+                if (is_numeric($sourceOpening->x)) $openingCopy->x = round((float) $sourceOpening->x + $percentDeltaX, 4);
+                if (is_numeric($sourceOpening->y)) $openingCopy->y = round((float) $sourceOpening->y + $percentDeltaY, 4);
+                if ($sourceOpening->wall_id) {
+                    $openingCopy->wall_id = $wallIdMap[(int) $sourceOpening->wall_id] ?? null;
+                }
+                $openingCopy->save();
+            }
+
+            // Melengkapi Wall/pintu awal bila Room sumber memang belum memiliki
+            // struktur digital lengkap; elemen yang sudah disalin tidak digandakan.
+            $this->syncRoomDoorRequirement($copy);
+
+            return $copy->fresh();
+        }, 3);
+
+        return response()->json([
+            'success' => true,
+            'message' => "Ruangan {$duplicate->name} berhasil diduplikat. Kode salinan: {$duplicate->code}.",
+            'room' => $duplicate,
+            'source_room_id' => (int) $room->id,
+        ], 201);
+    }
+
     public function update(Request $request, Map $map, Room $room): JsonResponse
     {
         if ((int) $room->map_id !== (int) $map->id) {
@@ -534,6 +733,7 @@ class DigitalMapRoomController extends Controller
             'facilities_text' => 'nullable|string|max:4000',
             'requires_door' => 'sometimes|boolean',
         ]);
+        $this->assertRoomCodeAvailable($map, $validated['code'] ?? null, (int) $room->id);
 
         $updatedRoom = DB::transaction(function () use ($map, $room, $validated): Room {
             $lockedRoom = Room::query()
@@ -575,7 +775,7 @@ class DigitalMapRoomController extends Controller
 
             // Saat admin mengaktifkan opsi pintu pada panel informasi, buat
             // pintu awal jika belum ada. Wall yang sudah ada tidak digandakan.
-            $setup = app(RoomDigitalSetupService::class)->ensure($lockedRoom);
+            $setup = $this->syncRoomDoorRequirement($lockedRoom);
 
             $map->mapElements()
                 ->where('room_id', $lockedRoom->id)
@@ -614,6 +814,134 @@ class DigitalMapRoomController extends Controller
         ]);
     }
 
+
+    /**
+     * Keep the Room's Door checkbox authoritative. The setup service still
+     * ensures perimeter Walls; Door/Gate artifacts are removed when the Room
+     * explicitly does not require a door, including legacy leftovers.
+     */
+    private function syncRoomDoorRequirement(Room $room): array
+    {
+        $setup = app(RoomDigitalSetupService::class)->ensure($room);
+        $setup = is_array($setup) ? $setup : [];
+        $setup['deleted_door_records'] = 0;
+        $setup['deleted_opening_records'] = 0;
+        $setup['deleted_door_elements'] = 0;
+
+        if (!(bool) $room->requires_door) {
+            // Hapus pintu lama dari semua penyimpanan yang digunakan aplikasi.
+            // Sebagian Opening lama hanya terhubung melalui wall_id, bukan
+            // room_id, sehingga dinding milik Room juga perlu diperiksa.
+            $wallIds = $room->walls()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $setup['deleted_door_records'] = (int) $room->doors()->delete();
+            $openingQuery = Opening::query()
+                ->where('map_id', $room->map_id)
+                ->whereIn('type', ['door', 'gate'])
+                ->where(function ($query) use ($room, $wallIds): void {
+                    $query->where('room_id', $room->id);
+                    if ($wallIds) $query->orWhereIn('wall_id', $wallIds);
+                });
+            $setup['deleted_opening_records'] = (int) $openingQuery->delete();
+            $setup['deleted_door_elements'] = (int) MapElement::query()
+                ->where('map_id', $room->map_id)
+                ->where('room_id', $room->id)
+                ->whereIn('type', ['door', 'gate'])
+                ->delete();
+            // A door created by ensure() is deleted again above when the Room
+            // is configured without a door. Report the final persisted state.
+            $setup['created_door'] = false;
+        }
+
+        return $setup;
+    }
+
+    private function assertRoomCodeAvailable(Map $map, ?string $code, ?int $ignoreRoomId = null): void
+    {
+        $normalized = mb_strtolower(trim((string) $code));
+        if ($normalized === '') return;
+
+        $query = Room::query()
+            ->where('map_id', $map->id)
+            ->whereRaw('LOWER(TRIM(code)) = ?', [$normalized]);
+        if ($ignoreRoomId) $query->where('id', '!=', $ignoreRoomId);
+
+        if ($query->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'code' => ['Kode ruangan sudah digunakan. Gunakan kode yang berbeda.'],
+            ]);
+        }
+    }
+
+    private function assertBulkRoomCodesAvailable(Map $map, array $rows): void
+    {
+        $roomIds = array_map(fn ($row) => (int) ($row['id'] ?? 0), $rows);
+        $seen = [];
+        foreach ($rows as $row) {
+            $code = trim((string) ($row['code'] ?? ''));
+            if ($code === '') continue;
+            $key = mb_strtolower($code);
+            if (isset($seen[$key])) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'rooms' => ["Kode ruangan {$code} dipakai lebih dari satu kali dalam daftar perubahan."],
+                ]);
+            }
+            $seen[$key] = $code;
+        }
+        if (!$seen) return;
+
+        $placeholders = implode(',', array_fill(0, count($seen), '?'));
+        $exists = Room::query()
+            ->where('map_id', $map->id)
+            ->whereNotIn('id', $roomIds)
+            ->whereRaw('LOWER(TRIM(code)) IN (' . $placeholders . ')', array_keys($seen))
+            ->exists();
+        if ($exists) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'rooms' => ['Salah satu kode ruangan sudah digunakan oleh ruangan lain. Ubah kode agar setiap ruangan memiliki kode unik.'],
+            ]);
+        }
+    }
+
+    private function nextDuplicateRoomCode(Map $map, ?string $sourceCode): string
+    {
+        $base = trim((string) $sourceCode);
+        $base = preg_replace('/\s*\(\d+\)$/u', '', $base) ?? $base;
+
+        // Sisakan ruang untuk akhiran agar kode tidak terpotong dan tetap
+        // berakhir dengan nomor duplikat yang terlihat oleh pengguna.
+        for ($number = 2; $number < 1000; $number++) {
+            $suffix = ' (' . $number . ')';
+            $baseLimit = max(0, 50 - mb_strlen($suffix));
+            $candidate = trim(mb_substr($base, 0, $baseLimit)) . $suffix;
+            $exists = Room::query()
+                ->where('map_id', $map->id)
+                ->whereRaw('LOWER(TRIM(code)) = ?', [mb_strtolower($candidate)])
+                ->exists();
+            if (!$exists) return $candidate;
+        }
+
+        throw new \RuntimeException('Tidak dapat membuat kode duplikat yang unik.');
+    }
+
+    private function translateElementPoints(array $points, float $deltaX, float $deltaY): array
+    {
+        foreach ($points as $key => $point) {
+            if (is_array($point)) {
+                if (array_key_exists('x', $point) && array_key_exists('y', $point)
+                    && is_numeric($point['x']) && is_numeric($point['y'])) {
+                    $point['x'] = round((float) $point['x'] + $deltaX, 4);
+                    $point['y'] = round((float) $point['y'] + $deltaY, 4);
+                } elseif (array_is_list($point) && count($point) >= 2 && is_numeric($point[0]) && is_numeric($point[1])) {
+                    $point[0] = round((float) $point[0] + $deltaX, 4);
+                    $point[1] = round((float) $point[1] + $deltaY, 4);
+                } else {
+                    $point = $this->translateElementPoints($point, $deltaX, $deltaY);
+                }
+                $points[$key] = $point;
+            }
+        }
+        return $points;
+    }
 
     private function mergeIdentityDefaults(array $fields, array $defaults): array
     {

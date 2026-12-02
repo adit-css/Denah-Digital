@@ -1,5 +1,5 @@
 {
-    "exported_at": "2026-12-02T04:02:03+00:00",
+    "exported_at": "2026-12-02T17:56:48+00:00",
     "map": {
         "id": 3,
         "name": "Denah SMP Negeri 2 Denpasar",
@@ -1056,18 +1056,6 @@
             "label_visible": true
         },
         {
-            "id": 341,
-            "name": "TUGU",
-            "code": null,
-            "floor": "Lantai 1",
-            "function": "Tugu",
-            "capacity": null,
-            "description": "Tugu monumen di area sekolah.",
-            "facilities": [],
-            "photo": null,
-            "label_visible": true
-        },
-        {
             "id": 321,
             "name": "TUGU",
             "code": null,
@@ -1075,6 +1063,18 @@
             "function": "Tugu",
             "capacity": null,
             "description": "Area tugu monumen di lingkungan sekolah.",
+            "facilities": [],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 341,
+            "name": "TUGU",
+            "code": null,
+            "floor": "Lantai 1",
+            "function": "Tugu",
+            "capacity": null,
+            "description": "Tugu monumen di area sekolah.",
             "facilities": [],
             "photo": null,
             "label_visible": true
@@ -1091,6 +1091,22 @@
                 "Kotak P3K",
                 "Tempat tidur pasien",
                 "Timbangan badan"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 393,
+            "name": "WC",
+            "code": null,
+            "floor": "Lantai 1",
+            "function": "WC",
+            "capacity": null,
+            "description": "Fasilitas toilet atau kamar kecil bagi warga sekolah.",
+            "facilities": [
+                "Kloset",
+                "Bak air",
+                "Gayung"
             ],
             "photo": null,
             "label_visible": true
@@ -1128,9 +1144,73 @@
             "label_visible": true
         },
         {
-            "id": 393,
+            "id": 402,
             "name": "WC",
             "code": null,
+            "floor": "Lantai 1",
+            "function": "WC",
+            "capacity": null,
+            "description": "Fasilitas toilet atau kamar kecil bagi warga sekolah.",
+            "facilities": [
+                "Kloset",
+                "Bak air",
+                "Gayung"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 403,
+            "name": "WC",
+            "code": null,
+            "floor": "Lantai 1",
+            "function": "WC",
+            "capacity": null,
+            "description": "Fasilitas toilet atau kamar kecil bagi warga sekolah.",
+            "facilities": [
+                "Kloset",
+                "Bak air",
+                "Gayung"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 404,
+            "name": "WC",
+            "code": null,
+            "floor": "Lantai 1",
+            "function": "WC",
+            "capacity": null,
+            "description": "Fasilitas toilet atau kamar kecil bagi warga sekolah.",
+            "facilities": [
+                "Kloset",
+                "Bak air",
+                "Gayung"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 405,
+            "name": "WC",
+            "code": null,
+            "floor": "Lantai 1",
+            "function": "WC",
+            "capacity": null,
+            "description": "Fasilitas toilet atau kamar kecil bagi warga sekolah.",
+            "facilities": [
+                "Kloset",
+                "Bak air",
+                "Gayung"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 406,
+            "name": "WC",
+            "code": " (2)",
             "floor": "Lantai 1",
             "function": "WC",
             "capacity": null,
@@ -1256,8 +1336,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "AULA",
-            "x": 292.4004,
-            "y": 203.6496,
+            "x": 300,
+            "y": 225.0003,
             "width": 171.6,
             "height": 251.3,
             "points": null,
@@ -1300,8 +1380,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "WC",
-            "x": 7.1808,
-            "y": 179.3463,
+            "x": 24.9996,
+            "y": 199.9998,
             "width": 25.2,
             "height": 14.7,
             "points": null,
@@ -1326,8 +1406,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "WC",
-            "x": 6.7068,
-            "y": 210.8463,
+            "x": 24.9996,
+            "y": 225.0003,
             "width": 25.926,
             "height": 15.0948,
             "points": null,
@@ -1347,8 +1427,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "WC",
-            "x": 6.5076,
-            "y": 241.9809,
+            "x": 24.9996,
+            "y": 250.0001,
             "width": 25.2,
             "height": 14,
             "points": null,
@@ -1494,8 +1574,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "LAB. BAHASA",
-            "x": 547.2,
-            "y": 164.5,
+            "x": 546.9348,
+            "y": 166.3158,
             "width": 103.2,
             "height": 58.1,
             "points": null,
@@ -2636,6 +2716,111 @@
             "y": 471.289,
             "width": 28.8,
             "height": 67.2,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 618,
+            "room_id": 402,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "WC",
+            "x": 24.9996,
+            "y": 274.9999,
+            "width": 25.2,
+            "height": 14,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 627,
+            "room_id": 403,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "WC",
+            "x": 24.9996,
+            "y": 299.9997,
+            "width": 25.2,
+            "height": 14,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 636,
+            "room_id": 404,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "WC",
+            "x": 24.9996,
+            "y": 325.0002,
+            "width": 25.2,
+            "height": 14,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 645,
+            "room_id": 405,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "WC",
+            "x": 24.9996,
+            "y": 350,
+            "width": 25.2,
+            "height": 14,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 654,
+            "room_id": 406,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "WC",
+            "x": 24.9996,
+            "y": 374.9998,
+            "width": 25.2,
+            "height": 14,
             "points": null,
             "rotation": 0,
             "fill": null,
@@ -6358,12 +6543,12 @@
             "height": null,
             "points": [
                 [
-                    547.2,
-                    164.5
+                    546.9348,
+                    166.3158
                 ],
                 [
-                    650.4,
-                    164.5
+                    650.1348,
+                    166.3158
                 ]
             ],
             "rotation": 0,
@@ -6385,12 +6570,12 @@
             "height": null,
             "points": [
                 [
-                    650.4,
-                    164.5
+                    650.1348,
+                    166.3158
                 ],
                 [
-                    650.4,
-                    222.6
+                    650.1348,
+                    224.4158
                 ]
             ],
             "rotation": 0,
@@ -6412,12 +6597,12 @@
             "height": null,
             "points": [
                 [
-                    547.2,
-                    222.6
+                    546.9348,
+                    224.4158
                 ],
                 [
-                    650.4,
-                    222.6
+                    650.1348,
+                    224.4158
                 ]
             ],
             "rotation": 0,
@@ -6439,12 +6624,12 @@
             "height": null,
             "points": [
                 [
-                    547.2,
-                    164.5
+                    546.9348,
+                    166.3158
                 ],
                 [
-                    547.2,
-                    222.6
+                    546.9348,
+                    224.4158
                 ]
             ],
             "rotation": 0,
@@ -8734,12 +8919,12 @@
             "height": null,
             "points": [
                 [
-                    292.4004,
-                    203.6496
+                    300,
+                    225.0003
                 ],
                 [
-                    464.0004,
-                    203.6496
+                    471.6,
+                    225.0003
                 ]
             ],
             "rotation": 0,
@@ -8761,12 +8946,12 @@
             "height": null,
             "points": [
                 [
-                    464.0004,
-                    203.6496
+                    471.6,
+                    225.0003
                 ],
                 [
-                    464.0004,
-                    454.9496
+                    471.6,
+                    476.3003
                 ]
             ],
             "rotation": 0,
@@ -8788,12 +8973,12 @@
             "height": null,
             "points": [
                 [
-                    292.4004,
-                    454.9496
+                    300,
+                    476.3003
                 ],
                 [
-                    464.0004,
-                    454.9496
+                    471.6,
+                    476.3003
                 ]
             ],
             "rotation": 0,
@@ -8815,12 +9000,12 @@
             "height": null,
             "points": [
                 [
-                    292.4004,
-                    203.6496
+                    300,
+                    225.0003
                 ],
                 [
-                    292.4004,
-                    454.9496
+                    300,
+                    476.3003
                 ]
             ],
             "rotation": 0,
@@ -9706,12 +9891,12 @@
             "height": null,
             "points": [
                 [
-                    7.1808,
-                    179.3463
+                    24.9996,
+                    199.9998
                 ],
                 [
-                    32.3808,
-                    179.3463
+                    50.1996,
+                    199.9998
                 ]
             ],
             "rotation": 0,
@@ -9733,12 +9918,12 @@
             "height": null,
             "points": [
                 [
-                    32.3808,
-                    179.3463
+                    50.1996,
+                    199.9998
                 ],
                 [
-                    32.3808,
-                    194.0463
+                    50.1996,
+                    214.6998
                 ]
             ],
             "rotation": 0,
@@ -9760,12 +9945,12 @@
             "height": null,
             "points": [
                 [
-                    7.1808,
-                    194.0463
+                    24.9996,
+                    214.6998
                 ],
                 [
-                    32.3808,
-                    194.0463
+                    50.1996,
+                    214.6998
                 ]
             ],
             "rotation": 0,
@@ -9787,12 +9972,12 @@
             "height": null,
             "points": [
                 [
-                    7.1808,
-                    179.3463
+                    24.9996,
+                    199.9998
                 ],
                 [
-                    7.1808,
-                    194.0463
+                    24.9996,
+                    214.6998
                 ]
             ],
             "rotation": 0,
@@ -9814,12 +9999,12 @@
             "height": null,
             "points": [
                 [
-                    6.7068,
-                    210.8463
+                    24.9996,
+                    225.0003
                 ],
                 [
-                    32.6328,
-                    210.8463
+                    50.9256,
+                    225.0003
                 ]
             ],
             "rotation": 0,
@@ -9841,12 +10026,12 @@
             "height": null,
             "points": [
                 [
-                    32.6328,
-                    210.8463
+                    50.9256,
+                    225.0003
                 ],
                 [
-                    32.6328,
-                    225.9411
+                    50.9256,
+                    240.0951
                 ]
             ],
             "rotation": 0,
@@ -9868,12 +10053,12 @@
             "height": null,
             "points": [
                 [
-                    6.7068,
-                    225.9411
+                    24.9996,
+                    240.0951
                 ],
                 [
-                    32.6328,
-                    225.9411
+                    50.9256,
+                    240.0951
                 ]
             ],
             "rotation": 0,
@@ -9895,12 +10080,12 @@
             "height": null,
             "points": [
                 [
-                    6.7068,
-                    210.8463
+                    24.9996,
+                    225.0003
                 ],
                 [
-                    6.7068,
-                    225.9411
+                    24.9996,
+                    240.0951
                 ]
             ],
             "rotation": 0,
@@ -9922,12 +10107,12 @@
             "height": null,
             "points": [
                 [
-                    6.5076,
-                    241.9809
+                    24.9996,
+                    250.0001
                 ],
                 [
-                    31.7076,
-                    241.9809
+                    50.1996,
+                    250.0001
                 ]
             ],
             "rotation": 0,
@@ -9949,12 +10134,12 @@
             "height": null,
             "points": [
                 [
-                    31.7076,
-                    241.9809
+                    50.1996,
+                    250.0001
                 ],
                 [
-                    31.7076,
-                    255.9809
+                    50.1996,
+                    264.0001
                 ]
             ],
             "rotation": 0,
@@ -9976,12 +10161,12 @@
             "height": null,
             "points": [
                 [
-                    6.5076,
-                    255.9809
+                    24.9996,
+                    264.0001
                 ],
                 [
-                    31.7076,
-                    255.9809
+                    50.1996,
+                    264.0001
                 ]
             ],
             "rotation": 0,
@@ -10003,12 +10188,12 @@
             "height": null,
             "points": [
                 [
-                    6.5076,
-                    241.9809
+                    24.9996,
+                    250.0001
                 ],
                 [
-                    6.5076,
-                    255.9809
+                    24.9996,
+                    264.0001
                 ]
             ],
             "rotation": 0,
@@ -10343,6 +10528,546 @@
             "metadata": []
         },
         {
+            "id": 623,
+            "room_id": 402,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    274.9999
+                ],
+                [
+                    50.1996,
+                    274.9999
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 624,
+            "room_id": 402,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    288.9999
+                ],
+                [
+                    50.1996,
+                    288.9999
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 625,
+            "room_id": 402,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    50.1996,
+                    274.9999
+                ],
+                [
+                    50.1996,
+                    288.9999
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 626,
+            "room_id": 402,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    274.9999
+                ],
+                [
+                    24.9996,
+                    288.9999
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 632,
+            "room_id": 403,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    299.9997
+                ],
+                [
+                    50.1996,
+                    299.9997
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 633,
+            "room_id": 403,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    313.9997
+                ],
+                [
+                    50.1996,
+                    313.9997
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 634,
+            "room_id": 403,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    50.1996,
+                    299.9997
+                ],
+                [
+                    50.1996,
+                    313.9997
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 635,
+            "room_id": 403,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    299.9997
+                ],
+                [
+                    24.9996,
+                    313.9997
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 641,
+            "room_id": 404,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    325.0002
+                ],
+                [
+                    50.1996,
+                    325.0002
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 642,
+            "room_id": 404,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    339.0002
+                ],
+                [
+                    50.1996,
+                    339.0002
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 643,
+            "room_id": 404,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    50.1996,
+                    325.0002
+                ],
+                [
+                    50.1996,
+                    339.0002
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 644,
+            "room_id": 404,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    325.0002
+                ],
+                [
+                    24.9996,
+                    339.0002
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 650,
+            "room_id": 405,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    350
+                ],
+                [
+                    50.1996,
+                    350
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 651,
+            "room_id": 405,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    364
+                ],
+                [
+                    50.1996,
+                    364
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 652,
+            "room_id": 405,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    50.1996,
+                    350
+                ],
+                [
+                    50.1996,
+                    364
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 653,
+            "room_id": 405,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    350
+                ],
+                [
+                    24.9996,
+                    364
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 659,
+            "room_id": 406,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    374.9998
+                ],
+                [
+                    50.1996,
+                    374.9998
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 660,
+            "room_id": 406,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    388.9998
+                ],
+                [
+                    50.1996,
+                    388.9998
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 661,
+            "room_id": 406,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    50.1996,
+                    374.9998
+                ],
+                [
+                    50.1996,
+                    388.9998
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
+            "id": 662,
+            "room_id": 406,
+            "floor": "Lantai 1",
+            "type": "wall",
+            "name": null,
+            "x": null,
+            "y": null,
+            "width": null,
+            "height": null,
+            "points": [
+                [
+                    24.9996,
+                    374.9998
+                ],
+                [
+                    24.9996,
+                    388.9998
+                ]
+            ],
+            "rotation": 0,
+            "fill": "none",
+            "stroke": "#374151",
+            "stroke_width": 3.5,
+            "z_index": 5,
+            "metadata": []
+        },
+        {
             "id": 35,
             "room_id": 379,
             "floor": "Lantai 1",
@@ -10594,8 +11319,8 @@
             "floor": "Lantai 1",
             "type": "stairs",
             "name": "Tangga Ruang Komputer",
-            "x": 851.2566,
-            "y": 180.2106,
+            "x": 851.4352,
+            "y": 176.8315,
             "width": 45.4104,
             "height": 45.4104,
             "points": null,
@@ -11189,12 +11914,12 @@
             "id": 39,
             "room_id": 358,
             "wall_id": 1720,
-            "x1": 48.9284,
-            "y1": 31.8,
-            "x2": 50.4764,
-            "y2": 31.8,
-            "x": 49.7024,
-            "y": 31.8,
+            "x1": 48.9063,
+            "y1": 32.0594,
+            "x2": 50.4543,
+            "y2": 32.0594,
+            "x": 49.6803,
+            "y": 32.0594,
             "width": 1.548,
             "height": 0.25,
             "type": "door",
@@ -11567,12 +12292,12 @@
             "id": 61,
             "room_id": 381,
             "wall_id": 1684,
-            "x1": 34.4807,
-            "y1": 64.9928,
-            "x2": 36.6473,
-            "y2": 64.9928,
-            "x": 35.564,
-            "y": 64.9928,
+            "x1": 35.114,
+            "y1": 68.0429,
+            "x2": 37.2806,
+            "y2": 68.0429,
+            "x": 36.1973,
+            "y": 68.0429,
             "width": 2.1666,
             "height": 0.25,
             "type": "door",
@@ -11621,70 +12346,16 @@
             "id": 64,
             "room_id": 387,
             "wall_id": 1878,
-            "x1": 69.5998,
+            "x1": 69.3665,
             "y1": 92.1757,
-            "x2": 70.4748,
+            "x2": 70.2415,
             "y2": 92.1757,
-            "x": 70.0373,
+            "x": 69.804,
             "y": 92.1757,
             "width": 0.875,
             "height": 0.25,
             "type": "door",
             "side": "top",
-            "swing": "none",
-            "design": "standard",
-            "design_asset_id": null
-        },
-        {
-            "id": 65,
-            "room_id": 393,
-            "wall_id": 1892,
-            "x1": 2.6984,
-            "y1": 25.6419,
-            "x2": 2.6984,
-            "y2": 27.7419,
-            "x": 2.6984,
-            "y": 26.6919,
-            "width": 0.25,
-            "height": 2.1,
-            "type": "door",
-            "side": "right",
-            "swing": "none",
-            "design": "standard",
-            "design_asset_id": null
-        },
-        {
-            "id": 66,
-            "room_id": 394,
-            "wall_id": 1890,
-            "x1": 2.7194,
-            "y1": 30.4491,
-            "x2": 2.7194,
-            "y2": 31.9491,
-            "x": 2.7194,
-            "y": 31.1991,
-            "width": 0.55,
-            "height": 1.5,
-            "type": "door",
-            "side": "right",
-            "swing": "none",
-            "design": "standard",
-            "design_asset_id": null
-        },
-        {
-            "id": 67,
-            "room_id": 395,
-            "wall_id": 1898,
-            "x1": 2.6423,
-            "y1": 34.8187,
-            "x2": 2.6423,
-            "y2": 36.3187,
-            "x": 2.6423,
-            "y": 35.5687,
-            "width": 0.55,
-            "height": 1.5,
-            "type": "door",
-            "side": "right",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null

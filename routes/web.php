@@ -163,6 +163,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/maps/{map}/digital/rooms', [DigitalMapRoomController::class, 'store'])
         ->name('admin.maps.digital.rooms.store');
 
+    Route::post('/admin/maps/{map}/digital/rooms/identity-fields', [DigitalMapRoomController::class, 'syncIdentityField'])
+        ->name('admin.maps.digital.rooms.identity-fields.sync');
+
     Route::put('/admin/maps/{map}/digital/rooms/bulk', [DigitalMapRoomController::class, 'bulkUpdate'])
         ->name('admin.maps.digital.rooms.bulk-update');
 
@@ -229,6 +232,11 @@ Route::middleware(['auth', 'admin'])->group(function () {
         '/admin/maps/{map}/door-mapping/openings/{opening}',
         [RoomDoorMappingController::class, 'updateOpening']
     )->name('admin.maps.door-mapping.openings.update');
+
+    Route::put(
+        '/admin/maps/{map}/door-mapping/rooms/{room}/identities',
+        [RoomDoorMappingController::class, 'updateRoomIdentities']
+    )->name('admin.maps.door-mapping.rooms.identities.update');
 
     Route::put(
         '/admin/maps/{map}/door-mapping/rooms/{room}/requirement',

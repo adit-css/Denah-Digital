@@ -35,6 +35,18 @@ final class DigitalMapRoomMirrorResolver
             ->all();
     }
 
+    /**
+     * Backwards-compatible name used by the Digital Map editor Blade view.
+     * Only geometrically matching mirrors are considered linked; a stale
+     * room_id must not hide the canonical Room from the selector.
+     *
+     * @return array<int>
+     */
+    public static function linkedRoomIds(Collection $rooms, Collection $elements): array
+    {
+        return self::matchingRoomIds($rooms, $elements);
+    }
+
     public static function geometryMatches(
         ?Room $room,
         MapElement $element

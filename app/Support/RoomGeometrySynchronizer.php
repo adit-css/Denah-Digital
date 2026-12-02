@@ -83,7 +83,7 @@ class RoomGeometrySynchronizer
             ->where('type', 'room')
             ->first();
 
-        $oldCanvas = $roomElement && $this->hasValidBounds([
+        $roomElementBounds = $roomElement && $this->hasValidBounds([
             'x' => $roomElement->x,
             'y' => $roomElement->y,
             'width' => $roomElement->width,
@@ -95,7 +95,27 @@ class RoomGeometrySynchronizer
                 'width' => (float) $roomElement->width,
                 'height' => (float) $roomElement->height,
             ]
-            : $this->toCanvasBounds($old);
+            : null;
+        $resolvedOldCanvas = app(RoomAuxiliaryElementBinder::class)->roomCanvasBounds($room);
+        $oldCanvas = $roomElementBounds
+            ?? ($this->hasValidBounds($resolvedOldCanvas ?? []) ? $resolvedOldCanvas : $this->toCanvasBounds($old));
+
+        // A number of imported Rooms have null x/y/width/height in the `rooms`
+        // table, although their saved Digital Map rectangle and walls are valid.
+        // The fast drag endpoint previously cast null to zero, marked the old
+        // normalized bounds invalid, and therefore skipped the canonical Wall,
+        // Door, and Opening tables. Only the artwork/map mirror moved. Derive
+        // the old normalized rectangle from the exact geometry visible on the
+        // canvas so every canonical source record transforms in the same save.
+        if (!$this->hasValidBounds($old) && $this->hasValidBounds($oldCanvas)) {
+            $old = [
+                'x' => $oldCanvas['x'] * (100.0 / self::CANVAS_WIDTH),
+                'y' => $oldCanvas['y'] * (100.0 / self::CANVAS_HEIGHT),
+                'width' => $oldCanvas['width'] * (100.0 / self::CANVAS_WIDTH),
+                'height' => $oldCanvas['height'] * (100.0 / self::CANVAS_HEIGHT),
+            ];
+        }
+
         $newCanvas = $this->toCanvasBounds($new);
 
         $canTransformNormalized = $this->hasValidBounds($old) && $this->hasValidBounds($new);
@@ -309,6 +329,7 @@ class RoomGeometrySynchronizer
             ->orderBy('id')
             ->get();
         $roomsById = $rooms->keyBy('id');
+        $boundsResolver = app(RoomAuxiliaryElementBinder::class);
         $facilities = $map->mapElements()
             ->where('type', 'facility')
             ->orderBy('id')
@@ -320,55 +341,26 @@ class RoomGeometrySynchronizer
                 continue;
             }
 
-            $room = $facility->room_id !== null
-                ? $roomsById->get((int) $facility->room_id)
-                : null;
+            // Exact unique Room name is stronger than a stale imported room_id.
+            // This repairs TAMAN ANGGREK which was previously attached to
+            // LAPANGAN UPACARA. Duplicate names (e.g. two POS SATPAM) are never
+            // inferred here and continue using their explicit room_id.
+            $name = $this->normalizeArtworkName((string) ($facility->name ?? ''));
+            $namedMatches = $name === '' ? collect() : $rooms->filter(function (Room $candidate) use ($name): bool {
+                return $this->normalizeArtworkName((string) $candidate->name) === $name
+                    || $this->normalizeArtworkName((string) ($candidate->code ?? '')) === $name;
+            });
+            $room = $namedMatches->count() === 1
+                ? $namedMatches->first()
+                : ($facility->room_id !== null ? $roomsById->get((int) $facility->room_id) : null);
 
-            // Old imported designs sometimes lack room_id. An exact, unique
-            // name/code match is safe for these dedicated field/court elements.
-            if (!$room) {
-                $name = $this->normalizeArtworkName((string) ($facility->name ?? ''));
-                if ($name === '') {
-                    continue;
-                }
-                $matches = $rooms->filter(function (Room $candidate) use ($name): bool {
-                    return $this->normalizeArtworkName((string) $candidate->name) === $name
-                        || $this->normalizeArtworkName((string) ($candidate->code ?? '')) === $name;
-                });
-                if ($matches->count() !== 1) {
-                    continue;
-                }
-                $room = $matches->first();
-            }
+            if (!$room) continue;
 
-            if (!$room) {
-                continue;
-            }
-
-            /** @var MapElement|null $roomElement */
-            $roomElement = $room->mapElements->first();
-            $bounds = $roomElement && $this->hasValidBounds([
-                'x' => $roomElement->x,
-                'y' => $roomElement->y,
-                'width' => $roomElement->width,
-                'height' => $roomElement->height,
-            ])
-                ? [
-                    'x' => (float) $roomElement->x,
-                    'y' => (float) $roomElement->y,
-                    'width' => (float) $roomElement->width,
-                    'height' => (float) $roomElement->height,
-                ]
-                : $this->toCanvasBounds([
-                    'x' => (float) $room->x,
-                    'y' => (float) $room->y,
-                    'width' => (float) $room->width,
-                    'height' => (float) $room->height,
-                ]);
-
-            if (!$this->hasValidBounds($bounds)) {
-                continue;
-            }
+            // Resolve from the Room rectangle, normalized Room data, or the
+            // rectangle enclosed by its own Wall segments. This supports older
+            // Rooms which never received a type=room MapElement.
+            $bounds = $boundsResolver->roomCanvasBounds($room);
+            if (!$bounds || !$this->hasValidBounds($bounds)) continue;
 
             $facility->forceFill($bounds + [
                 'room_id' => $room->id,
@@ -378,12 +370,13 @@ class RoomGeometrySynchronizer
                 $facility->save();
                 $updated++;
             }
+            continue;
         }
 
         return ['updated' => $updated];
     }
 
-    private function isRoomFillingArtwork(MapElement $element): bool
+    public function isRoomFillingArtwork(MapElement $element): bool
     {
         if ($element->type !== 'facility') {
             return false;
@@ -395,8 +388,9 @@ class RoomGeometrySynchronizer
         // Padmasana is also drawn as one artwork over its owning Room. Older
         // imports contain a duplicate facility row without metadata.design,
         // so use its unambiguous normalized name as a safe fallback.
-        return in_array($design, ['field', 'basketball', 'padmasana'], true)
-            || $name === 'padmasana';
+        return in_array($design, ['field', 'basketball', 'padmasana', 'gardenpond'], true)
+            || $name === 'padmasana'
+            || $name === 'tamananggrek';
     }
 
     private function normalizeArtworkName(string $value): string
@@ -422,30 +416,61 @@ class RoomGeometrySynchronizer
 
         $updatedRooms = 0;
         $updatedElements = 0;
+        $boundsResolver = app(RoomAuxiliaryElementBinder::class);
 
         foreach ($rooms as $room) {
             /** @var MapElement|null $roomElement */
             $roomElement = $room->mapElements->first();
-            if (!$roomElement) {
-                continue;
-            }
-
-            $oldCanvas = [
-                'x' => (float) $roomElement->x,
-                'y' => (float) $roomElement->y,
-                'width' => (float) $roomElement->width,
-                'height' => (float) $roomElement->height,
-            ];
-            $newCanvas = $this->toCanvasBounds([
+            $resolvedCanvas = $boundsResolver->roomCanvasBounds($room);
+            $normalizedRoomBounds = $this->toCanvasBounds([
                 'x' => (float) $room->x,
                 'y' => (float) $room->y,
                 'width' => (float) $room->width,
                 'height' => (float) $room->height,
             ]);
+            $hasNormalizedRoomBounds = $this->hasValidBounds($normalizedRoomBounds);
+            $newCanvas = $hasNormalizedRoomBounds ? $normalizedRoomBounds : $resolvedCanvas;
 
-            if (!$this->hasValidBounds($newCanvas)) {
-                continue;
+            if (!$this->hasValidBounds($newCanvas)) continue;
+
+            // Rooms imported from the old plan can have Walls and a facility
+            // but no Room rectangle. Create a real editable parent rectangle
+            // from the canonical Room bounds so dragging its artwork always
+            // moves the Room, not just the independent facility graphic.
+            if (!$roomElement) {
+                $roomElement = MapElement::create([
+                    'map_id' => $map->id,
+                    'room_id' => $room->id,
+                    'type' => 'room',
+                    'name' => $room->name,
+                    'floor' => $room->floor ?: 'Lantai 1',
+                    'x' => $newCanvas['x'],
+                    'y' => $newCanvas['y'],
+                    'width' => $newCanvas['width'],
+                    'height' => $newCanvas['height'],
+                    'fill' => '#c9f6dc',
+                    'stroke' => '#209b61',
+                    'stroke_width' => 2,
+                    'z_index' => 0,
+                    'metadata' => ['design' => 'default', 'auto_room_mirror' => true],
+                ]);
+                $room->setRelation('mapElements', collect([$roomElement]));
+                $updatedRooms++;
             }
+
+            $oldCanvas = $this->hasValidBounds([
+                'x' => $roomElement->x,
+                'y' => $roomElement->y,
+                'width' => $roomElement->width,
+                'height' => $roomElement->height,
+            ])
+                ? [
+                    'x' => (float) $roomElement->x,
+                    'y' => (float) $roomElement->y,
+                    'width' => (float) $roomElement->width,
+                    'height' => (float) $roomElement->height,
+                ]
+                : ($resolvedCanvas ?: $newCanvas);
 
             $geometryChanged = !$this->hasValidBounds($oldCanvas)
                 || abs($oldCanvas['x'] - $newCanvas['x']) > 0.0001
@@ -510,6 +535,12 @@ class RoomGeometrySynchronizer
                 $updatedRooms++;
             }
         }
+
+        // Repair whole-room artwork even when the Room rectangle itself was
+        // already synchronized. Older builds only ran this while a Room was
+        // being edited, leaving detached field/court artwork misplaced on both
+        // the visitor page and the Digital Map editor.
+        $this->alignRoomArtworkToRooms($map);
 
         return [
             'updated_rooms' => $updatedRooms,

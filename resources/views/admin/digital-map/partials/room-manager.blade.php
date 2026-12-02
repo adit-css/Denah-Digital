@@ -10,6 +10,23 @@
         </div>
     </div>
 
+    <section id="digital-room-identity-manager" class="mt-4 hidden rounded-xl border border-indigo-200 bg-indigo-50/60 p-4" aria-label="Kelola identitas bersama semua Room">
+        <div class="flex flex-col gap-3 md:flex-row md:items-end">
+            <div class="min-w-0 flex-1">
+                <h3 class="font-semibold text-gray-900">Identitas bersama semua Room</h3>
+                <p class="mt-1 text-xs leading-relaxed text-gray-600">Tambah satu atribut di sini agar kolom yang sama muncul pada semua Room, termasuk saat Edit banyak. Nilai tiap Room tetap bisa diisi berbeda. Menghapus atribut akan menghapus nilai atribut itu dari seluruh Room.</p>
+                <label for="digital-room-identity-new-label" class="mt-3 block text-xs font-semibold text-gray-700">Nama identitas baru</label>
+                <input id="digital-room-identity-new-label" type="text" maxlength="80" class="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm" placeholder="Contoh: Panjang (m), Lebar (m), Luas (m²)">
+            </div>
+            <button id="digital-room-identity-add" type="button" class="shrink-0 rounded-lg bg-indigo-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-800">+ Tambahkan ke semua Room</button>
+        </div>
+        <div class="mt-4 border-t border-indigo-100 pt-3">
+            <p class="mb-2 text-xs font-semibold text-gray-700">Identitas aktif</p>
+            <div id="digital-room-identity-list" class="flex flex-wrap gap-2"></div>
+            <p id="digital-room-identity-status" class="mt-3 text-xs text-gray-500" aria-live="polite">Belum ada identitas tambahan bersama.</p>
+        </div>
+    </section>
+
     {{-- Form edit satu Room mengikuti pola halaman /rooms dan berada di bawah kartu Room. --}}
     <section id="room-info-panel" class="room-manager-edit-panel hidden mt-5 w-full border border-gray-200 bg-white p-5 sm:p-6" role="region" aria-labelledby="room-info-title">
         <div class="mb-5 border-b border-gray-100 pb-4">
@@ -46,6 +63,10 @@
                 <textarea id="room-info-description" rows="3" maxlength="5000"></textarea>
             </label>
 
+            <div class="room-info-field-wide">
+                @include('admin.rooms.partials.custom-fields-editor', ['customFields' => []])
+            </div>
+
             <div class="room-info-field-wide" data-digital-room-facility-field>
                 <label for="room-info-facilities" class="mb-1 block text-sm font-medium text-gray-700">Fasilitas Ruangan</label>
                 <details id="room-info-facility-picker" class="room-facility-picker rounded-lg border border-gray-200 bg-white" open>
@@ -80,6 +101,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <button id="digital-room-manager-bulk-edit" type="button" disabled class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">✏️ Edit banyak Room</button>
+            <button id="digital-room-manager-identities-toggle" type="button" class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">🏷️ Kelola identitas</button>
             <button id="digital-room-manager-clear-selection" type="button" class="hidden rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-50">Batal pilih</button>
         </div>
     </div>
@@ -95,6 +117,7 @@
                     (string) ($room->function ?? ''),
                     (string) ($room->capacity ?? ''),
                     (string) ($room->description ?? ''),
+                    implode(' ', array_map(fn ($key, $value) => $key . ' ' . $value, array_keys(is_array($room->custom_fields) ? $room->custom_fields : []), array_values(is_array($room->custom_fields) ? $room->custom_fields : []))),
                     implode(' ', is_array($room->facilities) ? $room->facilities : []),
                 ])));
             @endphp
@@ -114,10 +137,15 @@
                         <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
                             <span class="digital-room-manager-floor">🏢 {{ $room->floor ?: 'Lantai 1' }}</span>
                             <span class="digital-room-manager-function">📌 {{ $room->function ?: 'Fungsi belum diisi' }}</span>
-                            <span class="digital-room-manager-capacity">👥 {{ $room->capacity !== null ? $room->capacity . ' orang' : 'Kapasitas belum diisi' }}</span>
+                            <span class="digital-room-manager-capacity {{ $room->capacity === null ? 'hidden' : '' }}">👥 {{ $room->capacity !== null ? $room->capacity . ' orang' : '' }}</span>
                         </div>
                         <p class="digital-room-manager-position mt-2 text-xs text-gray-500" data-room-manager-position>
                             Posisi: X {{ number_format((float) ($room->x ?? 0), 2) }}% · Y {{ number_format((float) ($room->y ?? 0), 2) }}% · W {{ number_format((float) ($room->width ?? 0), 2) }}% · H {{ number_format((float) ($room->height ?? 0), 2) }}%
+                        </p>
+                        <p class="digital-room-manager-custom-fields mt-1 flex flex-wrap gap-1 text-[11px] text-indigo-700" data-room-manager-custom-fields>
+                            @foreach (is_array($room->custom_fields) ? $room->custom_fields : [] as $fieldLabel => $fieldValue)
+                                <span class="rounded-md bg-indigo-50 px-2 py-1"><strong>{{ $fieldLabel }}:</strong> {{ filled($fieldValue) ? $fieldValue : '—' }}</span>
+                            @endforeach
                         </p>
                     </div>
                 </div>
@@ -156,6 +184,7 @@
                         <th class="px-3 py-3">Kapasitas</th>
                         <th class="px-3 py-3">Fasilitas</th>
                         <th class="px-3 py-3">Deskripsi</th>
+                        <th class="px-3 py-3">Identitas tambahan</th>
                         <th class="px-3 py-3">Pintu</th>
                     </tr>
                 </thead>

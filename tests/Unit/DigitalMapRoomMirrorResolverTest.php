@@ -27,6 +27,23 @@ class DigitalMapRoomMirrorResolverTest extends TestCase
         $this->assertSame([398], $ids);
     }
 
+    public function test_linked_room_ids_is_available_for_the_editor_view(): void
+    {
+        $room = new Room(['map_id' => 3, 'x' => 10, 'y' => 20, 'width' => 15, 'height' => 10]);
+        $room->id = 398;
+        $element = new MapElement([
+            'map_id' => 3, 'room_id' => 398, 'type' => 'room',
+            'x' => 120, 'y' => 140, 'width' => 180, 'height' => 70,
+        ]);
+        $element->id = 901;
+
+        $ids = DigitalMapRoomMirrorResolver::linkedRoomIds(
+            new Collection([$room]), new Collection([$element])
+        );
+
+        $this->assertSame([398], $ids);
+    }
+
     public function test_a_misplaced_or_wrong_size_element_does_not_hide_the_legacy_room(): void
     {
         $room = new Room(['map_id' => 3, 'x' => 10, 'y' => 20, 'width' => 15, 'height' => 10]);

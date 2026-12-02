@@ -86,11 +86,64 @@ class BulkMapDeletionController extends Controller
             // FK room_id pada elemen terkait memakai nullOnDelete. Simpan
             // relasinya agar Undo penghapusan Room mengembalikan tautan Room
             // ke Wall, Door, Opening, dan elemen Digital Map yang masih ada.
+            // A saved Digital Room is selected as a MapElement in the SVG,
+            // while a legacy Room is selected from the rooms table. Treat both
+            // representations as the same logical Room for deletion.
+            $digitalRoomIds = collect($snapshot['map_element'] ?? [])
+                ->filter(fn (array $attributes): bool => ($attributes['type'] ?? null) === 'room')
+                ->pluck('room_id')
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn (int $id) => $id > 0)
+                ->unique()
+                ->values();
+            if ($digitalRoomIds->isNotEmpty()) {
+                $digitalRoomRecords = Room::query()
+                    ->where('map_id', $map->id)
+                    ->whereIn('id', $digitalRoomIds)
+                    ->lockForUpdate()
+                    ->get();
+                $snapshot['room'] = collect($snapshot['room'] ?? [])
+                    ->concat($digitalRoomRecords->map(fn (Room $record) => $record->getAttributes()))
+                    ->unique(fn (array $row) => (int) ($row['id'] ?? 0))
+                    ->values()
+                    ->all();
+            }
+
             $deletedRoomIds = collect($snapshot['room'] ?? [])
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
                 ->filter(fn (int $id) => $id > 0)
+                ->unique()
                 ->values();
+
+            // Menghapus Room dari toolbar juga menghapus seluruh geometry yang
+            // dimilikinya. Snapshot tiap artefak ikut disimpan agar Undo dapat
+            // mengembalikan desain, Wall, Door, Opening, dan relasi persisnya.
+            if ($deletedRoomIds->isNotEmpty()) {
+                $roomWallRecords = Wall::query()
+                    ->where('map_id', $map->id)
+                    ->whereIn('room_id', $deletedRoomIds)
+                    ->lockForUpdate()->get();
+                $roomWallIds = $roomWallRecords->pluck('id')->map(fn ($id) => (int) $id)->values();
+
+                $extraRecords = [
+                    'wall' => $roomWallRecords->map(fn (Wall $record) => $record->getAttributes())->all(),
+                    'door' => Door::query()->where('map_id', $map->id)->whereIn('room_id', $deletedRoomIds)->lockForUpdate()->get()->map(fn (Door $record) => $record->getAttributes())->all(),
+                    'map_element' => MapElement::query()->where('map_id', $map->id)->whereIn('room_id', $deletedRoomIds)->lockForUpdate()->get()->map(fn (MapElement $record) => $record->getAttributes())->all(),
+                    'opening' => Opening::query()->where('map_id', $map->id)->where(function ($query) use ($deletedRoomIds, $roomWallIds): void {
+                        $query->whereIn('room_id', $deletedRoomIds);
+                        if ($roomWallIds->isNotEmpty()) $query->orWhereIn('wall_id', $roomWallIds);
+                    })->lockForUpdate()->get()->map(fn (Opening $record) => $record->getAttributes())->all(),
+                ];
+
+                foreach ($extraRecords as $type => $records) {
+                    $snapshot[$type] = collect($snapshot[$type] ?? [])
+                        ->concat($records)
+                        ->unique(fn (array $row) => (int) ($row['id'] ?? 0))
+                        ->values()
+                        ->all();
+                }
+            }
 
             if ($deletedRoomIds->isNotEmpty()) {
                 $snapshot['relink_room_dependents'] = [];
@@ -165,9 +218,10 @@ class BulkMapDeletionController extends Controller
                     ->all();
             }
 
-            foreach ($items->groupBy('type') as $type => $group) {
-                $ids = $group->pluck('id')->map(fn ($id) => (int) $id)->unique()->values();
-                $model = $modelByType[$type];
+            foreach ($modelByType as $type => $model) {
+                $ids = collect($snapshot[$type] ?? [])
+                    ->pluck('id')->map(fn ($id) => (int) $id)->filter()->unique()->values();
+                if ($ids->isEmpty()) continue;
                 $deleted[$type] += $model::query()
                     ->where('map_id', $map->id)
                     ->whereIn('id', $ids)
@@ -206,11 +260,22 @@ class BulkMapDeletionController extends Controller
         ], now()->addMinutes(self::UNDO_TTL_MINUTES));
 
         $total = array_sum($deleted);
+        $deletedIds = [];
+        foreach (array_keys($modelByType) as $type) {
+            $deletedIds[$type] = collect($snapshot[$type] ?? [])
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn (int $id) => $id > 0)
+                ->unique()
+                ->values()
+                ->all();
+        }
 
         return response()->json([
             'success' => true,
             'message' => "{$total} item berhasil dihapus. Bisa dipulihkan lewat Undo selama 30 menit.",
             'deleted' => $deleted,
+            'deleted_ids' => $deletedIds,
             'total' => $total,
             'undo_token' => $undoToken,
             'undo_expires_in' => self::UNDO_TTL_MINUTES * 60,

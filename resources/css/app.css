@@ -195,7 +195,10 @@ a { text-underline-offset: 3px; }
 .digital-editor-canvas-header h2 { color: #1c365a !important; font-weight: 850; letter-spacing: -.025em; }
 .digital-editor-canvas-header p { color: #7c8da4 !important; }
 #digital-map-container { overflow: hidden; border: 1px solid #dce6f2 !important; border-radius: 16px !important; box-shadow: inset 0 1px 2px rgba(24,47,81,.04); }
-#digital-map-container.digital-editor-mode #digital-design-actions { display: none !important; }
+/* Toolbar desain bukan alat pengedit geometri. Palet harus tetap tersedia
+   baik saat Editor OFF maupun ON; hanya disembunyikan sebelum ada objek dipilih. */
+#digital-map-container.digital-editor-mode #digital-design-actions:not(.hidden) { display: flex !important; }
+#digital-map-container #digital-design-actions.hidden { display: none !important; }
 #digital-map-container:not(.digital-editor-mode) #bulk-map-toolbar { display: none !important; }
 #digital-map-container.digital-editor-mode #bulk-map-toolbar:not(.hidden) { display: flex !important; }
 .digital-editor-body .digital-zoom-controls, .digital-editor-body .bulk-map-toolbar, .digital-editor-body .digital-design-actions { border-radius: 12px !important; box-shadow: 0 10px 28px rgba(18,37,67,.17) !important; }

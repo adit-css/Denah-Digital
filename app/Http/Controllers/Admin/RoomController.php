@@ -8,6 +8,9 @@ use App\Models\Room;
 use App\Models\MapElement;
 use App\Models\Wall;
 use App\Support\RoomGeometrySynchronizer;
+use App\Support\RoomDigitalSetupService;
+use App\Support\RoomIdentityFields;
+use App\Support\RoomArtifactCleanupService;
 use App\Support\DigitalMapCanvasSettings;
 use App\Support\DigitalMapEditorHistoryStore;
 use Illuminate\Validation\ValidationException;
@@ -29,13 +32,18 @@ class RoomController extends Controller
 
     public function index(Map $map)
     {
-        $rooms = $map->rooms()->latest()->get();
+        // Identitas yang pernah dibuat pada satu Room harus tersedia sebagai
+        // kolom yang sama pada semua Room di Map ini.
+        $identityService = app(RoomIdentityFields::class);
+        $sharedRoomIdentityFields = $identityService->keysForMap($map);
+        $identityService->propagateFieldsToAllRooms($map, $sharedRoomIdentityFields);
 
-        // Semua room tetap dikirim untuk kotak biru di map.
+        $rooms = $map->rooms()->latest()->get();
         $mapRooms = $rooms;
 
         // Kirim opsi fasilitas ke Blade dan pertahankan fasilitas khusus yang
         // sudah tersimpan agar tetap bisa dipilih saat mengedit Room.
+
         $facilityOptions = collect(self::FACILITY_OPTIONS)
             ->merge($rooms->flatMap(fn (Room $room) => is_array($room->facilities) ? $room->facilities : []))
             ->map(fn ($facility) => trim((string) $facility))
@@ -45,7 +53,7 @@ class RoomController extends Controller
             ->values()
             ->all();
 
-        return view('admin.rooms.index', compact('map', 'rooms', 'mapRooms', 'facilityOptions'));
+        return view('admin.rooms.index', compact('map', 'rooms', 'mapRooms', 'facilityOptions', 'sharedRoomIdentityFields'));
     }
 
     public function store(Request $request, Map $map)
@@ -60,6 +68,7 @@ class RoomController extends Controller
             'floor' => 'nullable|string|max:100',
             'function' => 'nullable|string|max:255',
             'capacity' => 'nullable|integer|min:0',
+            'custom_fields' => 'nullable|string|max:12000',
 
             // Posisi boleh kosong ketika pertama dibuat
             'x' => ['nullable', 'numeric', 'min:0', 'max:' . $maxX],
@@ -79,6 +88,10 @@ class RoomController extends Controller
             $validated['facility_options'] ?? []
         );
         $validated['facilities'] = $this->normalizeFacilities(implode("\n", $submittedFacilities));
+        $validated['custom_fields'] = app(RoomIdentityFields::class)->mergeDefaults(
+            $map,
+            $this->normalizeCustomFields($validated['custom_fields'] ?? null)
+        );
         unset($validated['facilities_text'], $validated['facility_options']);
 
         if ($request->hasFile('photo')) {
@@ -99,11 +112,21 @@ class RoomController extends Controller
             ]);
         }
 
-        $map->rooms()->create($validated);
+        $createdRoom = DB::transaction(function () use ($map, $validated): Room {
+            $room = $map->rooms()->create($validated);
+            // Room yang dibuat dari halaman Kelola Ruangan juga langsung
+            // mendapatkan empat Wall perimeter dan pintu awal bila diperlukan.
+            app(RoomDigitalSetupService::class)->ensure($room);
+            return $room->fresh();
+        }, 3);
+        app(RoomIdentityFields::class)->propagateFieldsToAllRooms(
+            $map,
+            is_array($createdRoom->custom_fields) ? $createdRoom->custom_fields : []
+        );
 
         return redirect()
             ->route('admin.maps.rooms.index', $map)
-            ->with('success', 'Ruangan berhasil ditambahkan.');
+            ->with('success', 'Ruangan berhasil ditambahkan bersama Wall dan pintu awal yang diperlukan.');
     }
 
     public function update(Request $request, Map $map, Room $room)
@@ -123,6 +146,7 @@ class RoomController extends Controller
             'floor' => 'nullable|string|max:100',
             'function' => 'nullable|string|max:255',
             'capacity' => 'nullable|integer|min:0',
+            'custom_fields' => 'nullable|string|max:12000',
 
             'x' => ['required', 'numeric', 'min:0', 'max:' . $maxX],
             'y' => ['required', 'numeric', 'min:0', 'max:' . $maxY],
@@ -157,6 +181,12 @@ class RoomController extends Controller
                 $validated['facility_options'] ?? []
             );
             $validated['facilities'] = $this->normalizeFacilities(implode("\n", $submittedFacilities));
+        }
+        if (array_key_exists('custom_fields', $validated)) {
+            $validated['custom_fields'] = app(RoomIdentityFields::class)->mergeDefaults(
+                $map,
+                $this->normalizeCustomFields($validated['custom_fields'])
+            );
         }
         unset($validated['facilities_text'], $validated['facility_options'], $validated['remove_photo']);
 
@@ -272,6 +302,10 @@ class RoomController extends Controller
         }, 3);
 
         $room = $syncResult['room'];
+        app(RoomIdentityFields::class)->propagateFieldsToAllRooms(
+            $map,
+            is_array($room->custom_fields) ? $room->custom_fields : []
+        );
 
         if ($oldPhotoPath && $oldPhotoPath !== $room->photo_path) {
             Storage::disk('public')->delete($oldPhotoPath);
@@ -329,27 +363,42 @@ class RoomController extends Controller
 
     public function destroy(Map $map, Room $room)
     {
-        if ($room->map_id !== $map->id) {
+        if ((int) $room->map_id !== (int) $map->id) {
             abort(404);
         }
 
-        $roomName = $room->name;
-        $photoPath = $room->photo_path;
-
-        $room->delete();
-
-        if ($photoPath) {
-            Storage::disk('public')->delete($photoPath);
+        $cleanup = app(RoomArtifactCleanupService::class)->delete($map, $room);
+        if ($cleanup['photo_path']) {
+            Storage::disk('public')->delete($cleanup['photo_path']);
         }
 
         return redirect()
             ->route('admin.maps.rooms.index', $map)
-            ->with(
-                'success',
-                "Ruangan {$roomName} berhasil dihapus."
-            );
+            ->with('success', "Ruangan {$cleanup['name']} dan seluruh elemen yang terikat berhasil dihapus.");
     }
 
+
+
+    /** Decode and sanitize user-defined identity fields stored as a JSON object. */
+    private function normalizeCustomFields(mixed $input): array
+    {
+        if (is_string($input)) {
+            $decoded = json_decode($input, true);
+            $input = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($input)) return [];
+
+        $result = [];
+        foreach ($input as $key => $value) {
+            if (!is_scalar($key) || !is_scalar($value)) continue;
+            $label = trim((string) $key);
+            $text = trim((string) $value);
+            if ($label === '') continue;
+            $result[mb_substr($label, 0, 80)] = mb_substr($text, 0, 500);
+            if (count($result) >= 30) break;
+        }
+        return $result;
+    }
 
     /** Normalize admin-entered facilities into a unique array. */
     private function normalizeFacilities(?string $input): array

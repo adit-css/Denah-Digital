@@ -150,7 +150,7 @@
         .visitor-room-shape:hover > .digital-room-base-rect { fill: #c5dcff; stroke: #1d4ed8; }
         .visitor-room-shape.is-active > .digital-room-base-rect, .visitor-legacy-room.is-active > rect { fill: #ffefbf !important; stroke: #e49a16 !important; stroke-width: 4 !important; }
         .visitor-room-shape text, .visitor-legacy-room text, .visitor-facility text,
-        .visitor-corridor text, .visitor-stairs text, .visitor-label text {
+        .visitor-label text {
             fill: #10243b !important; font-size: 11px; font-weight: 750 !important;
             text-anchor: middle; dominant-baseline: central; pointer-events: none;
             paint-order: stroke fill; stroke: rgba(255,255,255,.82); stroke-width: .65px;
@@ -174,11 +174,15 @@
         .visitor-area { fill: rgba(34,197,94,.16); stroke: #159957; stroke-width: 2; stroke-dasharray: 8 5; pointer-events: none; }
         .visitor-facility.outdoor > .digital-room-base-rect { fill: #c9f6dc !important; fill-opacity: .9; stroke: #209b61 !important; stroke-width: 2; }
         .visitor-facility.indoor > .digital-room-base-rect { fill: #dbeafe !important; fill-opacity: .96; stroke: #6684b4 !important; stroke-width: 1.8; }
-        .visitor-corridor rect { fill: #e8edf4 !important; fill-opacity: .96; stroke: #a0adbf !important; stroke-width: 1.5; }
-        .visitor-stairs rect { fill: #fff2cf !important; fill-opacity: .98; stroke: #d99b30 !important; stroke-width: 1.5; }
+        .visitor-corridor > .digital-corridor-hitbox,
+        .visitor-stairs > .digital-stairs-hitbox { fill:transparent !important; fill-opacity:0 !important; stroke:none !important; pointer-events:all; }
+        .visitor-corridor .digital-corridor-mark { fill:none; stroke:#374151; stroke-width:3.6; stroke-linecap:round; stroke-linejoin:round; opacity:.95; vector-effect:non-scaling-stroke; pointer-events:none; }
+        .visitor-stairs .digital-stairs-solid { fill:#374151; pointer-events:none; }
+        .visitor-stairs .digital-stairs-arrows { fill:none; stroke:#374151; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+
         .visitor-label rect { fill: transparent !important; stroke: none !important; }
         .visitor-label text { fill: #3c4d66; }
-        .visitor-facility text, .visitor-corridor text, .visitor-stairs text { fill: #30425d; font-weight: 700; }
+        .visitor-facility text { fill: #30425d; font-weight: 700; }
         .visitor-opening { stroke: #159957; stroke-width: 5; stroke-linecap: round; }
         .map-door-symbol { cursor: default; pointer-events: visiblePainted; }
         .digital-door-wood-icon { display:none; pointer-events:none; }
@@ -232,7 +236,7 @@
         .map-door-symbol[data-door-design="shutter"] .digital-door-extra { display: inline; stroke: #64748b; stroke-width: 2.2; stroke-dasharray: 2 1; }
         .labels-hidden .visitor-room-shape text, .labels-hidden .visitor-legacy-room text,
         .labels-hidden .visitor-facility text, .labels-hidden .visitor-corridor text,
-        .labels-hidden .visitor-stairs text, .labels-hidden .visitor-label text { display: none; }
+        .labels-hidden .visitor-label text { display: none; }
         .high-contrast .visitor-room-shape > rect { fill: #bfdbfe; stroke: #102b56; stroke-width: 3; }
         .high-contrast .visitor-wall { stroke: #102039; stroke-width: 5; }
         .high-contrast .visitor-area { fill: rgba(22,163,74,.25); stroke-width: 3; }
@@ -663,10 +667,39 @@
                                     'stairs' => 'visitor-stairs',
                                     default => 'visitor-label',
                                 };
+                                $visitorX = (float) $element->x;
+                                $visitorY = (float) $element->y;
+                                $visitorWidth = max(8.0, (float) ($element->width ?? 80));
+                                $visitorHeight = max(8.0, (float) ($element->height ?? 40));
+                                // Gunakan footprint tangga persegi yang sama dengan editor digital.
+                                // Pusat dipertahankan dan sisi terpanjang menjadi ukuran visual bersama.
+                                if ($element->type === 'stairs') {
+                                    $stairSize = max(16.0, max($visitorWidth, $visitorHeight));
+                                    $visitorX += ($visitorWidth - $stairSize) / 2;
+                                    $visitorY += ($visitorHeight - $stairSize) / 2;
+                                    $visitorWidth = $stairSize;
+                                    $visitorHeight = $stairSize;
+                                }
+                                $visitorCenterX = $visitorX + ($visitorWidth / 2);
+                                $visitorCenterY = $visitorY + ($visitorHeight / 2);
+                                $visitorRotation = (float) data_get($element->metadata, 'shape_rotation', 0);
+                                $visitorShapeTransform = in_array($element->type, ['corridor', 'stairs'], true) && abs($visitorRotation) > .001
+                                    ? 'rotate(' . $visitorRotation . ' ' . $visitorCenterX . ' ' . $visitorCenterY . ')'
+                                    : null;
                             @endphp
-                            <g class="{{ $visitorElementClass }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" data-element-id="{{ $element->id }}" data-geometry-x="{{ $element->x }}" data-geometry-y="{{ $element->y }}" data-geometry-width="{{ $element->width ?? 80 }}" data-geometry-height="{{ $element->height ?? 40 }}">
+                            <g class="{{ $visitorElementClass }}" data-floor="{{ $element->room?->floor ?? ($element->floor ?? 'Lantai 1') }}" data-room-id="{{ $element->room_id ?? '' }}" data-element-id="{{ $element->id }}" data-geometry-x="{{ $visitorX }}" data-geometry-y="{{ $visitorY }}" data-geometry-width="{{ $visitorWidth }}" data-geometry-height="{{ $visitorHeight }}" @if($visitorShapeTransform) transform="{{ $visitorShapeTransform }}" @endif>
                                 @if ($element->type !== 'label')
-                                    <rect class="{{ $element->type === 'facility' ? 'digital-room-base-rect' : '' }}" x="{{ $element->x }}" y="{{ $element->y }}" width="{{ $element->width ?? 80 }}" height="{{ $element->height ?? 40 }}" rx="4" />
+                                    <rect class="{{ $element->type === 'facility' ? 'digital-room-base-rect' : ($element->type === 'stairs' ? 'digital-stairs-hitbox' : ($element->type === 'corridor' ? 'digital-corridor-hitbox' : '')) }}" x="{{ $visitorX }}" y="{{ $visitorY }}" width="{{ $visitorWidth }}" height="{{ $visitorHeight }}" rx="0" @if(in_array($element->type, ['corridor', 'stairs'], true)) fill="transparent" stroke="none" pointer-events="all" @endif />
+                                @endif
+                                @if ($element->type === 'corridor')
+                                    <g class="digital-corridor-artwork" transform="translate({{ $visitorX }} {{ $visitorY }}) scale({{ $visitorWidth / 190 }} {{ $visitorHeight / 58 }})">
+                                        <path class="digital-corridor-mark" d="M 8 13 H 182 M 8 45 H 182 M 32 29 H 158 M 144 18 L 158 29 L 144 40" />
+                                    </g>
+                                @elseif ($element->type === 'stairs')
+                                    <g class="digital-stairs-artwork" transform="translate({{ $visitorX }} {{ $visitorY }}) scale({{ $visitorWidth / 170 }} {{ $visitorHeight / 170 }})">
+                                        <path class="digital-stairs-solid" d="M 30 146 H 51 V 125 H 72 V 104 H 93 V 83 H 114 V 62 H 135 V 41 H 164 V 68 L 57 166 H 30 Z" />
+                                        <path class="digital-stairs-arrows" d="M 69 50 L 94 25 M 79 25 H 94 V 40 M 46 95 L 21 120 M 21 105 V 120 H 36" />
+                                    </g>
                                 @endif
                                 @if ($element->type === 'facility')
                                     @php
@@ -700,9 +733,10 @@
                                             ? true
                                             : ($element->room?->label_visible ?? true);
                                     }
+                                    if (in_array($element->type, ['corridor', 'stairs'], true)) $visitorElementLabelVisible = false;
                                 @endphp
                                 @if ($visitorElementName !== '' && $visitorElementLabelVisible)
-                                    <text class="digital-map-label" x="{{ $element->x + (($element->width ?? 80) / 2) }}" y="{{ $element->y + (($element->height ?? 40) / 2) }}" text-anchor="middle" dominant-baseline="central" font-size="11">{{ $visitorElementName }}</text>
+                                    <text class="digital-map-label" x="{{ $visitorCenterX }}" y="{{ $visitorCenterY }}" text-anchor="middle" dominant-baseline="central" font-size="11">{{ $visitorElementName }}</text>
                                 @endif
                             </g>
                         @endif

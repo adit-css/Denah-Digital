@@ -78,10 +78,28 @@
                         @php
                             $mappingStatus = !$room->requires_door_effective ? 'not-required' : ($room->is_door_covered ? 'covered' : 'missing');
                         @endphp
-                        <tr class="room-mapping-row hover:bg-slate-50/70" data-name="{{ mb_strtolower($room->name . ' ' . ($room->code ?? '') . ' ' . ($room->function ?? '')) }}" data-floor="{{ mb_strtolower($room->floor ?? 'Lantai 1') }}" data-status="{{ $mappingStatus }}">
+                        <tr class="room-mapping-row hover:bg-slate-50/70" data-name="{{ mb_strtolower($room->name . ' ' . ($room->code ?? '') . ' ' . ($room->function ?? '') . ' ' . implode(' ', array_map(fn ($key, $value) => $key . ' ' . $value, array_keys(is_array($room->custom_fields) ? $room->custom_fields : []), array_values(is_array($room->custom_fields) ? $room->custom_fields : [])))) }}" data-floor="{{ mb_strtolower($room->floor ?? 'Lantai 1') }}" data-status="{{ $mappingStatus }}">
                             <td class="px-5 py-3">
                                 <p class="font-bold text-slate-900">{{ $room->name }}</p>
                                 <p class="mt-0.5 text-xs text-slate-500">{{ $room->code ?: ($room->function ?: 'Tanpa kode') }}</p>
+                                @if (is_array($room->custom_fields) && count($room->custom_fields))
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                        @foreach ($room->custom_fields as $fieldLabel => $fieldValue)
+                                            <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] text-indigo-700"><strong>{{ $fieldLabel }}:</strong> {{ filled($fieldValue) ? $fieldValue : '—' }}</span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                                <details class="mt-2 max-w-md rounded-lg border border-slate-200 bg-white p-2">
+                                    <summary class="cursor-pointer text-[11px] font-bold text-indigo-700">Tambah / hapus identitas Room</summary>
+                                    <form method="POST" action="{{ route('admin.maps.door-mapping.rooms.identities.update', [$map, $room]) }}" class="mt-2 space-y-2">
+                                        @csrf @method('PUT')
+                                        <label class="block text-xs font-semibold text-slate-600">Kapasitas (opsional)
+                                            <input type="number" name="capacity" min="0" max="5000" value="{{ $room->capacity }}" placeholder="Kosongkan untuk menghapus kapasitas" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                        </label>
+                                        @include('admin.rooms.partials.custom-fields-editor', ['customFields' => $room->custom_fields ?? []])
+                                        <button type="submit" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700">Simpan identitas</button>
+                                    </form>
+                                </details>
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-slate-600">{{ $room->floor ?: 'Lantai 1' }}</td>
                             <td class="px-4 py-3">
@@ -231,4 +249,5 @@
     status?.addEventListener('change', filterRooms);
 })();
 </script>
+@include('admin.rooms.partials.custom-fields-script')
 @endsection

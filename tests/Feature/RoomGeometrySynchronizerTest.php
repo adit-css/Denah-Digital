@@ -583,6 +583,93 @@ class RoomGeometrySynchronizerTest extends TestCase
         $this->assertSame(90, (int) data_get($field->metadata, 'design_rotation'));
     }
 
+    public function test_digital_map_load_realigns_detached_field_artwork_even_when_room_bounds_are_already_correct(): void
+    {
+        $map = Map::create(['name' => 'Denah Perbaikan Artwork Saat Dibuka']);
+        $room = Room::create([
+            'map_id' => $map->id,
+            'name' => 'LAPANGAN UPACARA',
+            'floor' => 'Lantai 1',
+            'x' => 77.8791,
+            'y' => 21.0897,
+            'width' => 16.4,
+            'height' => 58.3,
+        ]);
+
+        $roomElement = MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'room',
+            'name' => $room->name,
+            'floor' => 'Lantai 1',
+            'x' => 934.5492,
+            'y' => 147.6279,
+            'width' => 196.8,
+            'height' => 408.1,
+        ]);
+
+        // Simulate the exact detached state: Room bounds are already correct,
+        // but its full-field artwork was left hundreds of canvas units away.
+        $field = MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'facility',
+            'name' => 'LAPANGAN UPACARA',
+            'floor' => 'Lantai 1',
+            'x' => 535.0,
+            'y' => 171.0,
+            'width' => 196.8,
+            'height' => 408.1,
+            'metadata' => ['design' => 'field', 'design_rotation' => 0, 'show_label' => true],
+        ]);
+
+        // Ordinary facilities must retain their own internal footprint.
+        $garden = MapElement::create([
+            'map_id' => $map->id,
+            'room_id' => $room->id,
+            'type' => 'facility',
+            'name' => 'TAMAN ANGGREK',
+            'floor' => 'Lantai 1',
+            'x' => 956.2098,
+            'y' => 296.6476,
+            'width' => 34.8,
+            'height' => 219.8,
+            'metadata' => ['design' => 'garden-pond'],
+        ]);
+
+        $result = app(RoomGeometrySynchronizer::class)->alignDigitalRoomElementsToRooms($map);
+
+        $roomElement->refresh();
+        $field->refresh();
+        $garden->refresh();
+
+        $expected = [934.5492, 147.6279, 196.8, 408.1];
+        $this->assertEquals($expected, [
+            (float) $field->x,
+            (float) $field->y,
+            (float) $field->width,
+            (float) $field->height,
+        ]);
+        $this->assertEquals([
+            (float) $roomElement->x,
+            (float) $roomElement->y,
+            (float) $roomElement->width,
+            (float) $roomElement->height,
+        ], [
+            (float) $field->x,
+            (float) $field->y,
+            (float) $field->width,
+            (float) $field->height,
+        ]);
+        $this->assertEquals([956.2098, 296.6476, 34.8, 219.8], [
+            (float) $garden->x,
+            (float) $garden->y,
+            (float) $garden->width,
+            (float) $garden->height,
+        ]);
+        $this->assertSame(0, $result['updated_rooms']);
+    }
+
     public function test_sports_field_repair_migration_aligns_artwork_and_resets_rotation(): void
     {
         $map = Map::create(['name' => 'Denah Uji Migrasi Lapangan']);

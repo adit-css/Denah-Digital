@@ -12,6 +12,8 @@ use App\Models\Wall;
 use App\Support\DigitalMapCanvasSettings;
 use App\Support\DigitalMapEditorHistoryStore;
 use App\Support\RoomDigitalSetupService;
+use App\Support\RoomIdentityFields;
+use App\Support\RoomArtifactCleanupService;
 use App\Support\RoomGeometrySynchronizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +22,75 @@ use Illuminate\Support\Facades\Storage;
 
 class DigitalMapRoomController extends Controller
 {
+    /** Add or remove an identity key on every Room belonging to this Map. */
+    public function syncIdentityField(Request $request, Map $map): JsonResponse
+    {
+        $validated = $request->validate([
+            'action' => 'required|string|in:add,remove',
+            'label' => 'required|string|max:80',
+        ]);
+        $label = trim($validated['label']);
+        if ($label === '') {
+            return response()->json(['message' => 'Nama identitas tidak boleh kosong.'], 422);
+        }
+
+        $result = DB::transaction(function () use ($map, $validated, $label): array {
+            $rooms = Room::query()->where('map_id', $map->id)->orderBy('id')->lockForUpdate()->get();
+            $allFields = app(RoomIdentityFields::class)->keysForMap($map);
+            $existingLabel = null;
+            foreach (array_keys($allFields) as $knownLabel) {
+                if (mb_strtolower($knownLabel) === mb_strtolower($label)) {
+                    $existingLabel = $knownLabel;
+                    break;
+                }
+            }
+
+            if ($validated['action'] === 'add') {
+                if ($existingLabel === null && count($allFields) >= 30) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'label' => ['Maksimal 30 identitas tambahan per Room. Hapus identitas yang tidak digunakan terlebih dahulu.'],
+                    ]);
+                }
+                $finalLabel = $existingLabel ?? $label;
+                foreach ($rooms as $room) {
+                    $fields = is_array($room->custom_fields) ? $room->custom_fields : [];
+                    $preservedValue = '';
+                    foreach ($fields as $key => $value) {
+                        if (mb_strtolower(trim((string) $key)) === mb_strtolower($finalLabel)) {
+                            $preservedValue = is_scalar($value) ? (string) $value : '';
+                            unset($fields[$key]);
+                        }
+                    }
+                    $fields[$finalLabel] = $preservedValue;
+                    $room->forceFill(['custom_fields' => array_slice($fields, 0, 30, true)])->save();
+                }
+                $message = "Identitas {$finalLabel} ditambahkan ke semua {$rooms->count()} Room.";
+            } else {
+                $finalLabel = $existingLabel ?? $label;
+                foreach ($rooms as $room) {
+                    $fields = is_array($room->custom_fields) ? $room->custom_fields : [];
+                    foreach (array_keys($fields) as $key) {
+                        if (mb_strtolower(trim((string) $key)) === mb_strtolower($finalLabel)) unset($fields[$key]);
+                    }
+                    $room->forceFill(['custom_fields' => $fields])->save();
+                }
+                $message = "Identitas {$finalLabel} dihapus dari semua {$rooms->count()} Room.";
+            }
+
+            $freshRooms = Room::query()->where('map_id', $map->id)->orderBy('id')->get();
+            return [
+                'message' => $message,
+                'fields' => app(RoomIdentityFields::class)->keysForMap($map),
+                'rooms' => $freshRooms->map(fn (Room $room) => [
+                    'id' => (int) $room->id,
+                    'custom_fields' => is_array($room->custom_fields) ? $room->custom_fields : [],
+                ])->values()->all(),
+            ];
+        }, 3);
+
+        return response()->json(['success' => true] + $result);
+    }
+
     public function store(Request $request, Map $map): JsonResponse
     {
         $canvas = DigitalMapCanvasSettings::dimensions($map);
@@ -32,6 +103,7 @@ class DigitalMapRoomController extends Controller
             'floor' => 'required|string|in:Lantai 1,Lantai 2',
             'function' => 'nullable|string|max:255',
             'capacity' => 'nullable|integer|min:0|max:5000',
+            'custom_fields' => 'nullable|string|max:12000',
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
             'requires_door' => 'sometimes|boolean',
@@ -56,6 +128,10 @@ class DigitalMapRoomController extends Controller
             'floor' => $validated['floor'],
             'function' => $this->nullableTrim($validated['function'] ?? null),
             'capacity' => $validated['capacity'] ?? null,
+            'custom_fields' => app(RoomIdentityFields::class)->mergeDefaults(
+                $map,
+                $this->normalizeCustomFields($validated['custom_fields'] ?? null)
+            ),
             'description' => $this->nullableTrim($validated['description'] ?? null),
             'facilities' => $facilities,
             'requires_door' => array_key_exists('requires_door', $validated)
@@ -95,6 +171,11 @@ class DigitalMapRoomController extends Controller
             ];
         }, 3);
 
+        app(RoomIdentityFields::class)->propagateFieldsToAllRooms(
+            $map,
+            is_array($result['room']->custom_fields) ? $result['room']->custom_fields : []
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Room berhasil dibuat. Empat sisi Wall dibuat otomatis.' . ($result['setup']['created_door'] ? ' Pintu awal juga dibuat otomatis.' : ''),
@@ -118,12 +199,23 @@ class DigitalMapRoomController extends Controller
             'rooms.*.floor' => 'required|string|in:Lantai 1,Lantai 2',
             'rooms.*.function' => 'nullable|string|max:255',
             'rooms.*.capacity' => 'nullable|integer|min:0|max:5000',
+            'rooms.*.custom_fields' => 'nullable|string|max:12000',
             'rooms.*.description' => 'nullable|string|max:5000',
             'rooms.*.facilities_text' => 'nullable|string|max:4000',
             'rooms.*.requires_door' => 'required|boolean',
         ]);
 
-        $updatedRooms = DB::transaction(function () use ($map, $validated): array {
+        $identityService = app(RoomIdentityFields::class);
+        $sharedIdentityFields = $identityService->keysForMap($map);
+        foreach ($validated['rooms'] as $row) {
+            foreach ($this->normalizeCustomFields($row['custom_fields'] ?? null) as $label => $_value) {
+                if (!$identityService->hasLabel($sharedIdentityFields, (string) $label)) {
+                    $sharedIdentityFields[$label] = '';
+                }
+            }
+        }
+        $sharedIdentityFields = array_slice($sharedIdentityFields, 0, 30, true);
+        $updatedRooms = DB::transaction(function () use ($map, $validated, $sharedIdentityFields): array {
             $result = [];
 
             foreach ($validated['rooms'] as $row) {
@@ -153,6 +245,10 @@ class DigitalMapRoomController extends Controller
                     'floor' => $nextFloor,
                     'function' => $this->nullableTrim($row['function'] ?? null),
                     'capacity' => $row['capacity'] ?? null,
+                    'custom_fields' => $this->mergeIdentityDefaults(
+                        $this->normalizeCustomFields($row['custom_fields'] ?? null),
+                        $sharedIdentityFields
+                    ),
                     'description' => $this->nullableTrim($row['description'] ?? null),
                     'facilities' => $this->normalizeFacilities((string) ($row['facilities_text'] ?? '')),
                     'requires_door' => (bool) $row['requires_door'],
@@ -179,6 +275,7 @@ class DigitalMapRoomController extends Controller
                     'floor' => $fresh->floor ?: 'Lantai 1',
                     'function' => $fresh->function,
                     'capacity' => $fresh->capacity,
+                    'custom_fields' => $fresh->custom_fields ?? [],
                     'description' => $fresh->description,
                     'facilities_text' => is_array($fresh->facilities) ? implode("\n", $fresh->facilities) : '',
                     'requires_door' => (bool) $fresh->requires_door,
@@ -192,10 +289,18 @@ class DigitalMapRoomController extends Controller
             return $result;
         }, 3);
 
+        $identityService->propagateFieldsToAllRooms($map, $sharedIdentityFields);
+        $identityRooms = $map->rooms()->orderBy('id')->get(['id', 'custom_fields'])->map(fn (Room $room) => [
+            'id' => (int) $room->id,
+            'custom_fields' => is_array($room->custom_fields) ? $room->custom_fields : [],
+        ])->values()->all();
+
         return response()->json([
             'success' => true,
             'message' => count($updatedRooms) . ' Room berhasil diperbarui.',
             'rooms' => $updatedRooms,
+            'identity_fields' => $identityService->keysForMap($map),
+            'identity_rooms' => $identityRooms,
         ]);
     }
 
@@ -424,6 +529,7 @@ class DigitalMapRoomController extends Controller
             'floor' => 'required|string|in:Lantai 1,Lantai 2',
             'function' => 'nullable|string|max:255',
             'capacity' => 'nullable|integer|min:0|max:5000',
+            'custom_fields' => 'nullable|string|max:12000',
             'description' => 'nullable|string|max:5000',
             'facilities_text' => 'nullable|string|max:4000',
             'requires_door' => 'sometimes|boolean',
@@ -452,12 +558,20 @@ class DigitalMapRoomController extends Controller
                 'floor' => $floor,
                 'function' => $this->nullableTrim($validated['function'] ?? null),
                 'capacity' => $validated['capacity'] ?? null,
+                'custom_fields' => app(RoomIdentityFields::class)->mergeDefaults(
+                    $map,
+                    $this->normalizeCustomFields($validated['custom_fields'] ?? null)
+                ),
                 'description' => $this->nullableTrim($validated['description'] ?? null),
                 'facilities' => $this->normalizeFacilities((string) ($validated['facilities_text'] ?? '')),
                 'requires_door' => array_key_exists('requires_door', $validated)
                     ? (bool) $validated['requires_door']
                     : (bool) $lockedRoom->requires_door,
             ])->save();
+            app(RoomIdentityFields::class)->propagateFieldsToAllRooms(
+                $map,
+                is_array($lockedRoom->custom_fields) ? $lockedRoom->custom_fields : []
+            );
 
             // Saat admin mengaktifkan opsi pintu pada panel informasi, buat
             // pintu awal jika belum ada. Wall yang sudah ada tidak digandakan.
@@ -488,65 +602,52 @@ class DigitalMapRoomController extends Controller
             abort(404);
         }
 
-        $roomName = $room->name;
-        $photoPath = $room->photo_path;
-
-        DB::transaction(function () use ($map, $room): void {
-            $wallIds = Wall::query()
-                ->where('map_id', $map->id)
-                ->where('room_id', $room->id)
-                ->pluck('id');
-
-            Opening::query()
-                ->where('map_id', $map->id)
-                ->where(function ($query) use ($room, $wallIds): void {
-                    $query->where('room_id', $room->id);
-                    if ($wallIds->isNotEmpty()) {
-                        $query->orWhereIn('wall_id', $wallIds);
-                    }
-                })
-                ->delete();
-
-            Door::query()
-                ->where('map_id', $map->id)
-                ->where('room_id', $room->id)
-                ->delete();
-
-            // Hapus hanya elemen yang memang terikat ke Room ini, termasuk
-            // geometri Room, Wall mirror, area, dan artwork fasilitas.
-            MapElement::query()
-                ->where('map_id', $map->id)
-                ->where('room_id', $room->id)
-                ->delete();
-
-            Wall::query()
-                ->where('map_id', $map->id)
-                ->where('room_id', $room->id)
-                ->delete();
-
-            $room->delete();
-
-            // Riwayat aksi editor dapat merujuk ID Room/elemen yang dihapus.
-            // Kosongkan stack untuk admin ini agar Undo tidak mencoba memakai ID usang.
-            if (auth()->check() && DB::getSchemaBuilder()->hasTable('digital_map_editor_states')) {
-                DB::table('digital_map_editor_states')
-                    ->where('map_id', $map->id)
-                    ->update([
-                        'history_entries' => json_encode([]),
-                        'history_index' => -1,
-                        'updated_at' => now(),
-                    ]);
-            }
-        }, 3);
-
-        if ($photoPath) {
-            Storage::disk('public')->delete($photoPath);
+        $cleanup = app(RoomArtifactCleanupService::class)->delete($map, $room);
+        if ($cleanup['photo_path']) {
+            Storage::disk('public')->delete($cleanup['photo_path']);
         }
 
         return response()->json([
             'success' => true,
-            'message' => "Room {$roomName} dan elemen yang terikat berhasil dihapus.",
+            'message' => "Room {$cleanup['name']} dan seluruh elemen yang terikat berhasil dihapus.",
+            'deleted' => $cleanup['deleted'],
         ]);
+    }
+
+
+    private function mergeIdentityDefaults(array $fields, array $defaults): array
+    {
+        foreach ($defaults as $label => $_emptyValue) {
+            $found = false;
+            foreach (array_keys($fields) as $existing) {
+                if (mb_strtolower(trim((string) $existing)) === mb_strtolower((string) $label)) {
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) $fields[$label] = '';
+        }
+        return array_slice($fields, 0, 30, true);
+    }
+
+    private function normalizeCustomFields(mixed $input): array
+    {
+        if (is_string($input)) {
+            $decoded = json_decode($input, true);
+            $input = is_array($decoded) ? $decoded : [];
+        }
+        if (!is_array($input)) return [];
+
+        $result = [];
+        foreach ($input as $key => $value) {
+            if (!is_scalar($key) || !is_scalar($value)) continue;
+            $label = trim((string) $key);
+            $text = trim((string) $value);
+            if ($label === '') continue;
+            $result[mb_substr($label, 0, 80)] = mb_substr($text, 0, 500);
+            if (count($result) >= 30) break;
+        }
+        return $result;
     }
 
     private function isOutdoorRoom(string $name, ?string $function = null): bool

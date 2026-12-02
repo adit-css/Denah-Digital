@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Support\DigitalMapCanvasSettings;
+use App\Support\RoomIdentityFields;
 use App\Support\DigitalMapRoomMirrorResolver;
 
 use App\Http\Controllers\Controller;
@@ -70,6 +71,12 @@ class DigitalMapController extends Controller
         // by the Rooms editor. Manual/unmanaged lines are not changed.
         app(AiWallMapElementSynchronizer::class)->synchronizeMapMirrors($map);
 
+        // Identitas yang tersedia pada satu Room harus menjadi kolom bersama
+        // pada seluruh Room sebelum daftar/panel editor dibangun.
+        $identityService = app(RoomIdentityFields::class);
+        $sharedRoomIdentityFields = $identityService->keysForMap($map);
+        $identityService->propagateFieldsToAllRooms($map, $sharedRoomIdentityFields);
+
         // Tampilkan semua room tanpa memisahkan Lantai 1 dan Lantai 2.
         $rooms = $map->rooms()
             ->orderBy('id')
@@ -77,6 +84,7 @@ class DigitalMapController extends Controller
 
         // Data Room untuk panel informasi serta editor massal di Digital Map.
         // Key berbentuk string agar dapat diakses stabil dari JavaScript.
+
         $roomInfo = $rooms->mapWithKeys(function (Room $room): array {
             $facilities = is_array($room->facilities) ? $room->facilities : [];
 
@@ -91,6 +99,7 @@ class DigitalMapController extends Controller
                 'floor' => $room->floor ?: 'Lantai 1',
                 'function' => $room->function,
                 'capacity' => $room->capacity,
+                'custom_fields' => is_array($room->custom_fields) ? $room->custom_fields : [],
                 'description' => $room->description,
                 'facilities_text' => implode("\n", array_filter(
                     $facilities,
@@ -186,7 +195,7 @@ class DigitalMapController extends Controller
         $floors = collect()
             ->merge($rooms->pluck('floor'))
             // Floor Wall terikat selalu mengikuti floor Room pemiliknya.
-            ->merge($elements->map(fn ($element) => $element->room?->floor ?? $element->floor))
+            ->merge($elements->map(fn ($element) => $element->room?->floor ?? data_get($element->metadata, 'floor') ?? $element->floor))
             ->merge($openings->map(fn ($opening) => $opening->room?->floor))
             ->merge($doors->map(fn ($door) => $door->room?->floor))
             ->filter(fn ($floor) => is_string($floor) && trim($floor) !== '')
@@ -200,6 +209,7 @@ class DigitalMapController extends Controller
             'visitorActiveMap',
             'rooms',
             'roomInfo',
+            'sharedRoomIdentityFields',
             'digitalHistoryState',
             'digitalHistoryAvailable',
             'legacyRooms',

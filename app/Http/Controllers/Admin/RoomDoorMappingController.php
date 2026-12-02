@@ -7,8 +7,10 @@ use App\Models\Door;
 use App\Models\Map;
 use App\Models\Opening;
 use App\Models\Room;
+use App\Support\RoomIdentityFields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
 
 class RoomDoorMappingController extends Controller
@@ -19,6 +21,10 @@ class RoomDoorMappingController extends Controller
      */
     public function index(Map $map)
     {
+        $identityService = app(RoomIdentityFields::class);
+        $sharedRoomIdentityFields = $identityService->keysForMap($map);
+        $identityService->propagateFieldsToAllRooms($map, $sharedRoomIdentityFields);
+
         $rooms = $map->rooms()
             ->withCount([
                 'doors as access_doors_count' => fn (Builder $query) => $query->whereIn('type', ['door', 'gate']),
@@ -118,6 +124,46 @@ class RoomDoorMappingController extends Controller
         return redirect()
             ->route('admin.maps.door-mapping.index', $map)
             ->with('success', "Opening #{$opening->id} berhasil dihubungkan ke ruangan.");
+    }
+
+    /** Update flexible identity attributes without changing Room geometry or Door requirements. */
+    public function updateRoomIdentities(Request $request, Map $map, Room $room): RedirectResponse
+    {
+        if ((int) $room->map_id !== (int) $map->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'capacity' => ['nullable', 'integer', 'min:0', 'max:5000'],
+            'custom_fields' => ['nullable', 'string', 'max:12000'],
+        ]);
+
+        $input = $validated['custom_fields'] ?? null;
+        $decoded = is_string($input) ? json_decode($input, true) : [];
+        $fields = [];
+        if (is_array($decoded)) {
+            foreach ($decoded as $key => $value) {
+                if (!is_scalar($key) || !is_scalar($value)) continue;
+                $label = trim((string) $key);
+                $text = trim((string) $value);
+                if ($label === '') continue;
+                $fields[mb_substr($label, 0, 80)] = mb_substr($text, 0, 500);
+                if (count($fields) >= 30) break;
+            }
+        }
+
+        $room->forceFill([
+            'capacity' => $validated['capacity'] ?? null,
+            'custom_fields' => app(RoomIdentityFields::class)->mergeDefaults($map, $fields),
+        ])->save();
+        app(RoomIdentityFields::class)->propagateFieldsToAllRooms(
+            $map,
+            is_array($room->custom_fields) ? $room->custom_fields : []
+        );
+
+        return redirect()
+            ->route('admin.maps.door-mapping.index', $map)
+            ->with('success', "Identitas tambahan {$room->name} berhasil diperbarui.");
     }
 
     public function updateRoomRequirement(Request $request, Map $map, Room $room)

@@ -47,6 +47,58 @@ class RoomAuxiliaryElementBinder
                 continue;
             }
 
+            // Fasilitas dengan nama yang sama persis dengan satu Room harus
+            // menjadi anak Room itu agar drag Room menggerakkan bentuk dan
+            // artwork bersama-sama. Jangan menebak jika nama Room duplikat
+            // (dua POS SATPAM memang lokasi fisik yang berbeda).
+            if ($element->type === 'facility') {
+                $namedRooms = $rooms->filter(fn (Room $candidate): bool => $this->matchesRoomName($element, $candidate));
+                if ($namedRooms->count() === 1) {
+                    /** @var Room $namedRoom */
+                    $namedRoom = $namedRooms->first();
+                    $namedRoomId = (int) $namedRoom->id;
+                    $currentRoomId = (int) ($element->room_id ?? 0);
+                    $namedBounds = $this->roomCanvasBounds($namedRoom);
+                    $design = $this->normalizeName((string) data_get($element->metadata, 'design', ''));
+                    $isRoomArtwork = in_array($design, ['gardenpond', 'field', 'basketball', 'padmasana'], true);
+                    $canSnapArtwork = $isRoomArtwork && $namedBounds !== null;
+                    $canRebindByName = $namedRoomId !== $currentRoomId;
+                    $canSnapMatchingFootprint = $namedBounds !== null
+                        && $this->hasCompatibleFootprint($elementBounds, $namedBounds);
+                    $canRebindByName = $canRebindByName
+                        && ($isRoomArtwork || $canSnapMatchingFootprint
+                            || ($namedBounds !== null && $this->isNearRoom($elementBounds, $namedBounds)));
+
+                    if ($canRebindByName || ($namedBounds !== null && ($canSnapArtwork || $canSnapMatchingFootprint))) {
+                        $changes = [
+                            'room_id' => $namedRoomId,
+                            'floor' => $namedRoom->floor ?: 'Lantai 1',
+                        ];
+
+                        // Whole-room artwork (lapangan, taman kolam, Padmasana)
+                        // mengisi bingkai Room pemiliknya. Fasilitas lain tetap
+                        // mempertahankan ukuran sendiri, tetapi tetap terikat
+                        // ke Room agar ikut berpindah bersama induknya.
+                        if ($namedBounds !== null && ($canSnapArtwork || $canSnapMatchingFootprint)) {
+                            $changes = array_merge($changes, $namedBounds);
+                        }
+
+                        $element->forceFill($changes);
+                        if ($element->isDirty()) {
+                            $element->save();
+                            $bound++;
+                            $byType[$element->type] = ($byType[$element->type] ?? 0) + 1;
+                        }
+
+                        // Nama unik sudah menyelesaikan identitas pemilik. Jangan
+                        // menggantinya lagi dengan Room lain yang hanya beririsan.
+                        if ($namedRoomId === (int) $element->room_id) {
+                            continue;
+                        }
+                    }
+                }
+            }
+
             $owners = [];
 
             foreach ($rooms as $room) {
@@ -119,11 +171,57 @@ class RoomAuxiliaryElementBinder
     /** @return array{x:float,y:float,width:float,height:float}|null */
     public function roomCanvasBounds(Room $room): ?array
     {
-        $roomElement = $room->mapElements
-            ->first(fn (MapElement $element) => $element->type === 'room'
-                && $this->validRect($element->x, $element->y, $element->width, $element->height));
+        // Canonical coordinates on the Room record have priority when present.
+        if ($this->validRect($room->x, $room->y, $room->width, $room->height)) {
+            return [
+                'x' => (float) $room->x * 12.0,
+                'y' => (float) $room->y * 7.0,
+                'width' => (float) $room->width * 12.0,
+                'height' => (float) $room->height * 7.0,
+            ];
+        }
 
-        if ($roomElement) {
+        // Old school plans often have no normalized Room rectangle. Their
+        // perimeter Wall elements are the authoritative geometry. Resolve them
+        // BEFORE an existing type=room mirror: an old mirror may itself be the
+        // misplaced geometry that caused detached artwork to drift.
+        $wallElements = MapElement::query()
+            ->where('map_id', $room->map_id)
+            ->where('room_id', $room->id)
+            ->where('type', 'wall')
+            ->get(['points']);
+        $xs = [];
+        $ys = [];
+        foreach ($wallElements as $wallElement) {
+            if (!is_array($wallElement->points)) continue;
+            foreach ($wallElement->points as $point) {
+                if (!is_array($point) || !isset($point[0], $point[1])
+                    || !is_numeric($point[0]) || !is_numeric($point[1])) continue;
+                $xs[] = (float) $point[0];
+                $ys[] = (float) $point[1];
+            }
+        }
+        if (count($xs) >= 4 && count($ys) >= 4) {
+            $bounds = [
+                'x' => min($xs),
+                'y' => min($ys),
+                'width' => max($xs) - min($xs),
+                'height' => max($ys) - min($ys),
+            ];
+            if ($this->validRect($bounds['x'], $bounds['y'], $bounds['width'], $bounds['height'])) {
+                return $bounds;
+            }
+        }
+
+        // Last-resort fallback for maps without normalized geometry or usable
+        // wall segments. It is deliberately not allowed to override walls.
+        $roomElement = MapElement::query()
+            ->where('map_id', $room->map_id)
+            ->where('room_id', $room->id)
+            ->where('type', 'room')
+            ->orderBy('id')
+            ->first(['x', 'y', 'width', 'height']);
+        if ($roomElement && $this->validRect($roomElement->x, $roomElement->y, $roomElement->width, $roomElement->height)) {
             return [
                 'x' => (float) $roomElement->x,
                 'y' => (float) $roomElement->y,
@@ -132,16 +230,7 @@ class RoomAuxiliaryElementBinder
             ];
         }
 
-        if (!$this->validRect($room->x, $room->y, $room->width, $room->height)) {
-            return null;
-        }
-
-        return [
-            'x' => (float) $room->x * 12.0,
-            'y' => (float) $room->y * 7.0,
-            'width' => (float) $room->width * 12.0,
-            'height' => (float) $room->height * 7.0,
-        ];
+        return null;
     }
 
     /** @return array{x:float,y:float,width:float,height:float}|null */
@@ -237,6 +326,27 @@ class RoomAuxiliaryElementBinder
             && $element['y'] >= $room['y'] - $tol
             && ($element['x'] + $element['width']) <= ($room['x'] + $room['width'] + $tol)
             && ($element['y'] + $element['height']) <= ($room['y'] + $room['height'] + $tol);
+    }
+
+    /**
+     * A facility can be rebound by exact, unique Room name only when its
+     * physical footprint is already essentially the same size as that Room.
+     * This prevents a small decorative object from being reassigned merely
+     * because its label happens to match a larger location.
+     *
+     * @param array{x:float,y:float,width:float,height:float} $element
+     * @param array{x:float,y:float,width:float,height:float} $room
+     */
+    private function hasCompatibleFootprint(array $element, array $room): bool
+    {
+        if ($element['width'] <= 0 || $element['height'] <= 0 || $room['width'] <= 0 || $room['height'] <= 0) {
+            return false;
+        }
+
+        $widthDifference = abs($element['width'] - $room['width']) / max($element['width'], $room['width']);
+        $heightDifference = abs($element['height'] - $room['height']) / max($element['height'], $room['height']);
+
+        return $widthDifference <= 0.18 && $heightDifference <= 0.18;
     }
 
     private function validRect(mixed $x, mixed $y, mixed $width, mixed $height): bool

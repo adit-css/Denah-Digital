@@ -1,5 +1,5 @@
 {
-    "exported_at": "2026-11-25T18:45:01+00:00",
+    "exported_at": "2026-12-02T04:02:03+00:00",
     "map": {
         "id": 3,
         "name": "Denah SMP Negeri 2 Denpasar",
@@ -12,6 +12,357 @@
     },
     "rooms": [
         {
+            "id": 376,
+            "name": "7.1",
+            "code": "R15",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 15 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 339,
+            "name": "7.10",
+            "code": "R31",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 31 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja dan Kursi Siswa",
+                "Meja Guru"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 340,
+            "name": "7.11",
+            "code": "Gudang",
+            "floor": "Lantai 1",
+            "function": "Gudang penyimpanan",
+            "capacity": null,
+            "description": "Ruangan penyimpanan barang-barang inventaris atau perlengkapan sekolah.",
+            "facilities": [
+                "Rak penyimpanan",
+                "Meja kerja"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 374,
+            "name": "7.2",
+            "code": "R16",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 16 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 372,
+            "name": "7.3",
+            "code": "R17",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 17 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 370,
+            "name": "7.4",
+            "code": "R18",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 18 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 346,
+            "name": "7.5",
+            "code": "R19",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 19 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 344,
+            "name": "7.6",
+            "code": "R20",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 20 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 342,
+            "name": "7.7",
+            "code": "R21",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 21 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 337,
+            "name": "7.8",
+            "code": "R22",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 22 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 335,
+            "name": "7.9",
+            "code": "R23",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 23 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 331,
+            "name": "8.1",
+            "code": "R24",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 24 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 351,
+            "name": "8.10",
+            "code": "R30",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 30 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja dan Kursi Siswa",
+                "Meja Guru"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 353,
+            "name": "8.11",
+            "code": null,
+            "floor": "Lantai 2",
+            "function": "Ruang UNBK",
+            "capacity": null,
+            "description": "Ruangan yang digunakan untuk Ujian Nasional Berbasis Komputer (UNBK) di lantai 2.",
+            "facilities": [
+                "Komputer",
+                "Proyektor",
+                "Meja dan kursi"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 330,
+            "name": "8.2",
+            "code": "R12",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 324,
+            "name": "8.3",
+            "code": "R26",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 325,
+            "name": "8.4",
+            "code": "R13",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 329,
+            "name": "8.5",
+            "code": "R25",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 25 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 322,
+            "name": "8.6",
+            "code": "R27",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 27 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja dan Kursi Siswa",
+                "Meja Guru"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 323,
+            "name": "8.7",
+            "code": "R14",
+            "floor": "Lantai 2",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 14 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 352,
+            "name": "8.8",
+            "code": "R28",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar siswa.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 354,
+            "name": "8.9",
+            "code": "R29",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar siswa.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
             "id": 365,
             "name": "9.1",
             "code": "R1",
@@ -19,6 +370,38 @@
             "function": "Ruang Kelas",
             "capacity": null,
             "description": "Ruang kelas 1 (LT.1) untuk kegiatan belajar mengajar.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 336,
+            "name": "9.10",
+            "code": "R10",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 332,
+            "name": "9.11",
+            "code": "R11",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
             "facilities": [
                 "Papan Tulis",
                 "Meja Siswa",
@@ -92,6 +475,70 @@
             "label_visible": true
         },
         {
+            "id": 375,
+            "name": "9.6",
+            "code": "R6",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas R 6 yang terletak di lantai 2.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Guru",
+                "Meja dan Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 345,
+            "name": "9.7",
+            "code": "R7",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar siswa.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja Siswa",
+                "Kursi Siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 343,
+            "name": "9.8",
+            "code": "R8",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar sehari-hari.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 338,
+            "name": "9.9",
+            "code": "R9",
+            "floor": "Lantai 1",
+            "function": "Ruang Kelas",
+            "capacity": null,
+            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
+            "facilities": [
+                "Papan Tulis",
+                "Meja siswa",
+                "Kursi siswa"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
             "id": 381,
             "name": "AULA",
             "code": null,
@@ -139,7 +586,7 @@
                 "Pos satpam"
             ],
             "photo": null,
-            "label_visible": false
+            "label_visible": true
         },
         {
             "id": 398,
@@ -152,21 +599,6 @@
             "facilities": [
                 "Pintu gerbang",
                 "Pos satpam"
-            ],
-            "photo": null,
-            "label_visible": false
-        },
-        {
-            "id": 340,
-            "name": "GUDANG",
-            "code": null,
-            "floor": "Lantai 1",
-            "function": "Gudang penyimpanan",
-            "capacity": null,
-            "description": "Ruangan penyimpanan barang-barang inventaris atau perlengkapan sekolah.",
-            "facilities": [
-                "Rak penyimpanan",
-                "Meja kerja"
             ],
             "photo": null,
             "label_visible": true
@@ -203,6 +635,23 @@
             "label_visible": true
         },
         {
+            "id": 360,
+            "name": "KANTIN",
+            "code": null,
+            "floor": "Lantai 1",
+            "function": "Kantin sekolah",
+            "capacity": null,
+            "description": "Area kantin sekolah untuk tempat istirahat dan membeli makanan.",
+            "facilities": [
+                "Meja",
+                "Kursi",
+                "Lemari es",
+                "Etalase makanan"
+            ],
+            "photo": null,
+            "label_visible": true
+        },
+        {
             "id": 361,
             "name": "KANTIN",
             "code": null,
@@ -227,23 +676,6 @@
             "function": "Kantin sekolah",
             "capacity": null,
             "description": "Area kantin sekolah untuk tempat pembelian makanan dan minuman.",
-            "facilities": [
-                "Meja",
-                "Kursi",
-                "Lemari es",
-                "Etalase makanan"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 360,
-            "name": "KANTIN",
-            "code": null,
-            "floor": "Lantai 1",
-            "function": "Kantin sekolah",
-            "capacity": null,
-            "description": "Area kantin sekolah untuk tempat istirahat dan membeli makanan.",
             "facilities": [
                 "Meja",
                 "Kursi",
@@ -304,29 +736,11 @@
             "label_visible": true
         },
         {
-            "id": 362,
-            "name": "LAB. FISIKA",
-            "code": null,
-            "floor": "Lantai 1",
-            "function": "Laboratorium Fisika",
-            "capacity": null,
-            "description": "Laboratorium Fisika untuk kegiatan praktikum sains dan eksperimen.",
-            "facilities": [
-                "Meja Praktikum",
-                "Lemari kaca",
-                "Peralatan fisika",
-                "Lemari penyimpanan",
-                "Peralatan Eksperimen"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
             "id": 356,
-            "name": "LAB. KIMIA",
+            "name": "LAB. KOMPUTER",
             "code": null,
             "floor": "Lantai 2",
-            "function": "Laboratorium Kimia",
+            "function": "Laboratorium Komputer",
             "capacity": null,
             "description": "Laboratorium kimia untuk kegiatan praktikum siswa.",
             "facilities": [
@@ -412,7 +826,7 @@
                 "Rambu Parkir"
             ],
             "photo": null,
-            "label_visible": false
+            "label_visible": true
         },
         {
             "id": 379,
@@ -449,21 +863,6 @@
             "label_visible": true
         },
         {
-            "id": 387,
-            "name": "POS SATPAM",
-            "code": null,
-            "floor": "Lantai 1",
-            "function": "Pos Keamanan",
-            "capacity": null,
-            "description": "Pos penjagaan satpam di area gerbang timur.",
-            "facilities": [
-                "Meja",
-                "Kursi"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
             "id": 386,
             "name": "POS SATPAM",
             "code": null,
@@ -479,417 +878,16 @@
             "label_visible": true
         },
         {
-            "id": 336,
-            "name": "R 10",
-            "code": "R10",
+            "id": 387,
+            "name": "POS SATPAM",
+            "code": null,
             "floor": "Lantai 1",
-            "function": "Ruang Kelas",
+            "function": "Pos Keamanan",
             "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
+            "description": "Pos penjagaan satpam di area gerbang timur.",
             "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 332,
-            "name": "R 11",
-            "code": "R11",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 330,
-            "name": "R 12",
-            "code": "R12",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 325,
-            "name": "R 13",
-            "code": "R13",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 323,
-            "name": "R 14",
-            "code": "R14",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 14 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 376,
-            "name": "R 15",
-            "code": "R15",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 15 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 374,
-            "name": "R 16",
-            "code": "R16",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 16 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 372,
-            "name": "R 17",
-            "code": "R17",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 17 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 370,
-            "name": "R 18",
-            "code": "R18",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 18 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 346,
-            "name": "R 19",
-            "code": "R19",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 19 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 344,
-            "name": "R 20",
-            "code": "R20",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 20 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 342,
-            "name": "R 21",
-            "code": "R21",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 21 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 337,
-            "name": "R 22",
-            "code": "R22",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 22 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 335,
-            "name": "R 23",
-            "code": "R23",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 23 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 331,
-            "name": "R 24",
-            "code": "R24",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 24 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 329,
-            "name": "R 25",
-            "code": "R25",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 25 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 324,
-            "name": "R 26",
-            "code": "R26",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 322,
-            "name": "R 27",
-            "code": "R27",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 27 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja dan Kursi Siswa",
-                "Meja Guru"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 352,
-            "name": "R 28",
-            "code": "R28",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar siswa.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 354,
-            "name": "R 29",
-            "code": "R29",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar siswa.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 351,
-            "name": "R 30",
-            "code": "R30",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 30 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja dan Kursi Siswa",
-                "Meja Guru"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 339,
-            "name": "R 31",
-            "code": "R31",
-            "floor": "Lantai 2",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 31 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja dan Kursi Siswa",
-                "Meja Guru"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 375,
-            "name": "R 6",
-            "code": "R6",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas R 6 yang terletak di lantai 2.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Guru",
-                "Meja dan Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 345,
-            "name": "R 7",
-            "code": "R7",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar siswa.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja Siswa",
-                "Kursi Siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 343,
-            "name": "R 8",
-            "code": "R8",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar sehari-hari.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
-            "id": 338,
-            "name": "R 9",
-            "code": "R9",
-            "floor": "Lantai 1",
-            "function": "Ruang Kelas",
-            "capacity": null,
-            "description": "Ruang kelas untuk kegiatan belajar mengajar.",
-            "facilities": [
-                "Papan Tulis",
-                "Meja siswa",
-                "Kursi siswa"
+                "Meja",
+                "Kursi"
             ],
             "photo": null,
             "label_visible": true
@@ -1014,22 +1012,6 @@
             "label_visible": true
         },
         {
-            "id": 353,
-            "name": "R. UNBK",
-            "code": null,
-            "floor": "Lantai 2",
-            "function": "Ruang UNBK",
-            "capacity": null,
-            "description": "Ruangan yang digunakan untuk Ujian Nasional Berbasis Komputer (UNBK) di lantai 2.",
-            "facilities": [
-                "Komputer",
-                "Proyektor",
-                "Meja dan kursi"
-            ],
-            "photo": null,
-            "label_visible": true
-        },
-        {
             "id": 364,
             "name": "R.KOMPUTER",
             "code": null,
@@ -1074,18 +1056,6 @@
             "label_visible": true
         },
         {
-            "id": 321,
-            "name": "TUGU",
-            "code": null,
-            "floor": "Lantai 1",
-            "function": "Tugu",
-            "capacity": null,
-            "description": "Area tugu monumen di lingkungan sekolah.",
-            "facilities": [],
-            "photo": null,
-            "label_visible": true
-        },
-        {
             "id": 341,
             "name": "TUGU",
             "code": null,
@@ -1093,6 +1063,18 @@
             "function": "Tugu",
             "capacity": null,
             "description": "Tugu monumen di area sekolah.",
+            "facilities": [],
+            "photo": null,
+            "label_visible": true
+        },
+        {
+            "id": 321,
+            "name": "TUGU",
+            "code": null,
+            "floor": "Lantai 1",
+            "function": "Tugu",
+            "capacity": null,
+            "description": "Area tugu monumen di lingkungan sekolah.",
             "facilities": [],
             "photo": null,
             "label_visible": true
@@ -1127,7 +1109,7 @@
                 "Gayung"
             ],
             "photo": null,
-            "label_visible": false
+            "label_visible": true
         },
         {
             "id": 395,
@@ -1143,7 +1125,7 @@
                 "Gayung"
             ],
             "photo": null,
-            "label_visible": false
+            "label_visible": true
         },
         {
             "id": 393,
@@ -1159,7 +1141,7 @@
                 "Gayung"
             ],
             "photo": null,
-            "label_visible": false
+            "label_visible": true
         }
     ],
     "elements": [
@@ -1180,7 +1162,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "tugu"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1200,7 +1183,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "tugu"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1221,7 +1205,7 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 2
+                "show_label": true
             }
         },
         {
@@ -1242,7 +1226,7 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 2
+                "show_label": true
             }
         },
         {
@@ -1263,7 +1247,6 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 2,
                 "show_label": true
             }
         },
@@ -1284,8 +1267,9 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "aula",
-                "design_rotation": 180
+                "design": "default",
+                "design_rotation": 180,
+                "show_label": true
             }
         },
         {
@@ -1305,8 +1289,9 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom",
-                "design_rotation": 270
+                "design": "default",
+                "design_rotation": 270,
+                "show_label": true
             }
         },
         {
@@ -1327,13 +1312,12 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 5,
                 "design_scale": 2.5,
                 "design_offset_x": 0,
                 "design_offset_y": 0,
                 "design_opacity": 1,
                 "design_fit": "cover",
-                "show_label": false
+                "show_label": true
             }
         },
         {
@@ -1354,8 +1338,7 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 5,
-                "show_label": false
+                "show_label": true
             }
         },
         {
@@ -1376,8 +1359,7 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 5,
-                "show_label": false
+                "show_label": true
             }
         },
         {
@@ -1385,7 +1367,7 @@
             "room_id": 339,
             "floor": "Lantai 2",
             "type": "room",
-            "name": "R 31",
+            "name": "7.10",
             "x": 80.4,
             "y": 508.9,
             "width": 79.2,
@@ -1397,7 +1379,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1417,7 +1400,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1425,7 +1409,7 @@
             "room_id": 375,
             "floor": "Lantai 1",
             "type": "room",
-            "name": "R 6",
+            "name": "9.6",
             "x": 656.4,
             "y": 564.2,
             "width": 62.4,
@@ -1437,7 +1421,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1445,7 +1430,7 @@
             "room_id": 374,
             "floor": "Lantai 2",
             "type": "room",
-            "name": "R 16",
+            "name": "7.2",
             "x": 656.4,
             "y": 508.9,
             "width": 62.4,
@@ -1457,7 +1442,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1465,7 +1451,7 @@
             "room_id": 376,
             "floor": "Lantai 2",
             "type": "room",
-            "name": "R 15",
+            "name": "7.1",
             "x": 718.8,
             "y": 508.9,
             "width": 72,
@@ -1477,7 +1463,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1497,7 +1484,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "biology-lab"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1517,7 +1505,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "language-lab"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1525,7 +1514,7 @@
             "room_id": 356,
             "floor": "Lantai 2",
             "type": "room",
-            "name": "LAB. KIMIA",
+            "name": "LAB. KOMPUTER",
             "x": 547.2,
             "y": 35.7,
             "width": 103.2,
@@ -1537,27 +1526,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "chemistry-lab"
-            }
-        },
-        {
-            "id": 258,
-            "room_id": 362,
-            "floor": "Lantai 1",
-            "type": "room",
-            "name": "LAB. FISIKA",
-            "x": 677.5968,
-            "y": 94.5602,
-            "width": 114,
-            "height": 49.7,
-            "points": null,
-            "rotation": 0,
-            "fill": null,
-            "stroke": null,
-            "stroke_width": null,
-            "z_index": 0,
-            "metadata": {
-                "design": "laboratory"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1577,7 +1547,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "computer-lab"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1597,9 +1568,9 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "school-entrance",
+                "design": "default",
                 "design_rotation": 0,
-                "show_label": false
+                "show_label": true
             }
         },
         {
@@ -1619,8 +1590,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "school-gate",
-                "show_label": false
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1628,7 +1599,7 @@
             "room_id": 370,
             "floor": "Lantai 2",
             "type": "room",
-            "name": "R 18",
+            "name": "7.4",
             "x": 512.4,
             "y": 508.9,
             "width": 79.2,
@@ -1640,7 +1611,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1648,7 +1620,7 @@
             "room_id": 372,
             "floor": "Lantai 2",
             "type": "room",
-            "name": "R 17",
+            "name": "7.3",
             "x": 591.6,
             "y": 508.9,
             "width": 64.8,
@@ -1660,7 +1632,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1680,7 +1653,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1700,7 +1674,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1709,8 +1684,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "GUDANG WASTRA",
-            "x": 922.8,
-            "y": 35.7,
+            "x": 922.4988,
+            "y": 34.9965,
             "width": 78,
             "height": 59.5,
             "points": null,
@@ -1720,7 +1695,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "storage"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1728,7 +1704,7 @@
             "room_id": 329,
             "floor": "Lantai 2",
             "type": "room",
-            "name": "R 25",
+            "name": "8.5",
             "x": 86.1948,
             "y": 200.8993,
             "width": 79.2,
@@ -1741,8 +1717,8 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 5,
-                "design_rotation": 90
+                "design_rotation": 90,
+                "show_label": true
             }
         },
         {
@@ -1762,7 +1738,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "tropical-garden"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1782,7 +1759,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "garden-pond"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1802,7 +1780,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "cooperative"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1822,8 +1801,9 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "parking",
-                "design_rotation": 270
+                "design": "default",
+                "design_rotation": 270,
+                "show_label": true
             }
         },
         {
@@ -1831,7 +1811,7 @@
             "room_id": 330,
             "floor": "Lantai 1",
             "type": "room",
-            "name": "R 12",
+            "name": "8.2",
             "x": 165.6,
             "y": 200.9,
             "width": 78,
@@ -1843,7 +1823,8 @@
             "stroke_width": null,
             "z_index": 0,
             "metadata": {
-                "design": "classroom"
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -1852,8 +1833,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "LAPANGAN UPACARA",
-            "x": 934.5492,
-            "y": 147.6279,
+            "x": 932.0076,
+            "y": 149.373,
             "width": 196.8,
             "height": 408.1,
             "points": null,
@@ -1864,7 +1845,8 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_rotation": 270
+                "design_rotation": 270,
+                "show_label": true
             }
         },
         {
@@ -1873,8 +1855,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "PADMA SANA",
-            "x": 1087.2,
-            "y": 35.7,
+            "x": 1089.6864,
+            "y": 35.6818,
             "width": 64.8,
             "height": 59.5,
             "points": null,
@@ -1885,7 +1867,7 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 3
+                "show_label": true
             }
         },
         {
@@ -1894,8 +1876,8 @@
             "floor": "Lantai 1",
             "type": "room",
             "name": "PARKIR SEPEDA SISWA",
-            "x": 1000.8,
-            "y": 35.7,
+            "x": 1000.056,
+            "y": 35.3661,
             "width": 86.4,
             "height": 59.5,
             "points": null,
@@ -1906,7 +1888,763 @@
             "z_index": 0,
             "metadata": {
                 "design": "default",
-                "design_asset_id": 5
+                "show_label": true
+            }
+        },
+        {
+            "id": 569,
+            "room_id": 322,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "8.6",
+            "x": 86.0868,
+            "y": 35.5012,
+            "width": 79.2,
+            "height": 63.7,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 570,
+            "room_id": 323,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "8.7",
+            "x": 164.184,
+            "y": 36.5064,
+            "width": 78,
+            "height": 63.7,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 571,
+            "room_id": 324,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "8.3",
+            "x": 85.2,
+            "y": 99.4,
+            "width": 79.2,
+            "height": 59.5,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 572,
+            "room_id": 325,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "8.4",
+            "x": 165.1872,
+            "y": 99.3671,
+            "width": 78,
+            "height": 59.5,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 573,
+            "room_id": 331,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "8.1",
+            "x": 86.022,
+            "y": 259.2261,
+            "width": 79.2,
+            "height": 60.2,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 574,
+            "room_id": 332,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "9.11",
+            "x": 165.6,
+            "y": 260.4,
+            "width": 78,
+            "height": 60.2,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 575,
+            "room_id": 333,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "R. KSPAN",
+            "x": 85.2,
+            "y": 320.6,
+            "width": 79.2,
+            "height": 39.2,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 576,
+            "room_id": 334,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "R. PRAMUKA",
+            "x": 165.6,
+            "y": 320.6,
+            "width": 78,
+            "height": 39.2,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 577,
+            "room_id": 335,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "7.9",
+            "x": 85.2,
+            "y": 359.8,
+            "width": 79.2,
+            "height": 59.5,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 578,
+            "room_id": 336,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "9.10",
+            "x": 165.6,
+            "y": 359.8,
+            "width": 78,
+            "height": 59.5,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 579,
+            "room_id": 337,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "7.8",
+            "x": 85.2,
+            "y": 419.3,
+            "width": 79.2,
+            "height": 60.9,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 580,
+            "room_id": 338,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "9.9",
+            "x": 165.6,
+            "y": 419.3,
+            "width": 78,
+            "height": 60.9,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 581,
+            "room_id": 340,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "7.11",
+            "x": 80.4,
+            "y": 569.8,
+            "width": 79.2,
+            "height": 61.6,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 582,
+            "room_id": 342,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "7.7",
+            "x": 182.4,
+            "y": 508.9,
+            "width": 70.8,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 583,
+            "room_id": 343,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "9.8",
+            "x": 182.4,
+            "y": 564.2,
+            "width": 70.8,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 584,
+            "room_id": 344,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "7.6",
+            "x": 253.2,
+            "y": 508.9,
+            "width": 70.8,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 585,
+            "room_id": 345,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "9.7",
+            "x": 253.2,
+            "y": 564.2,
+            "width": 70.8,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 586,
+            "room_id": 346,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "7.5",
+            "x": 324,
+            "y": 508.9,
+            "width": 72,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 587,
+            "room_id": 347,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "UKS",
+            "x": 324,
+            "y": 564.2,
+            "width": 72,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 588,
+            "room_id": 348,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "RUANG AGAMA BUDHA",
+            "x": 396,
+            "y": 508.9,
+            "width": 60,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 589,
+            "room_id": 349,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "GUDANG BUKU",
+            "x": 456,
+            "y": 508.9,
+            "width": 56.4,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 590,
+            "room_id": 350,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "R. BK",
+            "x": 396,
+            "y": 564.2,
+            "width": 61.2,
+            "height": 55.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 591,
+            "room_id": 351,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "8.10",
+            "x": 295.2,
+            "y": 35.7,
+            "width": 85.2,
+            "height": 68.6,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 592,
+            "room_id": 352,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "8.8",
+            "x": 295.2,
+            "y": 104.3,
+            "width": 85.2,
+            "height": 67.9,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 593,
+            "room_id": 353,
+            "floor": "Lantai 2",
+            "type": "room",
+            "name": "8.11",
+            "x": 380.3832,
+            "y": 35.5012,
+            "width": 85.2,
+            "height": 68.6,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 594,
+            "room_id": 354,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "8.9",
+            "x": 381.6,
+            "y": 104.3,
+            "width": 85.2,
+            "height": 67.9,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 595,
+            "room_id": 363,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "PERPUSTAKAAN",
+            "x": 687.6,
+            "y": 152.6,
+            "width": 79.2,
+            "height": 48.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 596,
+            "room_id": 368,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "9.4",
+            "x": 687.6,
+            "y": 381.5,
+            "width": 79.2,
+            "height": 59.5,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 597,
+            "room_id": 369,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "9.5",
+            "x": 687.6,
+            "y": 441,
+            "width": 79.2,
+            "height": 53.9,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 598,
+            "room_id": 382,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "R. GURU",
+            "x": 512.4,
+            "y": 235.2,
+            "width": 138,
+            "height": 44.8,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 599,
+            "room_id": 383,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "LAPANGAN BASKET",
+            "x": 512.4228,
+            "y": 282.5837,
+            "width": 138,
+            "height": 193.2,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 600,
+            "room_id": 386,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "POS SATPAM",
+            "x": 126,
+            "y": 654.6141,
+            "width": 34.8,
+            "height": 27.3,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 601,
+            "room_id": 387,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "POS SATPAM",
+            "x": 820.8,
+            "y": 645.2299,
+            "width": 33.6,
+            "height": 25.9,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 602,
+            "room_id": 391,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "PARKIR",
+            "x": 766.8,
+            "y": 200.9,
+            "width": 84,
+            "height": 268.8,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 603,
+            "room_id": 392,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "TAMAN ANGGREK",
+            "x": 849.6,
+            "y": 224,
+            "width": 33.6,
+            "height": 217,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
+            }
+        },
+        {
+            "id": 604,
+            "room_id": 399,
+            "floor": "Lantai 1",
+            "type": "room",
+            "name": "BAK SAMPAH",
+            "x": 883.6848,
+            "y": 471.289,
+            "width": 28.8,
+            "height": 67.2,
+            "points": null,
+            "rotation": 0,
+            "fill": null,
+            "stroke": null,
+            "stroke_width": null,
+            "z_index": 0,
+            "metadata": {
+                "design": "default",
+                "show_label": true
             }
         },
         {
@@ -6041,114 +6779,6 @@
             "metadata": []
         },
         {
-            "id": 423,
-            "room_id": 362,
-            "floor": "Lantai 1",
-            "type": "wall",
-            "name": null,
-            "x": null,
-            "y": null,
-            "width": null,
-            "height": null,
-            "points": [
-                [
-                    677.5968,
-                    94.5602
-                ],
-                [
-                    791.5968,
-                    94.5602
-                ]
-            ],
-            "rotation": 0,
-            "fill": "none",
-            "stroke": "#374151",
-            "stroke_width": 3.5,
-            "z_index": 5,
-            "metadata": []
-        },
-        {
-            "id": 424,
-            "room_id": 362,
-            "floor": "Lantai 1",
-            "type": "wall",
-            "name": null,
-            "x": null,
-            "y": null,
-            "width": null,
-            "height": null,
-            "points": [
-                [
-                    791.5968,
-                    94.5602
-                ],
-                [
-                    791.5968,
-                    144.2602
-                ]
-            ],
-            "rotation": 0,
-            "fill": "none",
-            "stroke": "#374151",
-            "stroke_width": 3.5,
-            "z_index": 5,
-            "metadata": []
-        },
-        {
-            "id": 425,
-            "room_id": 362,
-            "floor": "Lantai 1",
-            "type": "wall",
-            "name": null,
-            "x": null,
-            "y": null,
-            "width": null,
-            "height": null,
-            "points": [
-                [
-                    677.5968,
-                    144.2602
-                ],
-                [
-                    791.5968,
-                    144.2602
-                ]
-            ],
-            "rotation": 0,
-            "fill": "none",
-            "stroke": "#374151",
-            "stroke_width": 3.5,
-            "z_index": 5,
-            "metadata": []
-        },
-        {
-            "id": 426,
-            "room_id": 362,
-            "floor": "Lantai 1",
-            "type": "wall",
-            "name": null,
-            "x": null,
-            "y": null,
-            "width": null,
-            "height": null,
-            "points": [
-                [
-                    677.5968,
-                    94.5602
-                ],
-                [
-                    677.5968,
-                    144.2602
-                ]
-            ],
-            "rotation": 0,
-            "fill": "none",
-            "stroke": "#374151",
-            "stroke_width": 3.5,
-            "z_index": 5,
-            "metadata": []
-        },
-        {
             "id": 427,
             "room_id": 363,
             "floor": "Lantai 1",
@@ -7780,12 +8410,12 @@
             "height": null,
             "points": [
                 [
-                    922.8,
-                    35.7
+                    922.4988,
+                    34.9965
                 ],
                 [
-                    1000.8,
-                    35.7
+                    1000.4988,
+                    34.9965
                 ]
             ],
             "rotation": 0,
@@ -7807,12 +8437,12 @@
             "height": null,
             "points": [
                 [
-                    1000.8,
-                    35.7
+                    1000.4988,
+                    34.9965
                 ],
                 [
-                    1000.8,
-                    95.2
+                    1000.4988,
+                    94.4965
                 ]
             ],
             "rotation": 0,
@@ -7834,12 +8464,12 @@
             "height": null,
             "points": [
                 [
-                    922.8,
-                    95.2
+                    922.4988,
+                    94.4965
                 ],
                 [
-                    1000.8,
-                    95.2
+                    1000.4988,
+                    94.4965
                 ]
             ],
             "rotation": 0,
@@ -7861,12 +8491,12 @@
             "height": null,
             "points": [
                 [
-                    922.8,
-                    35.7
+                    922.4988,
+                    34.9965
                 ],
                 [
-                    922.8,
-                    95.2
+                    922.4988,
+                    94.4965
                 ]
             ],
             "rotation": 0,
@@ -7888,12 +8518,12 @@
             "height": null,
             "points": [
                 [
-                    1000.8,
-                    35.7
+                    1000.056,
+                    35.3661
                 ],
                 [
-                    1087.2,
-                    35.7
+                    1086.456,
+                    35.3661
                 ]
             ],
             "rotation": 0,
@@ -7915,12 +8545,12 @@
             "height": null,
             "points": [
                 [
-                    1087.2,
-                    35.7
+                    1086.456,
+                    35.3661
                 ],
                 [
-                    1087.2,
-                    95.2
+                    1086.456,
+                    94.8661
                 ]
             ],
             "rotation": 0,
@@ -7942,12 +8572,12 @@
             "height": null,
             "points": [
                 [
-                    1000.8,
-                    95.2
+                    1000.056,
+                    94.8661
                 ],
                 [
-                    1087.2,
-                    95.2
+                    1086.456,
+                    94.8661
                 ]
             ],
             "rotation": 0,
@@ -7969,12 +8599,12 @@
             "height": null,
             "points": [
                 [
-                    1000.8,
-                    35.7
+                    1000.056,
+                    35.3661
                 ],
                 [
-                    1000.8,
-                    95.2
+                    1000.056,
+                    94.8661
                 ]
             ],
             "rotation": 0,
@@ -7996,12 +8626,12 @@
             "height": null,
             "points": [
                 [
-                    1087.2,
-                    35.7
+                    1089.6864,
+                    35.6818
                 ],
                 [
-                    1152,
-                    35.7
+                    1154.4864,
+                    35.6818
                 ]
             ],
             "rotation": 0,
@@ -8023,12 +8653,12 @@
             "height": null,
             "points": [
                 [
-                    1152,
-                    35.7
+                    1154.4864,
+                    35.6818
                 ],
                 [
-                    1152,
-                    95.2
+                    1154.4864,
+                    95.1818
                 ]
             ],
             "rotation": 0,
@@ -8050,12 +8680,12 @@
             "height": null,
             "points": [
                 [
-                    1087.2,
-                    95.2
+                    1089.6864,
+                    95.1818
                 ],
                 [
-                    1152,
-                    95.2
+                    1154.4864,
+                    95.1818
                 ]
             ],
             "rotation": 0,
@@ -8077,12 +8707,12 @@
             "height": null,
             "points": [
                 [
-                    1087.2,
-                    35.7
+                    1089.6864,
+                    35.6818
                 ],
                 [
-                    1087.2,
-                    95.2
+                    1089.6864,
+                    95.1818
                 ]
             ],
             "rotation": 0,
@@ -8428,12 +9058,12 @@
             "height": null,
             "points": [
                 [
-                    934.5492,
-                    147.6279
+                    932.0076,
+                    149.373
                 ],
                 [
-                    1131.3492,
-                    147.6279
+                    1128.8076,
+                    149.373
                 ]
             ],
             "rotation": 0,
@@ -8455,12 +9085,12 @@
             "height": null,
             "points": [
                 [
-                    1131.3492,
-                    147.6279
+                    1128.8076,
+                    149.373
                 ],
                 [
-                    1131.3492,
-                    555.7279
+                    1128.8076,
+                    557.473
                 ]
             ],
             "rotation": 0,
@@ -8482,12 +9112,12 @@
             "height": null,
             "points": [
                 [
-                    934.5492,
-                    555.7279
+                    932.0076,
+                    557.473
                 ],
                 [
-                    1131.3492,
-                    555.7279
+                    1128.8076,
+                    557.473
                 ]
             ],
             "rotation": 0,
@@ -8509,12 +9139,12 @@
             "height": null,
             "points": [
                 [
-                    934.5492,
-                    147.6279
+                    932.0076,
+                    149.373
                 ],
                 [
-                    934.5492,
-                    555.7279
+                    932.0076,
+                    557.473
                 ]
             ],
             "rotation": 0,
@@ -8568,7 +9198,7 @@
                 ],
                 [
                     1155.4368,
-                    665.2422
+                    665.2429
                 ]
             ],
             "rotation": 0,
@@ -8591,11 +9221,11 @@
             "points": [
                 [
                     943.038,
-                    665.2422
+                    665.2429
                 ],
                 [
                     1155.4368,
-                    665.2422
+                    665.2429
                 ]
             ],
             "rotation": 0,
@@ -8622,7 +9252,7 @@
                 ],
                 [
                     943.038,
-                    665.2422
+                    665.2429
                 ]
             ],
             "rotation": 0,
@@ -9718,8 +10348,8 @@
             "floor": "Lantai 1",
             "type": "facility",
             "name": "PARKIR SEPEDA SISWA",
-            "x": 1000.8,
-            "y": 35.7,
+            "x": 1000.056,
+            "y": 35.3661,
             "width": 86.4,
             "height": 59.5,
             "points": null,
@@ -9729,9 +10359,8 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "padmasana",
-                "design_rotation": 0,
-                "show_label": false
+                "design": "default",
+                "design_rotation": 0
             }
         },
         {
@@ -9740,8 +10369,8 @@
             "floor": "Lantai 1",
             "type": "facility",
             "name": "PADMA SANA",
-            "x": 1087.2,
-            "y": 35.7,
+            "x": 1089.6864,
+            "y": 35.6818,
             "width": 64.8,
             "height": 59.5,
             "points": null,
@@ -9751,6 +10380,7 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
+                "design": "default",
                 "semantic_type": "poi",
                 "geometry": "box",
                 "box_mode": "physical",
@@ -9774,7 +10404,7 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "basketball",
+                "design": "default",
                 "design_rotation": 180
             }
         },
@@ -9784,10 +10414,10 @@
             "floor": "Lantai 1",
             "type": "facility",
             "name": "PARKIR",
-            "x": 765.6,
-            "y": 200.2,
-            "width": 85.2,
-            "height": 270.9,
+            "x": 766.8,
+            "y": 200.9,
+            "width": 84,
+            "height": 268.8,
             "points": null,
             "rotation": 0,
             "fill": "#7c3aed",
@@ -9795,25 +10425,26 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "motorcycle-parking",
+                "design": "default",
                 "design_rotation": 0,
                 "design_scale": 1,
                 "design_offset_x": 0,
                 "design_offset_y": 0,
                 "design_opacity": 1,
-                "design_fit": "stretch"
+                "design_fit": "stretch",
+                "show_label": true
             }
         },
         {
             "id": 39,
-            "room_id": 384,
+            "room_id": 392,
             "floor": "Lantai 1",
             "type": "facility",
             "name": "TAMAN ANGGREK",
-            "x": 956.2098,
-            "y": 296.6476,
-            "width": 34.8,
-            "height": 219.8,
+            "x": 849.6,
+            "y": 224,
+            "width": 33.6,
+            "height": 217,
             "points": null,
             "rotation": 0,
             "fill": "#7c3aed",
@@ -9821,7 +10452,7 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "garden-pond",
+                "design": "default",
                 "design_rotation": 0
             }
         },
@@ -9831,10 +10462,10 @@
             "floor": "Lantai 1",
             "type": "facility",
             "name": "BAK SAMPAH",
-            "x": 883.2,
-            "y": 471.8,
-            "width": 30,
-            "height": 65.8,
+            "x": 883.6848,
+            "y": 471.289,
+            "width": 28.8,
+            "height": 67.2,
             "points": null,
             "rotation": 0,
             "fill": "#7c3aed",
@@ -9854,8 +10485,8 @@
             "floor": "Lantai 1",
             "type": "facility",
             "name": "LAPANGAN UPACARA",
-            "x": 934.5492,
-            "y": 147.6279,
+            "x": 932.0076,
+            "y": 149.373,
             "width": 196.8,
             "height": 408.1,
             "points": null,
@@ -9865,8 +10496,8 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "field",
-                "design_rotation": 270
+                "design": "default",
+                "design_rotation": 180
             }
         },
         {
@@ -9886,7 +10517,8 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "security-post",
+                "design": "default",
+                "show_label": true,
                 "semantic_type": "poi",
                 "geometry": "box",
                 "box_mode": "physical",
@@ -9910,7 +10542,8 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "security-post",
+                "design": "default",
+                "show_label": true,
                 "semantic_type": "poi",
                 "geometry": "box",
                 "box_mode": "physical",
@@ -9923,8 +10556,8 @@
             "floor": "Lantai 1",
             "type": "facility",
             "name": "PADMASANA",
-            "x": 1087.2,
-            "y": 35.7,
+            "x": 1089.6864,
+            "y": 35.6818,
             "width": 64.8,
             "height": 59.5,
             "points": null,
@@ -9934,30 +10567,48 @@
             "stroke_width": 1,
             "z_index": 10,
             "metadata": {
-                "design": "padmasana"
+                "design": "default"
             }
+        },
+        {
+            "id": 614,
+            "room_id": null,
+            "floor": "Lantai 1",
+            "type": "corridor",
+            "name": "Koridor",
+            "x": 452.6434,
+            "y": 564.891,
+            "width": 62.6097,
+            "height": 63.1857,
+            "points": null,
+            "rotation": 0,
+            "fill": "#e8edf4",
+            "stroke": "#a0adbf",
+            "stroke_width": 2,
+            "z_index": 12,
+            "metadata": []
+        },
+        {
+            "id": 616,
+            "room_id": null,
+            "floor": "Lantai 1",
+            "type": "stairs",
+            "name": "Tangga Ruang Komputer",
+            "x": 851.2566,
+            "y": 180.2106,
+            "width": 45.4104,
+            "height": 45.4104,
+            "points": null,
+            "rotation": 0,
+            "fill": "transparent",
+            "stroke": "transparent",
+            "stroke_width": 0,
+            "z_index": 12,
+            "metadata": []
         }
     ],
     "doors": [],
     "openings": [
-        {
-            "id": 6,
-            "room_id": 398,
-            "wall_id": null,
-            "x1": 72.3386,
-            "y1": 96.3158,
-            "x2": 78.7062,
-            "y2": 96.1288,
-            "x": 75.5224,
-            "y": 96.2223,
-            "width": 6.3676,
-            "height": 2,
-            "type": "gate",
-            "side": "bottom",
-            "swing": "none",
-            "design": "double",
-            "design_asset_id": null
-        },
         {
             "id": 7,
             "room_id": 322,
@@ -10213,17 +10864,17 @@
         {
             "id": 21,
             "room_id": 339,
-            "wall_id": 1799,
-            "x1": 9.25,
-            "y1": 81.4,
-            "x2": 10.75,
-            "y2": 81.4,
-            "x": 10,
-            "y": 81.4,
-            "width": 1.5,
-            "height": 0.55,
+            "wall_id": 1705,
+            "x1": 13.3,
+            "y1": 76.262,
+            "x2": 13.3,
+            "y2": 78.8334,
+            "x": 13.3,
+            "y": 77.5477,
+            "width": 0.25,
+            "height": 2.5714,
             "type": "door",
-            "side": "bottom",
+            "side": "right",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10231,17 +10882,17 @@
         {
             "id": 22,
             "room_id": 340,
-            "wall_id": 1800,
-            "x1": 9.4417,
-            "y1": 90.2,
-            "x2": 10.3167,
-            "y2": 90.2,
-            "x": 9.8792,
-            "y": 90.2,
-            "width": 0.875,
-            "height": 0.25,
+            "wall_id": 1703,
+            "x1": 13.3,
+            "y1": 85.0656,
+            "x2": 13.3,
+            "y2": 86.5656,
+            "x": 13.3,
+            "y": 85.8156,
+            "width": 0.25,
+            "height": 1.5,
             "type": "door",
-            "side": "bottom",
+            "side": "right",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10249,17 +10900,17 @@
         {
             "id": 23,
             "room_id": 342,
-            "wall_id": 1836,
-            "x1": 17.4,
-            "y1": 80.6,
-            "x2": 18.9,
-            "y2": 80.6,
-            "x": 18.15,
-            "y": 80.6,
+            "wall_id": 1835,
+            "x1": 17.2308,
+            "y1": 72.7,
+            "x2": 18.7308,
+            "y2": 72.7,
+            "x": 17.9808,
+            "y": 72.7,
             "width": 1.5,
-            "height": 0.55,
+            "height": 0.25,
             "type": "door",
-            "side": "bottom",
+            "side": "top",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10267,17 +10918,17 @@
         {
             "id": 24,
             "room_id": 343,
-            "wall_id": 1837,
-            "x1": 18.2548,
-            "y1": 88.5,
-            "x2": 19.1298,
-            "y2": 88.5,
-            "x": 18.6923,
-            "y": 88.5,
+            "wall_id": 1924,
+            "x1": 17.7422,
+            "y1": 80.6,
+            "x2": 18.6172,
+            "y2": 80.6,
+            "x": 18.1797,
+            "y": 80.6,
             "width": 0.875,
             "height": 0.25,
             "type": "door",
-            "side": "bottom",
+            "side": "top",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10285,17 +10936,17 @@
         {
             "id": 25,
             "room_id": 344,
-            "wall_id": 1839,
-            "x1": 23.3,
-            "y1": 80.6,
-            "x2": 24.8,
-            "y2": 80.6,
-            "x": 24.05,
-            "y": 80.6,
+            "wall_id": 1838,
+            "x1": 23.4459,
+            "y1": 72.7,
+            "x2": 24.9459,
+            "y2": 72.7,
+            "x": 24.1959,
+            "y": 72.7,
             "width": 1.5,
-            "height": 0.55,
+            "height": 0.25,
             "type": "door",
-            "side": "bottom",
+            "side": "top",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10303,17 +10954,17 @@
         {
             "id": 26,
             "room_id": 345,
-            "wall_id": 1840,
-            "x1": 23.9406,
-            "y1": 88.5,
-            "x2": 24.8156,
-            "y2": 88.5,
-            "x": 24.3781,
-            "y": 88.5,
+            "wall_id": 1926,
+            "x1": 23.659,
+            "y1": 80.6,
+            "x2": 24.534,
+            "y2": 80.6,
+            "x": 24.0965,
+            "y": 80.6,
             "width": 0.875,
             "height": 0.25,
             "type": "door",
-            "side": "bottom",
+            "side": "top",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10321,17 +10972,17 @@
         {
             "id": 27,
             "room_id": 346,
-            "wall_id": 1831,
-            "x1": 29.6265,
-            "y1": 80.6,
-            "x2": 30.5015,
-            "y2": 80.6,
-            "x": 30.064,
-            "y": 80.6,
+            "wall_id": 1830,
+            "x1": 29.6752,
+            "y1": 72.7,
+            "x2": 30.5502,
+            "y2": 72.7,
+            "x": 30.1127,
+            "y": 72.7,
             "width": 0.875,
             "height": 0.25,
             "type": "door",
-            "side": "bottom",
+            "side": "top",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10339,17 +10990,17 @@
         {
             "id": 28,
             "room_id": 347,
-            "wall_id": 1832,
-            "x1": 29.6975,
-            "y1": 88.5,
-            "x2": 30.5725,
-            "y2": 88.5,
-            "x": 30.135,
-            "y": 88.5,
+            "wall_id": 1929,
+            "x1": 29.7249,
+            "y1": 80.6,
+            "x2": 30.5999,
+            "y2": 80.6,
+            "x": 30.1624,
+            "y": 80.6,
             "width": 0.875,
             "height": 0.25,
             "type": "door",
-            "side": "bottom",
+            "side": "top",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10501,17 +11152,17 @@
         {
             "id": 37,
             "room_id": 356,
-            "wall_id": 1833,
-            "x1": 54.2,
-            "y1": 6.15,
-            "x2": 54.2,
-            "y2": 7.65,
-            "x": 54.2,
-            "y": 6.9,
-            "width": 0.55,
-            "height": 1.5,
+            "wall_id": 1716,
+            "x1": 49.5763,
+            "y1": 11.1,
+            "x2": 50.4513,
+            "y2": 11.1,
+            "x": 50.0138,
+            "y": 11.1,
+            "width": 0.875,
+            "height": 0.25,
             "type": "door",
-            "side": "right",
+            "side": "bottom",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10602,24 +11253,6 @@
             "height": 0.25,
             "type": "door",
             "side": "bottom",
-            "swing": "none",
-            "design": "standard",
-            "design_asset_id": null
-        },
-        {
-            "id": 43,
-            "room_id": 362,
-            "wall_id": 1774,
-            "x1": 65.9664,
-            "y1": 15.524,
-            "x2": 65.9664,
-            "y2": 18.0955,
-            "x": 65.9664,
-            "y": 16.8098,
-            "width": 0.25,
-            "height": 2.5715,
-            "type": "door",
-            "side": "right",
             "swing": "none",
             "design": "standard",
             "design_asset_id": null
@@ -10898,12 +11531,12 @@
             "id": 59,
             "room_id": 378,
             "wall_id": 1820,
-            "x1": 79.5437,
-            "y1": 13.6,
-            "x2": 80.4362,
-            "y2": 13.6,
-            "x": 79.99,
-            "y": 13.6,
+            "x1": 79.5186,
+            "y1": 13.4995,
+            "x2": 80.4111,
+            "y2": 13.4995,
+            "x": 79.9649,
+            "y": 13.4995,
             "width": 0.8925,
             "height": 0.25,
             "type": "door",
@@ -10916,12 +11549,12 @@
             "id": 60,
             "room_id": 380,
             "wall_id": 1849,
-            "x1": 92.8601,
-            "y1": 13.6,
-            "x2": 93.7526,
-            "y2": 13.6,
-            "x": 93.3064,
-            "y": 13.6,
+            "x1": 93.0673,
+            "y1": 13.5974,
+            "x2": 93.9598,
+            "y2": 13.5974,
+            "x": 93.5136,
+            "y": 13.5974,
             "width": 0.8925,
             "height": 0.25,
             "type": "door",
@@ -11060,12 +11693,12 @@
             "id": 68,
             "room_id": 379,
             "wall_id": 1765,
-            "x1": 85.8392,
-            "y1": 13.6,
-            "x2": 88.0058,
-            "y2": 13.6,
-            "x": 86.9225,
-            "y": 13.6,
+            "x1": 85.7772,
+            "y1": 13.5523,
+            "x2": 87.9438,
+            "y2": 13.5523,
+            "x": 86.8605,
+            "y": 13.5523,
             "width": 2.1666,
             "height": 0.25,
             "type": "door",
@@ -11075,44 +11708,5 @@
             "design_asset_id": null
         }
     ],
-    "designs": [
-        {
-            "id": 3,
-            "name": "images",
-            "category": "room",
-            "mime_type": "image/jpeg",
-            "url": "/storage/digital-map-designs/3/429cc17e-b7c4-4707-aca1-d7e160981aef.jpg",
-            "settings": null
-        },
-        {
-            "id": 2,
-            "name": "kantin",
-            "category": "room",
-            "mime_type": "image/jpeg",
-            "url": "/storage/digital-map-designs/3/961c2f61-bded-404b-8763-9b9bffb41647.jpg",
-            "settings": {
-                "fit": "cover",
-                "scale": "1",
-                "opacity": "1",
-                "offset_x": "0",
-                "offset_y": "0",
-                "rotation": "0"
-            }
-        },
-        {
-            "id": 5,
-            "name": "toilet",
-            "category": "room",
-            "mime_type": "image/jpeg",
-            "url": "/storage/digital-map-designs/3/c3682b09-90a7-4899-9652-afccf7b48cdf.jpg",
-            "settings": {
-                "fit": "cover",
-                "scale": "1.1",
-                "opacity": "1",
-                "offset_x": "0",
-                "offset_y": "-3",
-                "rotation": "0"
-            }
-        }
-    ]
+    "designs": []
 }

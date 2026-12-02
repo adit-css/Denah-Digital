@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Map;
 use App\Models\Room;
 use App\Support\RoomGeometrySynchronizer;
+use App\Support\RoomDigitalSetupService;
+use App\Support\RoomIdentityFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -328,6 +330,10 @@ PROMPT,
                                 'capacity' => $room['capacity'] ?? null,
                             ]);
 
+                            // Ensure legacy or partially digitized Rooms also
+                            // have all perimeter Walls and a starter Door when
+                            // the approved AI update touches their identity/geometry.
+                            app(RoomDigitalSetupService::class)->ensure($existingRoom->fresh());
                             $updated[] = $existingRoom;
 
                             continue;
@@ -349,8 +355,12 @@ PROMPT,
                         'width' => $room['width'],
                         'height' => $room['height'],
                         'description' => 'Objek hasil deteksi AI.',
+                        'custom_fields' => app(RoomIdentityFields::class)->mergeDefaults($map, []),
                     ]);
 
+                    // AI Apply follows the same setup as manual Room creation:
+                    // generate four canonical Walls and a Door when required.
+                    app(RoomDigitalSetupService::class)->ensure($createdRoom);
                     $created[] = $createdRoom;
                 }
 

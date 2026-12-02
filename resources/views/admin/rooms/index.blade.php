@@ -954,6 +954,9 @@
                     <p class="mt-1 text-xs text-gray-500">Centang fasilitas yang benar-benar tersedia. Gunakan tombol tambah untuk memasukkan fasilitas yang belum ada di daftar.</p>
                 </div>
                 <div class="md:col-span-2">
+                    @include('admin.rooms.partials.custom-fields-editor', ['customFields' => old('custom_fields', $sharedRoomIdentityFields ?? [])])
+                </div>
+                <div class="md:col-span-2">
                     <label for="room-photo-create" class="block text-sm font-medium text-gray-700 mb-1">Foto Ruangan / Fasilitas</label>
                     <input id="room-photo-create" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
                     <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WEBP. Maksimal 5 MB.</p>
@@ -1661,7 +1664,11 @@
             });
             function createBulkRoomField(field, value, type = 'text') {
                 let control;
-                if (field === 'floor') {
+                if (field === 'custom_fields') {
+                    let fields = {};
+                    try { const decoded = JSON.parse(value || '{}'); if (decoded && typeof decoded === 'object' && !Array.isArray(decoded)) fields = decoded; } catch (_) {}
+                    control = window.createRoomCustomFieldsWidget(fields, { bulkRoomField: 'custom_fields' });
+                } else if (field === 'floor') {
                     control = document.createElement('select');
                     control.className = 'w-28 rounded-md border border-gray-300 px-2 py-2 text-xs';
                     ['Lantai 1', 'Lantai 2'].forEach(optionValue => {
@@ -1731,6 +1738,7 @@
                     addCell(createBulkRoomField('capacity', getValue('capacity'), 'number'));
                     addCell(createBulkRoomField('facilities_text', getValue('facilities_text')));
                     addCell(createBulkRoomField('description', getValue('description')));
+                    addCell(createBulkRoomField('custom_fields', getValue('custom_fields') || card.dataset.roomCustomFields || '{}'));
                     addCell(createBulkRoomField('requires_door', card.dataset.roomRequiresDoor !== '0'));
                     bulkRoomRows.appendChild(row);
                 });
@@ -1761,6 +1769,7 @@
                         capacity: value('capacity')?.value === '' ? null : Number(value('capacity')?.value),
                         facilities_text: value('facilities_text')?.value || '',
                         description: value('description')?.value || null,
+                        custom_fields: window.serializeRoomCustomFieldsWidget?.(value('custom_fields')) || '{}',
                         requires_door: Boolean(value('requires_door')?.checked),
                     };
                 });
@@ -5881,6 +5890,7 @@
                         <div
                             class="room-list-item overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition hover:border-blue-200 hover:shadow-md"
                             data-room-requires-door="{{ ($room->requires_door ?? true) ? '1' : '0' }}"
+                            data-room-custom-fields="{{ json_encode($room->custom_fields ?? [], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}"
                             data-search="{{ strtolower(
                                 $room->id . ' ' .
                                 $room->name . ' ' .
@@ -5889,7 +5899,8 @@
                                 ($room->function ?? '') . ' ' .
                                 ($room->capacity ?? '') . ' ' .
                                 ($room->description ?? '') . ' ' .
-                                implode(' ', $room->facilities ?? [])
+                                implode(' ', $room->facilities ?? []) . ' ' .
+                                implode(' ', array_map(fn ($fieldLabel, $fieldValue) => $fieldLabel . ' ' . $fieldValue, array_keys(is_array($room->custom_fields) ? $room->custom_fields : []), array_values(is_array($room->custom_fields) ? $room->custom_fields : [])))
                             ) }}"
                         >
 
@@ -5979,6 +5990,13 @@
                                         H {{ number_format($room->height ?? 0, 2) }}%
 
                                     </p>
+                                    @if (is_array($room->custom_fields) && count($room->custom_fields))
+                                        <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]" aria-label="Identitas tambahan">
+                                            @foreach ($room->custom_fields as $fieldLabel => $fieldValue)
+                                                <span class="rounded-md bg-indigo-50 px-2 py-1 text-indigo-700"><strong>{{ $fieldLabel }}:</strong> {{ filled($fieldValue) ? $fieldValue : '—' }}</span>
+                                            @endforeach
+                                        </div>
+                                    @endif
 
                                 </div>
 
@@ -6218,6 +6236,9 @@
                                         </details>
                                         <textarea name="facilities_text" rows="2" placeholder="Contoh: Proyektor, AC, Wi-Fi" class="room-facilities-value sr-only" aria-hidden="true">{{ implode(', ', $room->facilities ?? []) }}</textarea>
                                         <p class="mt-1 text-xs text-gray-500">Centang fasilitas yang benar-benar tersedia. Tambahkan sendiri fasilitas yang belum ada di daftar.</p>
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        @include('admin.rooms.partials.custom-fields-editor', ['customFields' => $room->custom_fields ?? []])
                                     </div>
                                     <div class="md:col-span-2">
                                         <label class="block text-sm font-medium text-gray-700 mb-1">Foto Ruangan / Fasilitas</label>
@@ -7032,5 +7053,7 @@
         });
     });
 </script>
+
+@include('admin.rooms.partials.custom-fields-script')
 
 @endsection

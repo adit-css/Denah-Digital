@@ -26,6 +26,7 @@ class Room extends Model
         'facilities',
         'label_visible',
         'requires_door',
+        'custom_fields',
     ];
 
     protected function casts(): array
@@ -34,6 +35,7 @@ class Room extends Model
             'label_visible' => 'boolean',
             'requires_door' => 'boolean',
             'facilities' => 'array',
+            'custom_fields' => 'array',
         ];
     }
 
